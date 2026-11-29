@@ -9,7 +9,8 @@ import { crearApp } from '../src/app.js';
 import { crearTienda } from '../src/tiendas.js';
 import { interpretarHoja } from '../src/importacion/interpretar.js';
 import { aplicarImportacion } from '../src/importacion/aplicar.js';
-import { leerAjustes, estiloDeTienda } from '../src/diseno.js';
+import { actualizarAjustes, leerAjustes, estiloDeTienda } from '../src/diseno.js';
+import { textoDeBloques } from '../src/portada.js';
 import { cargarPlanesSugeridos, crearPlan, editarPlan, leerPlan, validarPlan } from '../src/plataforma.js';
 import { compararPlan } from '../src/cambios-de-plan.js';
 import {
@@ -29,7 +30,6 @@ import {
   normalizarFunciones,
   presetDeFunciones,
   resumenDeFunciones,
-  seccionesDePortada,
   textoDeFunciones,
   textoLegibleSobre,
   validarAvanzados,
@@ -84,7 +84,7 @@ test('aplicarFunciones: lo que el plan no incluye vuelve al valor de siempre, si
   const guardados = {
     colorPrincipal: '#336699', fuente: 'moderna',
     ...AJUSTES_AVANZADOS_POR_DEFECTO,
-    colorFondo: '#101418', tarjetaEstilo: 'sombra', logoPosicion: 'centro', portadaSecciones: 'ofertas,banners',
+    colorFondo: '#101418', tarjetaEstilo: 'sombra', logoPosicion: 'centro', portadaSecciones: 'ofertas,banners', portadaBloques: '[{"id":"t1","tipo":"texto","props":{}}]',
     cssPropio: 'a { color: red }', fuenteTitulos: 'Lora', anchoPagina: 'ancho',
   };
   const esencial = aplicarFunciones(guardados, ESENCIAL);
@@ -92,7 +92,7 @@ test('aplicarFunciones: lo que el plan no incluye vuelve al valor de siempre, si
   const acompanado = aplicarFunciones(guardados, ACOMPANADO);
   assert.equal(acompanado.colorFondo, '#101418');
   assert.equal(acompanado.tarjetaEstilo, 'sombra');
-  assert.equal(acompanado.portadaSecciones, 'ofertas,banners');
+  assert.deepEqual([acompanado.portadaSecciones, acompanado.portadaBloques], ['ofertas,banners', guardados.portadaBloques], 'la portada en bloques es de la función de portada');
   assert.equal(acompanado.cssPropio, '', 'el CSS propio es de otra función');
   assert.equal(acompanado.fuenteTitulos, '');
   assert.equal(acompanado.anchoPagina, 'normal');
@@ -128,14 +128,14 @@ test('contraste y texto legible: el negro sobre el blanco es 21 a 1, y el texto 
 
 test('validarAvanzados: sin funciones se ignora todo lo que llegue, aunque venga armado a mano', () => {
   const { ajustes, errores } = validarAvanzados(
-    { colorFondoPropio: '1', colorFondo: '#101418', tarjetaEstilo: 'sombra', cssPropio: 'a{}', anchoPagina: 'completo', fuenteTitulos: 'Lora', portadaEnviada: '1' },
+    { colorFondoPropio: '1', colorFondo: '#101418', tarjetaEstilo: 'sombra', cssPropio: 'a{}', anchoPagina: 'completo', fuenteTitulos: 'Lora' },
     ESENCIAL,
   );
   assert.deepEqual(ajustes, {});
   assert.deepEqual(errores, {});
 });
 
-test('validarAvanzados (funciones del Acompañado): colores con su casilla, opciones de la lista, portada ordenada; lo de las otras funciones se ignora', () => {
+test('validarAvanzados (funciones del Acompañado): colores con su casilla y opciones de la lista; lo de las otras funciones se ignora', () => {
   const { ajustes, errores } = validarAvanzados(
     {
       colorFondoPropio: '1', colorFondo: '#FAF5EE', colorTextoPropio: '1', colorTexto: '#1f1a14',
@@ -143,7 +143,6 @@ test('validarAvanzados (funciones del Acompañado): colores con su casilla, opci
       colorCabecera: '#101418', colorCabeceraPropio: '1',
       logoPosicion: 'centro', pieEstilo: 'oscuro', tarjetaEstilo: 'borde', tarjetaFoto: 'cuadrada', tarjetaTexto: 'centro', bannersAncho: 'completo',
       cabeceraFija: '0',
-      portadaEnviada: '1', portadaMostrar_ofertas: '1', portadaMostrar_banners: '1', portadaOrden_ofertas: '1', portadaOrden_banners: '2', portadaOrden_destacados: '3',
       cssPropio: 'a { color: red }', fuenteTitulos: 'Lora', anchoPagina: 'completo',
     },
     ACOMPANADO,
@@ -152,7 +151,7 @@ test('validarAvanzados (funciones del Acompañado): colores con su casilla, opci
   assert.deepEqual(ajustes, {
     colorFondo: '#faf5ee', colorTexto: '#1f1a14', colorTarjetas: '', colorCabecera: '#101418',
     logoPosicion: 'centro', pieEstilo: 'oscuro', tarjetaEstilo: 'borde', tarjetaFoto: 'cuadrada', tarjetaTexto: 'centro', bannersAncho: 'completo',
-    cabeceraFija: false, portadaSecciones: 'ofertas,banners',
+    cabeceraFija: false,
   });
 });
 
@@ -161,11 +160,8 @@ test('validarAvanzados: opciones que no existen, colores que no son #rrggbb, y l
   assert.deepEqual(Object.keys(errores).sort(), ['colorFondo', 'logoPosicion', 'tarjetaEstilo']);
   assert.deepEqual(ajustes, {});
   assert.deepEqual(validarAvanzados({}, A_MEDIDA), { ajustes: {}, errores: {} });
-  // Una portada sin ninguna sección marcada es válida: queda vacía.
-  assert.equal(validarAvanzados({ portadaEnviada: '1' }, ACOMPANADO).ajustes.portadaSecciones, '');
-  // Los nombres que no son secciones y los repetidos no pasan.
-  assert.deepEqual(seccionesDePortada('banners,hackeo,banners, ofertas'), ['banners', 'ofertas']);
-  assert.deepEqual(seccionesDePortada(''), []);
+  // La portada ya no se ordena desde este formulario (se arma en Diseñar, con bloques): lo que llegue de antes se ignora.
+  assert.deepEqual(validarAvanzados({ portadaEnviada: '1', portadaMostrar_ofertas: '1', portadaOrden_ofertas: '1' }, ACOMPANADO).ajustes, {});
 });
 
 test('validarAvanzados: el texto tiene que leerse sobre el fondo y sobre las tarjetas', () => {
@@ -416,7 +412,6 @@ test('un plan Esencial no puede guardar colores, portada ni CSS aunque mande los
   const respuesta = await guardarDiseno(t, {
     franjaTexto: 'Envíos a todo el país',
     colorFondoPropio: '1', colorFondo: '#101418', tarjetaEstilo: 'sombra', logoPosicion: 'centro', cssPropio: 'body { display: none }', anchoPagina: 'completo', fuenteTitulos: 'Lora',
-    portadaEnviada: '1', portadaMostrar_ofertas: '1', portadaOrden_ofertas: '1',
   });
   assert.equal(respuesta.status, 302);
   const ajustes = await leerAjustes(db, t.tiendaId);
@@ -425,6 +420,10 @@ test('un plan Esencial no puede guardar colores, portada ni CSS aunque mande los
   const html = await vidriera(t);
   assert.ok(!html.includes('data-tarjeta') && !html.includes('hotpink') && !/<body [^>]*data-/.test(html));
   assert.ok(!html.includes('display: none'));
+  // Y una portada armada con bloques (guardada de cuando el plan la incluía) no se ve: la tienda muestra la de siempre.
+  await actualizarAjustes(db, t.tiendaId, { portadaBloques: textoDeBloques([{ tipo: 'texto', props: { titulo: 'Un título que no se ve' } }, { tipo: 'ofertas' }, { tipo: 'catalogo' }]) });
+  const conBloques = await vidriera(t);
+  assert.ok(!conBloques.includes('Un título que no se ve') && !conBloques.includes('id="titulo-ofertas"'));
 });
 
 test('un plan Acompañado guarda colores, tarjetas, logo, pie y portada, y la vidriera los aplica', async () => {
@@ -434,13 +433,13 @@ test('un plan Acompañado guarda colores, tarjetas, logo, pie y portada, y la vi
   const respuesta = await guardarDiseno(t, {
     colorFondoPropio: '1', colorFondo: '#101418', colorCabeceraPropio: '1', colorCabecera: '#ffe27a',
     logoPosicion: 'derecha', cabeceraFija: '0', pieEstilo: 'oscuro', tarjetaEstilo: 'borde', tarjetaFoto: 'cuadrada', tarjetaTexto: 'centro', bannersAncho: 'completo',
-    portadaEnviada: '1', portadaMostrar_ofertas: '1', portadaMostrar_destacados: '1', portadaOrden_ofertas: '1', portadaOrden_destacados: '2', portadaOrden_banners: '3',
     cssPropio: 'body { display: none }', anchoPagina: 'completo', fuenteTitulos: 'Lora', // de plan a medida: se ignora
   });
   assert.equal(respuesta.status, 302);
+  // La portada se arma en Diseñar (con bloques): acá, primero las ofertas, después los destacados y al final el catálogo.
+  await actualizarAjustes(db, t.tiendaId, { portadaBloques: textoDeBloques([{ tipo: 'ofertas' }, { tipo: 'destacados' }, { tipo: 'catalogo' }]) });
   const ajustes = await leerAjustes(db, t.tiendaId);
   assert.equal(ajustes.colorFondo, '#101418');
-  assert.equal(ajustes.portadaSecciones, 'ofertas,destacados');
   assert.equal(ajustes.cabeceraFija, false);
   assert.equal(ajustes.cssPropio, '');
   assert.equal(ajustes.anchoPagina, 'normal');
@@ -459,7 +458,7 @@ test('un plan Acompañado guarda colores, tarjetas, logo, pie y portada, y la vi
   assert.ok(html.slice(iDestacados).includes('Taza'));
   // Y el panel vuelve a mostrar lo guardado.
   const panel = await (await t.nav.pedir('/admin/diseno')).text();
-  assert.ok(panel.includes('<option value="1" selected>1.º</option>') && panel.includes('name="tarjetaEstilo" value="borde" checked'));
+  assert.ok(panel.includes('href="/admin/disenar"') && panel.includes('name="tarjetaEstilo" value="borde" checked'));
 });
 
 test('las funciones se aplican al leer: si el cliente baja de plan lo elegido queda guardado pero no se ve, y vuelve si sube', async () => {

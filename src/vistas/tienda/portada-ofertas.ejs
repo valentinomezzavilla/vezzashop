@@ -1,9 +1,9 @@
-<%# Sección de la portada: los productos con precio promocional (los mismos que muestra el filtro "Solo en oferta"). %>
+<%# Bloque de la portada: los productos con precio promocional (los mismos que muestra el filtro "Solo en oferta"). El título es el del bloque o, si no tiene, "Ofertas". %>
 <% const ofertasPortada = locals.ofertas ?? [] %>
 <% if (ofertasPortada.length) { %>
   <section class="seccion-destacados seccion-ofertas" aria-labelledby="titulo-ofertas">
     <div class="encabezado-catalogo">
-      <h2 id="titulo-ofertas" class="titulo-seccion">Ofertas</h2>
+      <h2 id="titulo-ofertas" class="titulo-seccion"><%= locals.bloque?.props?.titulo || 'Ofertas' %></h2>
       <a class="enlace" href="/?oferta=1">Ver todas las ofertas</a>
     </div>
     <ul class="grilla">

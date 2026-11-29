@@ -22,7 +22,8 @@ import {
   CATEGORIAS_EN_PORTADA,
   CATEGORIAS_EN_PIE,
 } from '../diseno.js';
-import { aplicarFunciones, funcionesDeTienda, seccionesDePortada } from '../diseno-por-plan.js';
+import { aplicarFunciones, funcionesDeTienda } from '../diseno-por-plan.js';
+import { bloquesDeAjustes } from '../portada.js';
 import { dimensionesDe, urlImagen, urlMiniatura } from '../imagenes.js';
 import { formatearFecha, formatearPrecio } from '../util/formato.js';
 import { leerEventos, armarSeguimiento, tituloParaCliente } from '../envios.js';
@@ -236,11 +237,16 @@ export function rutasTienda({ db, config, notificar = async () => false }) {
 
   router.get('/', async (req, res) => {
     const datos = await listado(req, {});
-    // Los destacados y los banners van arriba solo en la primera vista de la portada, sin filtros ni orden elegido.
+    // Los bloques de la portada (Diseñar, función "Portada personalizable" del plan) van solo en la primera vista, sin filtros ni orden elegido: ahí, el catálogo
+    // es lo único que hay. Por defecto, los banners, los destacados y el catálogo, como siempre.
     const portada = !req.query.orden && !datos.hayFiltros && datos.pagina === 1;
-    // Qué secciones van arriba y en qué orden (Diseño, función "Portada personalizable" del plan): por defecto, los banners y los destacados, como siempre.
-    const seccionesPortada = portada ? seccionesDePortada(req.ajustes.portadaSecciones) : [];
-    const banners = seccionesPortada.includes('banners')
+    const bloques = (portada ? bloquesDeAjustes(req.ajustes) : [{ id: 'catalogo', tipo: 'catalogo', props: {} }]).map((bloque) => ({
+      ...bloque,
+      // Las direcciones de la imagen de un bloque "Imagen y texto".
+      ...(bloque.props.imagen && { urlMediana: urlMiniatura(req.tienda.id, bloque.props.imagen, 'm'), urlGrande: urlImagen(req.tienda.id, bloque.props.imagen) }),
+    }));
+    const hay = (tipo) => bloques.some((b) => b.tipo === tipo);
+    const banners = hay('banners')
       ? await Promise.all(
           (await listarBanners(db, req.tienda.id)).map(async (b) => ({
             ...b,
@@ -251,20 +257,26 @@ export function rutasTienda({ db, config, notificar = async () => false }) {
           })),
         )
       : [];
-    const destacados = seccionesPortada.includes('destacados')
+    const destacados = hay('destacados')
       ? await productosVisibles(db, req.tienda.id, { soloDestacados: true, orden: req.ajustes.ordenCatalogo, limite: MAX_DESTACADOS, sinStock: req.ajustes.sinStock })
       : [];
     // Ofertas: los productos con precio promocional (los mismos que muestra el filtro "Solo en oferta").
-    const ofertas = seccionesPortada.includes('ofertas')
+    const ofertas = hay('ofertas')
       ? await productosVisibles(db, req.tienda.id, { enOferta: true, orden: req.ajustes.ordenCatalogo, limite: MAX_DESTACADOS, sinStock: req.ajustes.sinStock })
       : [];
+    // Las primeras fotos del catálogo van sin lazy solo si arriba no hay nada con imágenes (la página 2 siempre tiene algo arriba).
+    const arriba = bloques.slice(0, bloques.findIndex((b) => b.tipo === 'catalogo'));
+    const hayArriba =
+      datos.pagina !== 1 ||
+      arriba.some((b) => (b.tipo === 'banners' && banners.length) || (b.tipo === 'destacados' && destacados.length) || (b.tipo === 'ofertas' && ofertas.length) || (b.tipo === 'imagen_texto' && b.props.imagen));
     res.locals.meta.imagen = banners[0]?.urlImagen ?? res.locals.urlLogo;
     res.render('tienda/catalogo', {
       titulo: req.tienda.nombre,
       migas: [],
       // En la portada, "ninguna" saca los botones de categorías (siguen en el menú y en el pie).
       subcategorias: req.ajustes.categoriasPortada === 'ninguna' ? [] : req.arbol,
-      seccionesPortada,
+      bloques,
+      hayArriba,
       banners,
       destacados: conFotos(req.tienda.id, destacados),
       ofertas: conFotos(req.tienda.id, ofertas),

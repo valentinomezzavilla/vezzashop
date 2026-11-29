@@ -46,13 +46,6 @@
     </fieldset>`;
   const radio = (campo, leyenda, mapa, porDefecto, clases) => opcionesRadio(campo, mapa, elegida(campo, mapa, porDefecto), clases).replace('__LEYENDA__', leyenda);
 
-  // Portada: las secciones en el orden elegido (las que no se muestran, al final).
-  const secciones = opciones.secciones;
-  const clavesSecciones = Object.keys(secciones);
-  const mostradas = volvio && valores.portadaEnviada !== undefined
-    ? clavesSecciones.filter((c) => valores[`portadaMostrar_${c}`] === '1').sort((a, b) => (Number.parseInt(valores[`portadaOrden_${a}`], 10) || 99) - (Number.parseInt(valores[`portadaOrden_${b}`], 10) || 99))
-    : opciones.seccionesActuales;
-  const ordenadas = [...mostradas, ...clavesSecciones.filter((c) => !mostradas.includes(c))];
   const sinFuente = (campo) => valores[campo] ?? '';
 %>
 
@@ -76,28 +69,19 @@
 <section class="ajuste ajuste-plan" id="portada">
   <div class="ajuste-intro">
     <h2>Portada y tarjetas</h2>
-    <p class="texto-suave">Qué se ve arriba en la portada y en qué orden, cómo se muestran tus banners y cómo es cada tarjeta de producto.</p>
+    <p class="texto-suave">Cómo se muestran tus banners y cómo es cada tarjeta de producto. La portada en sí (qué bloques tiene y en qué orden) se arma en Diseñar.</p>
   </div>
   <div class="tarjeta ajuste-campos">
     <%- abrir('portada', 'Portada y banners') %>
-      <fieldset class="campo">
-        <legend class="etiqueta">Secciones de arriba de la portada</legend>
-        <input type="hidden" name="portadaEnviada" value="1">
-        <span class="ayuda">Tildá las que querés mostrar y elegí el orden. Abajo va siempre el catálogo completo.</span>
-        <ul class="portada-secciones">
-          <% ordenadas.forEach((clave) => { %>
-            <li class="portada-seccion">
-              <label class="casilla"><input type="checkbox" name="portadaMostrar_<%= clave %>" value="1"<%= mostradas.includes(clave) ? ' checked' : '' %>> <strong><%= secciones[clave].titulo %></strong></label>
-              <span class="ayuda"><%= secciones[clave].ayuda %></span>
-              <label class="portada-orden">Lugar
-                <select name="portadaOrden_<%= clave %>" aria-label="Lugar de <%= secciones[clave].titulo %>">
-                  <% for (let lugar = 1; lugar <= clavesSecciones.length; lugar++) { %><option value="<%= lugar %>"<%= ordenadas.indexOf(clave) + 1 === lugar ? ' selected' : '' %>><%= lugar %>.º</option><% } %>
-                </select>
-              </label>
-            </li>
-          <% }) %>
-        </ul>
-      </fieldset>
+      <% if (puede.portada) { %>
+        <div class="disenar-acceso">
+          <div>
+            <strong>El orden y el contenido de la portada se arman en Diseñar.</strong>
+            <span class="ayuda">Arrastrás bloques (banners, destacados, ofertas, textos, imagen y texto...) al lugar que quieras, y los ves en tu tienda apenas guardás.</span>
+          </div>
+          <a class="boton" href="/admin/disenar"><%- icono('paleta', { tamano: 16 }) %> Abrir Diseñar</a>
+        </div>
+      <% } %>
       <%- radio('bannersAncho', 'Banners de bienvenida', opciones.bannersAncho, 'contenedor', 'tipos-entrega') %>
     <%- cerrar() %>
     <%- abrir('tarjetas', 'Tarjetas de producto') %>

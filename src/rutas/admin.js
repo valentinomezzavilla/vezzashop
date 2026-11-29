@@ -7,6 +7,7 @@ import { rutasAdminTienda } from './admin-tienda.js';
 import { rutasAdminPedidos } from './admin-pedidos.js';
 import { rutasAdminSuscripcion } from './admin-suscripcion.js';
 import { rutasAdminMarca } from './admin-marca.js';
+import { rutasAdminDisenar } from './admin-disenar.js';
 import { contarPedidosNuevos } from '../pedidos.js';
 import { tokenCsrf, verificarCsrf } from '../csrf.js';
 import { plural } from '../util/formato.js';
@@ -45,10 +46,8 @@ import {
   TARJETA_TEXTOS,
   BANNERS_ANCHOS,
   ANCHOS_PAGINA,
-  SECCIONES_PORTADA,
   MAX_CSS_PROPIO,
   datosDeDiseno,
-  seccionesDePortada,
   validarAvanzados,
 } from '../diseno-por-plan.js';
 import { arbolCategoriasAdmin } from '../categorias.js';
@@ -126,8 +125,6 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
           tarjetaTexto: TARJETA_TEXTOS,
           bannersAncho: BANNERS_ANCHOS,
           anchoPagina: ANCHOS_PAGINA,
-          secciones: SECCIONES_PORTADA,
-          seccionesActuales: seccionesDePortada(ajustes.portadaSecciones),
           maxCss: MAX_CSS_PROPIO,
         },
       },
@@ -214,6 +211,7 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
   router.use(rutasAdminPedidos({ db, config, notificar }));
   router.use(rutasAdminSuscripcion({ db, config, servicios }));
   router.use(rutasAdminMarca({ db, config, notificarMaquetas }));
+  router.use(rutasAdminDisenar({ db, config }));
 
   router.get('/importar', (req, res) => res.render('admin/importar', { error: null }));
 

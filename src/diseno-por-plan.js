@@ -27,8 +27,8 @@ export const FUNCIONES = {
   portada: {
     titulo: 'Portada personalizable',
     corto: 'portada',
-    ayuda: 'Qué secciones se ven arriba (banners, ofertas, destacados) y en qué orden, y los banners de punta a punta.',
-    ajustes: ['portadaSecciones', 'bannersAncho'],
+    ayuda: 'El editor Diseñar: arma la portada con bloques (banners, destacados, ofertas, textos, imagen y texto...) arrastrándolos al lugar que quiera, y los banners de punta a punta.',
+    ajustes: ['portadaBloques', 'portadaSecciones', 'bannersAncho'],
   },
   tarjetas: {
     titulo: 'Tarjetas de producto',
@@ -216,16 +216,6 @@ export const ANCHOS_PAGINA = {
   completo: { titulo: 'Todo el ancho', ayuda: 'Sin tope: el contenido llega hasta los bordes (con sus márgenes).', px: null },
 };
 
-// Las secciones de arriba de la portada que se pueden mostrar y ordenar. El catálogo va siempre al final.
-export const SECCIONES_PORTADA = {
-  banners: { titulo: 'Banners de bienvenida', ayuda: 'El carrusel con tus imágenes.' },
-  ofertas: { titulo: 'Ofertas', ayuda: 'Los productos que tienen precio promocional.' },
-  destacados: { titulo: 'Destacados', ayuda: 'Los productos que marcaste como destacados.' },
-};
-export const PORTADA_POR_DEFECTO = ['banners', 'destacados'];
-// "banners,ofertas" -> ['banners', 'ofertas'] (sin repetidos ni nombres que no existan).
-export const seccionesDePortada = (texto) => [...new Set(String(texto ?? '').split(',').map((s) => s.trim()))].filter((s) => Object.hasOwn(SECCIONES_PORTADA, s));
-
 export const COLORES = {
   colorFondo: { titulo: 'Fondo de la página', defecto: '#ffffff' },
   colorTexto: { titulo: 'Texto', defecto: '#18181b' },
@@ -248,7 +238,9 @@ export const AJUSTES_AVANZADOS_POR_DEFECTO = {
   logoPosicion: 'izquierda',
   cabeceraFija: true,
   pieEstilo: 'claro',
-  portadaSecciones: PORTADA_POR_DEFECTO.join(','),
+  // La portada como bloques (ver portada.js): vacío es la de siempre. `portadaSecciones` es el orden que se elegía antes de los bloques: solo se lee, hasta que se guarda la portada.
+  portadaBloques: '',
+  portadaSecciones: 'banners,destacados',
   tarjetaEstilo: 'plana',
   tarjetaFoto: 'vertical',
   tarjetaTexto: 'izquierda',
@@ -268,6 +260,7 @@ export const COLUMNAS_AVANZADAS = {
   logoPosicion: 'logo_posicion',
   cabeceraFija: 'cabecera_fija',
   pieEstilo: 'pie_estilo',
+  portadaBloques: 'portada_bloques',
   portadaSecciones: 'portada_secciones',
   tarjetaEstilo: 'tarjeta_estilo',
   tarjetaFoto: 'tarjeta_foto',
@@ -380,18 +373,6 @@ export function validarAvanzados(campos, funciones, actuales = AJUSTES_AVANZADOS
   opcion('anchoPagina', ANCHOS_PAGINA);
 
   if (incluye('cabeceraFija') && campos.cabeceraFija !== undefined) ajustes.cabeceraFija = texto(campos.cabeceraFija) === '1';
-
-  // Portada: cada sección tiene "mostrar" y un número de orden; sin marcar ninguna queda la portada sin esas secciones.
-  if (incluye('portadaSecciones') && campos.portadaEnviada !== undefined) {
-    const posicion = (clave) => {
-      const n = Number.parseInt(campos[`portadaOrden_${clave}`], 10);
-      return Number.isInteger(n) ? n : 99;
-    };
-    ajustes.portadaSecciones = Object.keys(SECCIONES_PORTADA)
-      .filter((clave) => campos[`portadaMostrar_${clave}`] === '1')
-      .sort((a, b) => posicion(a) - posicion(b))
-      .join(',');
-  }
 
   if (incluye('cssPropio') && campos.cssPropio !== undefined) {
     const css = validarCssPropio(campos.cssPropio);
