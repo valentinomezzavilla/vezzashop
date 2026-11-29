@@ -27,7 +27,7 @@ export const FUNCIONES = {
   portada: {
     titulo: 'Portada personalizable',
     corto: 'portada',
-    ayuda: 'El editor Diseñar: arma la portada con bloques (banners, destacados, ofertas, textos, imagen y texto...) arrastrándolos al lugar que quiera, y los banners de punta a punta.',
+    ayuda: 'El editor Diseñar: arma la portada con bloques (banners, destacados, ofertas, textos, imagen y texto...) arrastrándolos al lugar que quiera y con sus colores, mira cómo queda en una vista previa y cambia desde ahí lo demás de la página según las otras funciones del plan. Los banners, de punta a punta.',
     ajustes: ['portadaBloques', 'portadaSecciones', 'bannersAncho'],
   },
   tarjetas: {

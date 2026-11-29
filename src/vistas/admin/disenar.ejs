@@ -42,6 +42,7 @@
       <p class="disenar-estado" data-estado role="status">Todo guardado</p>
       <div class="disenar-barra-acciones">
         <button class="boton boton-secundario" type="submit" form="form-deshacer"<%= datos.hayAnterior ? '' : ' disabled' %> title="<%= datos.hayAnterior ? 'Deja la portada como estaba antes del último guardado' : 'Todavía no hay una versión anterior' %>" aria-label="Volver a la versión anterior"><%- icono('refrescar', { tamano: 16 }) %> <span class="disenar-largo">Volver a la versión anterior</span></button>
+        <button class="boton boton-secundario" type="button" data-vista-previa title="Mirá tu tienda con lo que armaste, sin guardar" aria-label="Vista previa"><%- icono('ojo', { tamano: 16 }) %> <span class="disenar-largo">Vista previa</span></button>
         <button class="boton" type="submit" data-guardar><%- icono('check', { tamano: 18 }) %> <span>Guardar<span class="disenar-largo"> cambios</span></span></button>
       </div>
     </div>
@@ -83,6 +84,22 @@
     </div>
   </form>
   <form method="post" action="/admin/disenar/deshacer" id="form-deshacer"><input type="hidden" name="_csrf" value="<%= csrf %>"></form>
+  <%# La vista previa: la tienda de verdad con lo que se está armando (sin guardar), en una ventana encima del editor. %>
+  <dialog class="vista-dialogo" data-vista-dialogo aria-labelledby="vista-titulo">
+    <div class="vista-barra">
+      <h2 id="vista-titulo">Vista previa</h2>
+      <div class="vista-tamanos" role="group" aria-label="Tamaño de la pantalla">
+        <button type="button" class="boton boton-chico boton-secundario" data-vista-tamano="computadora" aria-pressed="true"><%- icono('pantalla', { tamano: 16 }) %> Computadora</button>
+        <button type="button" class="boton boton-chico boton-secundario" data-vista-tamano="celular" aria-pressed="false"><%- icono('telefono', { tamano: 16 }) %> Celular</button>
+      </div>
+      <button type="button" class="boton boton-chico boton-secundario" data-vista-actualizar><%- icono('refrescar', { tamano: 16 }) %> Actualizar</button>
+      <button type="button" class="boton boton-chico" data-vista-cerrar>Cerrar</button>
+      <p class="ayuda vista-estado" data-vista-estado role="status"></p>
+    </div>
+    <div class="vista-marco" data-vista-marco>
+      <iframe title="Vista previa de tu tienda" sandbox="allow-scripts" data-vista-iframe></iframe>
+    </div>
+  </dialog>
   <div class="visualmente-oculto" aria-live="polite" data-anuncios></div>
   <script type="application/json" id="datos-disenar"><%- datosJson %></script>
 <% } %>

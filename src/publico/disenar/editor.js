@@ -7,6 +7,7 @@
 //  - Las propiedades de lo elegido (a la derecha) salen de los campos de cada cosa, así un campo o un bloque nuevo no necesita código acá (ver paneles.js y campos.js).
 import { cargarHojas, crearIcono, el, unaVezPorCuadro } from './dom.js';
 import { iniciarArrastre } from './arrastre.js';
+import { iniciarVista } from './vista.js';
 import { dibujarCabecera, dibujarPie, tarjetaDeBloque } from './lienzo.js';
 import { panelDeBloque, panelDeElemento, refrescarContrastes } from './paneles.js';
 import { hojasDeFuente, temaDe } from './tema.js';
@@ -99,7 +100,16 @@ function iniciar(raiz, datos) {
     subirImagen,
     cambiarBloque,
     cambiarEstilo,
+    token,
+    actualizarBanners,
   };
+
+  // Los banners cambiaron (se subió, ordenó o borró uno): el servidor manda la lista nueva.
+  function actualizarBanners({ banners, maxBanners }) {
+    datos.banners = banners;
+    datos.maxBanners = maxBanners;
+    redibujar();
+  }
 
   // ---------- Dibujar ----------
 
@@ -349,6 +359,7 @@ function iniciar(raiz, datos) {
   });
 
   iniciarArrastre({ lista, paleta, mover, agregar });
+  iniciarVista({ ruta: datos.rutaVista, token, estado: () => ({ bloques, estilo }) });
 
   // ---------- Guardar ----------
 

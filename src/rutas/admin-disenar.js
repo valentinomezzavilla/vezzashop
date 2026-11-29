@@ -6,9 +6,10 @@ import express from 'express';
 import multer from 'multer';
 import { verificarCsrf, verificarCsrfJson } from '../csrf.js';
 import { buscarTienda } from '../tiendas.js';
-import { leerAjustes, listarBanners } from '../diseno.js';
+import { agregarBanner, borrarBanner, leerAjustes, listarBanners, moverBanner, validarEnlace } from '../diseno.js';
+import { ampliarPlan, limitesDeTienda } from '../limites.js';
 import { planDeDiseno } from '../plataforma.js';
-import { ErrorDeImagen, TAMANO_MAXIMO_IMAGEN, urlImagen, urlMiniatura } from '../imagenes.js';
+import { ErrorDeImagen, TAMANO_MAXIMO_IMAGEN, borrarImagen, guardarImagen, urlImagen, urlMiniatura } from '../imagenes.js';
 import { BLOQUES, MAX_BLOQUES, imagenesDeBloques, normalizarBloques, validarColoresDeBloques } from '../portada.js';
 import { esquemaParaElEditor, estiloParaElEditor, limpiarEstiloEnviado, validarEstilo } from '../diseno-editor.js';
 import { deshacerPortada, esImagenDeLaTienda, guardarDiseno, leerPortada, subirImagenDelEditor } from '../portada-editor.js';
@@ -25,6 +26,9 @@ const catalogoParaElEditor = () =>
     Object.entries(BLOQUES).map(([tipo, b]) => [tipo, { titulo: b.titulo, ayuda: b.ayuda, maximo: b.maximo, obligatorio: Boolean(b.obligatorio), campos: b.campos }]),
   );
 
+// Los banners de la tienda como los necesita el editor: dónde está su imagen, a dónde llevan y su texto.
+const bannersParaElEditor = (tiendaId, banners) => banners.map((b) => ({ id: b.id, url: urlImagen(tiendaId, b.imagen), enlace: b.enlace, textoAlternativo: b.textoAlternativo }));
+
 // Un JSON que llegó en un campo de un formulario: lo que sea que haya adentro, o undefined si no se puede leer.
 function leerJson(texto) {
   try {
@@ -34,9 +38,22 @@ function leerJson(texto) {
   }
 }
 
-export function rutasAdminDisenar({ db, config }) {
+// Lo que se agrega a la página de la vista previa: sin links ni formularios vivos (adentro del recuadro no tiene que ir a ningún lado), y nada más.
+const SCRIPT_DE_VISTA_PREVIA =
+  "<script>document.addEventListener('click',function(e){if(e.target.closest('a[href],form button,form input[type=submit]'))e.preventDefault()},true);document.addEventListener('submit',function(e){e.preventDefault()},true)</script>";
+
+export function rutasAdminDisenar({ db, config, vidriera = null }) {
   const router = express.Router();
   const recibirImagen = multer({ storage: multer.memoryStorage(), limits: { fileSize: TAMANO_MAXIMO_IMAGEN, files: 1 } }).single('imagen');
+
+  // Corre multer con una imagen y, si es muy grande o viene mal, responde JSON con el error (los pedidos del editor son de JavaScript, no de formularios).
+  const imagenes = (req, res, next) =>
+    recibirImagen(req, res, (error) => {
+      if (error instanceof multer.MulterError) {
+        return res.status(error.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({ error: error.code === 'LIMIT_FILE_SIZE' ? `La imagen pesa más de ${MEGAS} MB. Achicala y probá de nuevo.` : 'No pudimos recibir la imagen.' });
+      }
+      next(error);
+    });
 
   const volver = (req, res, tipo, texto) => {
     req.session.aviso = { tipo, texto };
@@ -54,7 +71,7 @@ export function rutasAdminDisenar({ db, config }) {
     const { tiendaId } = req.session.usuario;
     const plan = await planDeDiseno(db, tiendaId);
     if (!plan.puede.portada) return res.status(status).render('admin/disenar', { seccionActual: 'diseno', plan, datos: null });
-    const [portada, ajustes, tienda, banners] = await Promise.all([leerPortada(db, tiendaId), leerAjustes(db, tiendaId), buscarTienda(db, tiendaId), listarBanners(db, tiendaId)]);
+    const [portada, ajustes, tienda, banners, limites] = await Promise.all([leerPortada(db, tiendaId), leerAjustes(db, tiendaId), buscarTienda(db, tiendaId), listarBanners(db, tiendaId), limitesDeTienda(db, tiendaId)]);
     const guardadoEstilo = estiloParaElEditor(ajustes);
     const bloquesEnPantalla = bloques ?? portada.bloques;
     const estiloEnPantalla = { ...guardadoEstilo, ...(estilo ?? {}) };
@@ -76,8 +93,12 @@ export function rutasAdminDisenar({ db, config }) {
       tiendaId,
       maxMegas: MEGAS,
       rutaImagen: '/admin/disenar/imagen',
+      rutaVista: '/admin/disenar/vista',
       tienda: { nombre: tienda.nombre },
-      cantidadBanners: banners.length,
+      // Los banners se cargan, ordenan y borran desde acá al instante (no esperan al botón de guardar): son de la tienda, no de la portada que se está armando.
+      banners: bannersParaElEditor(tiendaId, banners),
+      maxBanners: limites.maxBanners,
+      rutaBanners: '/admin/disenar/banners',
       enlaceBanners: '/admin/diseno#banners',
       hayAnterior: Boolean(portada.anterior),
       urlsImagenes,
@@ -133,14 +154,81 @@ export function rutasAdminDisenar({ db, config }) {
     }),
   );
 
+  // ---------- Banners ----------
+  // Cargar, ordenar y borrar los banners de bienvenida desde el panel del bloque. Responden JSON con la lista nueva (o { error }). Lo mismo que Diseño, sin el recortador: la imagen se guarda
+  // entera (para acomodarla con precisión, Diseño la recorta). Cada cambio vale al instante.
+  const respuestaDeBanners = async (res, tiendaId, estado = 200) => res.status(estado).json({ banners: bannersParaElEditor(tiendaId, await listarBanners(db, tiendaId)), maxBanners: (await limitesDeTienda(db, tiendaId)).maxBanners });
+  router.post('/disenar/banners', imagenes, verificarCsrfJson, async (req, res) => {
+    const { tiendaId } = req.session.usuario;
+    const plan = await planDeDiseno(db, tiendaId);
+    if (!plan.puede.portada) return res.status(403).json({ error: 'Tu plan no incluye la portada personalizable.' });
+    const { maxBanners } = await limitesDeTienda(db, tiendaId);
+    if ((await listarBanners(db, tiendaId)).length >= maxBanners) {
+      return res.status(409).json({ error: maxBanners === 0 ? `Tu plan no incluye banners.${ampliarPlan(config)}` : `Podés tener hasta ${maxBanners} banners. Borrá alguno para agregar otro.${ampliarPlan(config)}` });
+    }
+    if (!req.file) return res.status(400).json({ error: 'Elegí la imagen del banner.' });
+    const enlace = validarEnlace(req.body.enlace);
+    if (enlace.error) return res.status(400).json({ error: `Link del banner: ${enlace.error}` });
+    let archivo;
+    try {
+      archivo = await guardarImagen(config.dirSubidas, tiendaId, req.file.buffer, { perfil: 'banner' });
+    } catch (error) {
+      if (!(error instanceof ErrorDeImagen)) throw error;
+      return res.status(422).json({ error: error.message });
+    }
+    await agregarBanner(db, tiendaId, { imagen: archivo, imagenMovil: null, enlace: enlace.valor, textoAlternativo: String(req.body.textoAlternativo ?? '').trim().slice(0, 150) });
+    respuestaDeBanners(res, tiendaId);
+  });
+  router.post('/disenar/banners/:id/:accion', verificarCsrfJson, async (req, res) => {
+    const { tiendaId } = req.session.usuario;
+    const plan = await planDeDiseno(db, tiendaId);
+    if (!plan.puede.portada) return res.status(403).json({ error: 'Tu plan no incluye la portada personalizable.' });
+    const id = Number(req.params.id);
+    const { accion } = req.params;
+    if (!Number.isInteger(id) || !['subir', 'bajar', 'borrar'].includes(accion)) return res.status(404).json({ error: 'Ese banner no existe.' });
+    if (accion === 'borrar') {
+      const borrado = await borrarBanner(db, tiendaId, id);
+      if (!borrado) return res.status(404).json({ error: 'Ese banner no existe.' });
+      await borrarImagen(config.dirSubidas, tiendaId, borrado.imagen);
+      await borrarImagen(config.dirSubidas, tiendaId, borrado.imagenMovil);
+    } else {
+      await moverBanner(db, tiendaId, id, accion === 'subir' ? -1 : 1);
+    }
+    respuestaDeBanners(res, tiendaId);
+  });
+
+  // La vista previa: la vidriera de verdad, dibujada con lo que el cliente está armando y sin guardarlo. Se limpia igual que al guardar, pero lo que no sirve (un color roto, una
+  // imagen que no es suya) no frena nada: queda como estaba. La página se dibuja con el mismo código que la tienda (le pide la portada a `vidriera`), así que lo que se ve es lo que va a ver el visitante.
+  router.post('/disenar/vista', verificarCsrfJson, async (req, res, next) => {
+    const { tiendaId } = req.session.usuario;
+    const plan = await planDeDiseno(db, tiendaId);
+    if (!plan.puede.portada) return res.status(403).json({ error: 'Tu plan no incluye la portada personalizable.' });
+    const lista = leerJson(req.body.bloques);
+    const estiloCrudo = req.body.estilo === undefined ? {} : leerJson(req.body.estilo);
+    if (!vidriera) return res.status(501).json({ error: 'La vista previa no está disponible.' });
+    if (!Array.isArray(lista) || !estiloCrudo || typeof estiloCrudo !== 'object' || Array.isArray(estiloCrudo)) return res.status(400).json({ error: 'No pudimos leer tu diseño.' });
+
+    const { bloques } = normalizarBloques(lista);
+    const actuales = await leerAjustes(db, tiendaId);
+    const { ajustes } = validarEstilo(estiloCrudo, actuales, plan.funciones);
+    const enviado = limpiarEstiloEnviado(estiloCrudo);
+    if (Object.hasOwn(enviado, 'logo') && (enviado.logo === null || enviado.logo === actuales.logo || (await esImagenDeLaTienda(db, tiendaId, enviado.logo)))) ajustes.logo = enviado.logo;
+    for (const bloque of bloques) {
+      if (bloque.props.imagen && !(await esImagenDeLaTienda(db, tiendaId, bloque.props.imagen))) bloque.props.imagen = '';
+    }
+
+    // Se le pide la portada a la vidriera como si fuera un pedido de la tienda: su dirección y su portada de prueba.
+    req.tienda = await buscarTienda(db, tiendaId);
+    req.vistaPrevia = { ajustes, bloques };
+    req.method = 'GET';
+    req.url = '/';
+    const enviar = res.send.bind(res);
+    res.send = (cuerpo) => enviar(typeof cuerpo === 'string' ? cuerpo.replace('</head>', `${SCRIPT_DE_VISTA_PREVIA}</head>`) : cuerpo);
+    res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+    vidriera(req, res, next);
+  });
+
   // Una imagen de Diseñar (la de un bloque o el logo): se sube apenas se elige (antes de guardar) y responde JSON con el nombre del archivo y su dirección.
-  const imagenes = (req, res, next) =>
-    recibirImagen(req, res, (error) => {
-      if (error instanceof multer.MulterError) {
-        return res.status(error.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({ error: error.code === 'LIMIT_FILE_SIZE' ? `La imagen pesa más de ${MEGAS} MB. Achicala y probá de nuevo.` : 'No pudimos recibir la imagen.' });
-      }
-      next(error);
-    });
   router.post('/disenar/imagen', imagenes, verificarCsrfJson, async (req, res) => {
     const { tiendaId } = req.session.usuario;
     const plan = await planDeDiseno(db, tiendaId);

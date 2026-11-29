@@ -137,7 +137,15 @@ function campoDeColor(ctx, campo, { id, valor, error, bloqueado, alCambiar, refe
   if (opcional) lineaDeColor.append(muestra('', `Automático${campo.defecto ? '' : ' (sin color)'}`, esColor(campo.defecto) ? campo.defecto : null, { clase: 'muestra-auto' }));
   if (marca) lineaDeColor.append(muestra('marca', 'Color de tu marca', esColor(colorPrincipal) ? colorPrincipal : '#1a1a1a', { clase: 'muestra-marca' }));
   for (const color of paleta) lineaDeColor.append(muestra(color, color, color));
-  otro.addEventListener('click', () => selector.showPicker?.() ?? selector.click());
+  otro.addEventListener('click', () => {
+    // El selector del navegador: showPicker donde existe; si no, un click sobre el campo de color (que está oculto, pero abre el mismo selector).
+    try {
+      if (selector.showPicker) selector.showPicker();
+      else selector.click();
+    } catch {
+      selector.click();
+    }
+  });
   lineaDeColor.append(otro, selector);
   selector.addEventListener('input', () => actualizar(selector.value));
 

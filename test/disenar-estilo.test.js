@@ -415,3 +415,78 @@ test('guardarDiseno: dos guardados a la vez no se pisan, y el estilo viaja enter
   assert.deepEqual([g.franjaTexto, anteriorEstilo.franjaTexto].sort(), ['A', 'B']);
   assert.ok(g.portadaBloques.includes(`"titulo":"${g.franjaTexto}"`), 'los bloques y el estilo son del mismo guardado');
 });
+
+// ---------- Banners desde Diseñar ----------
+
+const subirBanner = (t, n, campos = {}) => t.nav.enviarArchivos('/admin/disenar/banners', { imagen: { contenido: otraFoto(n), nombre: 'banner.png' }, ...campos }, { desde: '/admin/disenar' });
+const accionDeBanner = (t, id, accion) => t.nav.enviar(`/admin/disenar/banners/${id}/${accion}`, {}, { desde: '/admin/disenar' });
+
+test('banners: se cargan desde Diseñar, se ordenan y se borran (con sus archivos), y la pantalla trae los que hay', async () => {
+  const t = await tienda();
+  assert.deepEqual(datosDe(await pagina(t)).banners, []);
+  const a = await subirBanner(t, 71, { enlace: '/categoria/ofertas', textoAlternativo: 'Ofertas de verano' });
+  assert.equal(a.status, 200);
+  const cuerpoA = await a.json();
+  assert.equal(cuerpoA.banners.length, 1);
+  assert.deepEqual([cuerpoA.banners[0].enlace, cuerpoA.banners[0].textoAlternativo], ['/categoria/ofertas', 'Ofertas de verano']);
+  assert.match(cuerpoA.banners[0].url, new RegExp(`^/subidas/${t.tiendaId}/[\\w-]+\\.webp$`));
+  const b = await (await subirBanner(t, 72)).json();
+  assert.equal(b.banners.length, 2);
+  assert.ok(b.maxBanners >= 2);
+  const [primero, segundo] = b.banners;
+  assert.deepEqual(datosDe(await pagina(t)).banners.map((x) => x.id), [primero.id, segundo.id]);
+  assert.ok((await vidriera(t)).includes('data-carrusel'), 'la tienda los muestra');
+
+  // ordenar
+  const abajo = await (await accionDeBanner(t, primero.id, 'bajar')).json();
+  assert.deepEqual(abajo.banners.map((x) => x.id), [segundo.id, primero.id]);
+  const arriba = await (await accionDeBanner(t, primero.id, 'subir')).json();
+  assert.deepEqual(arriba.banners.map((x) => x.id), [primero.id, segundo.id]);
+  // el primero no sube más: queda igual
+  assert.deepEqual((await (await accionDeBanner(t, primero.id, 'subir')).json()).banners.map((x) => x.id), [primero.id, segundo.id]);
+
+  // borrar: la fila y los archivos
+  const archivo = primero.url.split('/').pop();
+  assert.ok(hayArchivo(t, archivo));
+  const borrado = await (await accionDeBanner(t, primero.id, 'borrar')).json();
+  assert.deepEqual(borrado.banners.map((x) => x.id), [segundo.id]);
+  assert.ok(!hayArchivo(t, archivo));
+});
+
+test('banners: respetan el tope del plan, el link válido y la imagen; y no se tocan los de otra tienda', async () => {
+  const t = await tienda();
+  const otra = await tienda();
+  await db.prepare('UPDATE planes SET max_banners = 1 WHERE id = (SELECT plan_id FROM tiendas WHERE id = ?)').run(t.tiendaId);
+  const mal = await subirBanner(t, 81, { enlace: 'javascript:alert(1)' });
+  assert.equal(mal.status, 400);
+  assert.match((await mal.json()).error, /Link del banner/);
+  const noImagen = await t.nav.enviarArchivos('/admin/disenar/banners', { imagen: { contenido: Buffer.from('no soy una imagen'), nombre: 'x.png' } }, { desde: '/admin/disenar' });
+  assert.equal(noImagen.status, 422);
+  const sinImagen = await t.nav.enviarArchivos('/admin/disenar/banners', { enlace: '/' }, { desde: '/admin/disenar' });
+  assert.equal(sinImagen.status, 400);
+  assert.equal((await subirBanner(t, 82)).status, 200);
+  const lleno = await subirBanner(t, 83);
+  assert.equal(lleno.status, 409);
+  assert.match((await lleno.json()).error, /hasta 1 banners|hasta 1 banner/);
+  // los de otra tienda no se mueven ni se borran
+  const ajeno = (await (await subirBanner(otra, 84)).json()).banners[0].id;
+  assert.equal((await accionDeBanner(t, ajeno, 'borrar')).status, 404);
+  assert.equal((await accionDeBanner(t, ajeno, 'subir')).status, 200, 'mover uno ajeno no hace nada');
+  assert.equal((await (await accionDeBanner(otra, ajeno, 'subir')).json()).banners.length, 1);
+  assert.equal((await accionDeBanner(t, 'x', 'borrar')).status, 404);
+  assert.equal((await accionDeBanner(t, ajeno, 'inventada')).status, 404);
+});
+
+test('banners: sin el plan de portada, sin token o sin sesión no se cargan', async () => {
+  const sinPlan = await tienda(['colores']);
+  const rechazado = await sinPlan.nav.enviarArchivos('/admin/disenar/banners', { imagen: { contenido: otraFoto(91), nombre: 'b.png' } }, { desde: '/admin/diseno' });
+  assert.equal(rechazado.status, 403);
+  const t = await tienda();
+  const formulario = new FormData();
+  formulario.set('imagen', new Blob([otraFoto(92)]), 'b.png');
+  assert.equal((await t.nav.pedir('/admin/disenar/banners', { method: 'POST', body: formulario })).status, 403);
+  const anonimo = new FormData();
+  anonimo.set('imagen', new Blob([otraFoto(93)]), 'b.png');
+  assert.equal((await fetch(`http://127.0.0.1:${puerto}/admin/disenar/banners`, { method: 'POST', body: anonimo, redirect: 'manual' })).status, 302);
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM banners WHERE tienda_id = ?').get(t.tiendaId)).n, 0);
+});

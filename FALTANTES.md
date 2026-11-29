@@ -104,16 +104,19 @@ El panel, el pedido a n8n, la entrega y el flujo de n8n (`n8n/maqueta-web.json`)
       una nueva), aplicá, mirá la tienda y probá **Deshacer**. Si querés confirmar que n8n manda los textos, mirá la última ejecución de *VEZZA Shop · Maquetas web*: el nodo *Armar la maqueta* tiene que devolver `textos`.
 - [ ] Decidí si querés que al cliente le llegue un mail cuando su maqueta está lista (hoy solo la ve en el panel).
 
-### 8. Diseñar: el editor de la portada (función *Portada personalizable*): probarlo
-El cliente con esa función (por ejemplo, Acompañado) arma su portada en **Diseño → Diseñar tu portada** (`/admin/disenar`): arrastra bloques (banners, destacados, ofertas, texto, imagen y texto, tres puntos fuertes y el catálogo) y ve
-la cabecera siempre arriba y el pie siempre abajo. Guarda y la tienda se actualiza; puede **volver a la versión anterior**. Está hecho y probado (ver *Diseñar* en el README, con `test/portada.test.js` y `test/disenar.test.js`), y lo miré en un
-navegador de verdad: arrastrar con el mouse, con el dedo (celular) y con el teclado, subir una imagen, guardar, ver la tienda, volver atrás y un error de validación.
-- [ ] La migración `022` se aplica sola al arrancar (suma una columna y dos tablas): como siempre, **hacé una copia de la base** antes de publicar.
-- [ ] Probalo con una tienda **Acompañado** y **fotos reales**: armá una portada con un texto, una imagen y texto y los tres puntos fuertes, guardá, mirá la tienda en el celular y probá *Volver a la versión anterior*. Los bocetos del editor son
-      esquemas, no la tienda real: lo que importa se ve en la tienda.
-- [ ] Una tienda que nunca guardó nada **no cambia**, y las que ordenaban sus secciones con el ajuste de antes las siguen viendo igual hasta que guarden por primera vez.
-- [ ] Decidí qué sigue (no lo hice, porque cambia lo que le ofrecés al cliente): bloques de **Categorías** y de **Galería**; que la **maqueta / la IA arme la portada inicial** con estos bloques y que *Usar en mi tienda* la aplique (hoy lleva color, logo, franja,
-      "Sobre la tienda" y un banner, no el orden de la portada); y una vista previa con la tienda real dentro del editor (hoy son bocetos).
+### 8. Diseñar: el editor de la página (función *Portada personalizable*): probarlo
+El cliente con esa función (por ejemplo, Acompañado) arma su portada en **Diseño → Diseñar tu portada** (`/admin/disenar`): arrastra bloques (banners, destacados, ofertas, texto, imagen y texto, tres puntos fuertes y el catálogo), les pone **colores**
+(fondo, texto, de punta a punta) y cambia desde la misma pantalla **toda la página**: colores, letra, esquinas, franja de anuncios, cabecera (con el logo), pie, catálogo y tarjetas, cada uno según la función de su plan. Tiene **vista previa** de la tienda de verdad,
+**volver a la versión anterior** (bloques y estilo) y los **banners** se manejan desde ahí. Está hecho y probado (ver *Diseñar* en el README) y lo miré en un navegador de verdad: arrastrar con el mouse, con el dedo (celular) y con el teclado, elegir colores y ver el
+cambio al instante, subir el logo, los banners y una imagen, la vista previa, guardar, ver la tienda, volver atrás y los errores de validación.
+- [ ] Las migraciones `022` y `023` se aplican solas al arrancar (una columna y dos tablas, y una columna más): como siempre, **hacé una copia de la base** antes de publicar.
+- [ ] Probalo con una tienda **Acompañado** y **fotos y un logo reales**: cambiá los colores de la página y de un bloque, subí el logo, armá una portada con un texto, una imagen y texto y los tres puntos fuertes, mirá la **vista previa** en computadora y celular,
+      guardá, mirá la tienda en el celular y probá *Volver a la versión anterior*. Los bocetos del editor son esquemas con los colores y la letra elegidos, no la tienda real: para eso está la vista previa.
+- [ ] En un plan **sin** tipografías a elección, ancho o CSS propio (como Acompañado) esos campos se ven bloqueados con un aviso; si querés que un plan los tenga, se tildan en `/plataforma/planes`.
+- [ ] Una tienda que nunca guardó nada **no cambia**, y las que ordenaban sus secciones con el ajuste de antes las siguen viendo igual hasta que guarden por primera vez. En Diseño siguen estando los mismos ajustes (son los mismos valores).
+- [ ] Decidí qué sigue (no lo hice, porque cambia lo que le ofrecés al cliente): bloques de **Categorías** y de **Galería**; elegir desde Diseñar qué categorías van en el menú (hoy se hace en Diseño); el recorte fino de los banners dentro de Diseñar (hoy la imagen se
+      sube entera, y el recortador está en Diseño); que la **maqueta / la IA arme la portada inicial** con estos bloques y que *Usar en mi tienda* la aplique (hoy lleva color, logo, franja, "Sobre la tienda" y un banner, no el orden de la portada); y editar sobre la
+      tienda real, no sobre bocetos (la vista previa es para mirar).
 
 ## Otras cosas a tener en cuenta
 - Los pedidos con Mercado Pago **reservan el stock hasta que la tienda cancela** uno sin pagar (no se cancelan solos), y los reembolsos se hacen desde Mercado Pago: quedó anotado en "Qué falta" del README.

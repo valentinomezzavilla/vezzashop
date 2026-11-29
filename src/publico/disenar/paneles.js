@@ -2,6 +2,7 @@
 // campos de cada uno (portada.js para los bloques, diseno-editor.js para el resto): un campo nuevo no necesita código acá. Lo que el plan no incluye se muestra bloqueado, con qué plan lo trae.
 import { el } from './dom.js';
 import { crearCampo } from './campos.js';
+import { seccionDeBanners } from './banners.js';
 import { resolverColor, temaDe } from './tema.js';
 
 const idDeCampoDeBloque = (bloque, campo) => `campo-${bloque.id}-${campo.clave}`;
@@ -72,9 +73,6 @@ export function panelDeBloque(bloque, ctx) {
       referencia: campo.clave === 'colorTexto' ? () => resolverColor(bloque.props.colorFondo, ctx.estado().estilo.colorPrincipal) || temaDe(ctx.estado().estilo, ctx.esquema)['--pv-fondo'] : null,
       alCambiar: (valor, entrada) => ctx.cambiarBloque(bloque, campo, valor, entrada),
     });
-  const enlaceBanners = bloque.tipo === 'banners' && ctx.datos.enlaceBanners
-    ? el('a', { clase: 'boton boton-secundario boton-chico', href: ctx.datos.enlaceBanners, target: '_blank', rel: 'noopener' }, 'Cargar o cambiar los banners')
-    : null;
   return [
     el('h3', { clase: 'panel-bloque', texto: def.titulo }),
     el('p', { clase: 'ayuda', texto: def.ayuda }),
@@ -84,7 +82,7 @@ export function panelDeBloque(bloque, ctx) {
     deColor.length ? grupoPlegable(ctx, 'Colores y fondo', deColor.map(crear)) : null,
     // Lo de la tienda entera que se cambia desde este bloque.
     ...(ctx.datos.esquema[bloque.tipo] && estilo ? gruposDe(ctx, bloque.tipo) : []),
-    enlaceBanners,
+    bloque.tipo === 'banners' ? seccionDeBanners(ctx) : null,
     def.obligatorio ? null : el('button', { type: 'button', clase: 'boton boton-peligro-suave boton-chico', 'data-quitar-panel': true }, ctx.icono('basura'), ' Quitar este bloque'),
   ].filter(Boolean);
 }

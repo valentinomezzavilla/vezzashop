@@ -160,7 +160,7 @@ export function crearApp({ db, config }) {
     });
 
   // Tiendas: 8 horas desde que ingresan.
-  app.use('/admin', sesion({ name: 'sesion', path: '/', maxAge: OCHO_HORAS_MS }), rutasAdmin({ db, config, servicios, notificar, notificarMaquetas }));
+  app.use('/admin', sesion({ name: 'sesion', path: '/', maxAge: OCHO_HORAS_MS }), rutasAdmin({ db, config, servicios, notificar, notificarMaquetas, vidriera }));
   // Alta de cuentas nuevas desde la landing. Usa la misma sesión que /admin: al completar el formulario, el cliente queda adentro del panel.
   if (servicios) app.use('/suscribirse', sesion({ name: 'sesion', path: '/', maxAge: OCHO_HORAS_MS }), rutasSuscribirse({ servicios, config }));
   else app.use('/suscribirse', (req, res) => res.redirect('/'));

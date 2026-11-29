@@ -59,15 +59,20 @@ Estilo de producto profesional: superficies neutras, un solo color de marca, bor
   color (muestra `.muestra-color` + el código), imagen (`.usar-imagen`, de alto máximo 56 px), texto entre comillas (`.usar-texto`) y la cantidad de banners. Lo último que se llevó se ve arriba de la maqueta como una tarjeta
   con su botón **Deshacer** (`.maqueta-usada`), y el botón **Usar en mi tienda** va junto a "Abrir en pantalla completa" (`.maqueta-cabecera-acciones`).
 
-- **Diseñar, el editor de la portada** (`admin/disenar.ejs`, `src/publico/disenar.js`, estilos `.disenar-*`, `.paleta-*`, `.lienzo-*`, `.bloque-lienzo`, `.boceto-*` al final de `admin.css`): tres columnas en la computadora (bloques para sumar,
-  portada y propiedades; las dos de los costados quedan fijas al bajar y se desplazan solas si no entran) y una sola columna desde 1100 px hacia abajo (la lista de bloques para sumar empieza cerrada: `data-cerrada`). Una barra pegada arriba
-  (`.disenar-barra`) dice si hay cambios sin guardar —con un punto de color **y** con texto— y tiene *Volver a la versión anterior* y *Guardar*; en el celular queda en una fila (el texto largo de los botones se oculta con `.disenar-largo`).
-  **La cabecera y el pie son marcos fijos** (`.lienzo-fijo`: borde punteado y rayado suave, con el candado) y no se arrastran. Cada bloque es una tarjeta (`.bloque-lienzo`) con su **asa** (arrastrar), un **boceto** de cómo se ve (`.boceto-*`:
-  siempre `aria-hidden`, lo que lee un lector de pantalla es el resumen), y los botones subir, bajar y quitar (`.boton-icono-chico`). El elegido lleva borde `--primario` con halo, el que tiene un campo con error, borde `--error-solido` y el texto
-  "Hay campos para revisar". **Arrastrar** se hace con pointer events (mouse, dedo y lápiz): las asas tienen `touch-action: none` (sin eso el dedo desplazaría la página), el bloque se ve atenuado donde estaba, una copia (`.arrastre-fantasma`) sigue
-  al puntero, una línea `--primario` (`.lienzo-indicador`) marca dónde va a caer, la página se desplaza sola cerca de los bordes y `Escape` cancela. **Todo se puede hacer sin arrastrar**: el botón **+** de cada bloque, subir y bajar, y las flechas del teclado sobre el asa
-  (el foco se queda en el bloque movido y los cambios se anuncian en una región `aria-live`). Los campos de las propiedades salen de la definición de cada bloque (`BLOQUES` en `src/portada.js`), así un bloque nuevo no necesita código de pantalla; los errores
-  van junto al campo (`.error-campo`, `role="alert"`) y el campo con `aria-invalid`.
+- **Diseñar, el editor de la página** (`admin/disenar.ejs`, módulos en `src/publico/disenar/`, estilos `.disenar-*`, `.paleta-*`, `.lienzo-*`, `.bloque-lienzo`, `.boceto-*`, `.mock-*`, `.muestra`, `.vista-*` al final de `admin.css`): tres columnas en la computadora (bloques
+  para sumar y partes de la página; la portada; las propiedades, con las dos de los costados fijas al bajar y con su propio desplazamiento si no entran) y una sola columna desde 1100 px hacia abajo (la lista de bloques para sumar empieza cerrada: `data-cerrada`).
+  Una barra pegada arriba (`.disenar-barra`) dice si hay cambios sin guardar —con un punto de color **y** con texto— y tiene *Volver a la versión anterior*, *Vista previa* y *Guardar*; en el celular queda en una fila (los textos largos se ocultan con `.disenar-largo`).
+  **Los bocetos se pintan con el tema de la tienda**: el editor pone en `.disenar-lienzo` las variables `--pv-*` (fondo, texto, color principal, tarjetas, cabecera, franja, pie, tipografías y esquinas, ver `tema.js`) y los bocetos y los marcos las usan, así lo que se elige se ve
+  al instante; lo que rodea a los bocetos (asas, botones, textos del panel) sigue con los colores del panel. **La cabecera (con la franja) y el pie** son marcos fijos (`.lienzo-fijo`: borde punteado y el candado) con un boceto adentro (`.mock-*`) que se elige con un toque
+  (`aria-pressed`); no se arrastran. Cada bloque es una tarjeta (`.bloque-lienzo`) con su **asa**, su **boceto** (`aria-hidden`: lo que lee un lector de pantalla es el resumen), y los botones subir, bajar y quitar (`.boton-icono-chico`); el elegido lleva borde `--primario`
+  con halo y el que tiene un campo con error, borde `--error-solido` y "Hay campos para revisar". **Arrastrar** usa pointer events (mouse, dedo y lápiz): las asas tienen `touch-action: none`, el bloque se ve atenuado donde estaba, una copia (`.arrastre-fantasma`) sigue
+  al puntero, una línea `--primario` (`.lienzo-indicador`) marca dónde va a caer, la página se desplaza sola cerca de los bordes y `Escape` cancela. **Todo se puede hacer sin arrastrar** (el **+**, subir y bajar, las flechas del teclado sobre el asa; los cambios se anuncian en
+  una región `aria-live`).
+  **Las propiedades salen de los campos** (`campos.js`, `paneles.js`): cada campo dice su tipo y se arma el control. Los **grupos** son `<details class="panel-grupo">` que se pueden cerrar. Las **opciones** cortas (hasta 4 y 40 caracteres entre todas) van en una fila
+  como botones (`.opciones-campo.segmentada`; la elegida con `:has(input:checked)`), las largas en lista, y las tipografías se muestran con su propia letra. El **color** es una fila de muestras (`.muestra`: círculos de 28 px, la elegida con `aria-pressed` y un anillo `--primario`;
+  *Automático* tachado, *color de tu marca*, la paleta, un selector del navegador y el código `#rrggbb`) más, en los textos, un aviso de contraste (`.contraste-aviso`, en rojo si no llega a 4,5 a 1: nunca solo color, dice el número y qué hacer). Lo que el plan no incluye se ve
+  **bloqueado**: los campos con `disabled` y el aviso `.plan-bloqueo-mini` (candado, qué función falta y qué planes la tienen). Los errores van junto al campo (`.error-campo`, `role="alert"`, `aria-invalid`). Los banners son una lista (`.banners-lista`) con su miniatura y sus botones.
+  **La vista previa** es un `<dialog>` modal (`.vista-dialogo`: Escape y el fondo oscuro lo cierran) con un `<iframe sandbox="allow-scripts">`; el tamaño del celular es de 390 px (`.vista-celular`).
 
 ## Vidriera (`src/publico/tienda.css`)
 
@@ -79,8 +84,10 @@ Editorial y limpia: mucho blanco, las fotos mandan, siempre en modo claro.
 - **Botones:** píldora; el principal usa el acento, el secundario es `.boton-contorno`.
 - **Fotos de producto:** 4:5, radio de 12 px, fondo suave mientras cargan; al pasar el mouse, la segunda foto o un zoom leve.
 - **Celular:** carrusel y galería de borde a borde, carrito como hoja que sube desde abajo, barra de compra fija en la ficha.
-- **Bloques de la portada** (`.bloque`, `vistas/tienda/portada-*.ejs`): cada bloque es una `<section>` con `margin-bottom: 3.5rem` (el catálogo, `.bloque-catalogo`, solo si hay algo después, para que una portada sin bloques no cambie). Los textos con fondo de marca
-  (`.bloque-fondo-marca`) usan `--acento` y `--acento-texto`, así que se leen igual con cualquier color. Un bloque sin contenido no se dibuja: nunca se publica texto de relleno.
+- **Bloques de la portada** (`.bloque`, `vistas/tienda/portada-*.ejs`): cada bloque es una `<section>` con `margin-bottom: 3.5rem` y su contenido en un `.bloque-interior` (el catálogo, `.bloque-catalogo`, solo deja ese aire si hay algo después, para que una portada sin bloques no
+  cambie). **Colores de un bloque** (los pone el cliente en Diseñar, ver `estiloDeBloque` en `src/portada.js`): con fondo (`.bloque-con-fondo`) es un recuadro con aire y su `style` redefine las variables de texto, bordes y superficies (`--fondo`, `--texto`, `--texto-suave`, `--borde`...,
+  las mismas cuentas que el pie), así todo lo de adentro —tarjetas de producto, botones (que se invierten), links— se lee sobre ese fondo; solo con color de texto es `.bloque-con-color`; y **de punta a punta** (`.bloque-completo`) sale de los márgenes de la página con `100vw` y deja el
+  contenido alineado dentro de `.bloque-interior` (`body:has(.bloque-completo)` corta el desborde horizontal). Un bloque sin contenido no se dibuja: nunca se publica texto de relleno.
 
 ## Movimiento
 

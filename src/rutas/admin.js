@@ -84,7 +84,7 @@ const regenerarSesion = (req) =>
 
 // servicios: las suscripciones con Mercado Pago (ver suscripciones.js); null si no están configuradas.
 // notificar: el aviso por mail a n8n (notificaciones.js), para los pedidos; sin N8N_WEBHOOK_URL no manda nada.
-export function rutasAdmin({ db, config, servicios = null, notificar = async () => false, notificarMaquetas = async () => false }) {
+export function rutasAdmin({ db, config, servicios = null, notificar = async () => false, notificarMaquetas = async () => false, vidriera = null }) {
   const router = express.Router();
   // permitirLinksLocales solo lo activan los tests (el servidor de fotos de prueba está en 127.0.0.1).
   const descargar = crearDescargador({ permitirDireccion: config.permitirLinksLocales ? () => true : esDireccionPublica });
@@ -211,7 +211,7 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
   router.use(rutasAdminPedidos({ db, config, notificar }));
   router.use(rutasAdminSuscripcion({ db, config, servicios }));
   router.use(rutasAdminMarca({ db, config, notificarMaquetas }));
-  router.use(rutasAdminDisenar({ db, config }));
+  router.use(rutasAdminDisenar({ db, config, vidriera }));
 
   router.get('/importar', (req, res) => res.render('admin/importar', { error: null }));
 

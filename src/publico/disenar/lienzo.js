@@ -79,7 +79,7 @@ export function resumenDeBloque(bloque, ctx) {
     case 'ofertas':
       return p.titulo || 'Los productos con precio promocional';
     case 'banners':
-      return datos.cantidadBanners ? `${plural(datos.cantidadBanners, 'banner cargado', 'banners cargados')} en Diseño` : 'Todavía no cargaste banners (se cargan en Diseño)';
+      return datos.banners.length ? `${plural(datos.banners.length, 'banner cargado', 'banners cargados')}` : 'Todavía no cargaste banners: cargalos desde las propiedades de este bloque';
     default:
       return catalogo[bloque.tipo].ayuda.split('.')[0];
   }
@@ -101,7 +101,7 @@ export function bocetoDeBloque(bloque, ctx) {
   const contenido = (() => {
     switch (bloque.tipo) {
       case 'banners':
-        return [el('span', { clase: 'boceto-foto boceto-foto-ancha' }, icono('imagen')), el('span', { clase: 'boceto-puntos' }, el('i'), el('i'), el('i'))];
+        return [el('span', { clase: 'boceto-foto boceto-foto-ancha' }, ctx.datos.banners[0] ? el('img', { src: ctx.datos.banners[0].url, alt: '', loading: 'lazy' }) : icono('imagen')), el('span', { clase: 'boceto-puntos' }, ...ctx.datos.banners.slice(0, 5).map(() => el('i')), ctx.datos.banners.length ? null : [el('i'), el('i'), el('i')])];
       case 'destacados':
       case 'ofertas':
         return [el('span', { clase: 'boceto-real boceto-titulo', texto: p.titulo || (bloque.tipo === 'ofertas' ? 'Ofertas' : 'Destacados') }), productos(4, bloque.tipo === 'ofertas' ? 'boceto-ofertas' : '')];

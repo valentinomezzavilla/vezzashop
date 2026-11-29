@@ -48,7 +48,7 @@ const camposDeEstilo = [
 export const BLOQUES = {
   banners: {
     titulo: 'Banners de bienvenida',
-    ayuda: 'El carrusel con tus imágenes. Las imágenes se cargan en Diseño, en Banners de bienvenida.',
+    ayuda: 'El carrusel con tus imágenes. Se cargan, se ordenan y se borran desde sus propiedades.',
     maximo: 1,
     campos: [],
   },

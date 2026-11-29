@@ -151,7 +151,10 @@ export function rutasTienda({ db, config, notificar = async () => false }) {
   router.use(async (req, res, next) => {
     // Lo que la tienda eligió, limitado a las funciones de diseño que incluye su plan (lo de más queda guardado pero no se ve).
     const funciones = await funcionesDeTienda(db, req.tienda.id);
-    const ajustes = aplicarFunciones(await leerAjustes(db, req.tienda.id), funciones);
+    // Con una vista previa (Diseñar, en el panel de la tienda) se dibuja con lo que el cliente está armando, sin guardarlo: `req.vistaPrevia` solo lo pone esa pantalla, ya con la sesión
+    // y el plan revisados y todo limpio; desde la vidriera pública no hay manera de llegar a él.
+    const guardados = await leerAjustes(db, req.tienda.id);
+    const ajustes = aplicarFunciones(req.vistaPrevia ? { ...guardados, ...req.vistaPrevia.ajustes, portadaBloques: JSON.stringify(req.vistaPrevia.bloques) } : guardados, funciones);
     // El código de seguimiento (píxeles, analítica) lo carga quien administra la plataforma; solo se usa si el plan incluye esa función.
     const codigos = funciones.includes('codigos') ? await db.prepare('SELECT codigo_cabecera AS cabecera, codigo_pie AS pie FROM tiendas WHERE id = ?').get(req.tienda.id) : null;
     // Con "ocultar los sin stock", una categoría que solo tiene de esos tampoco se muestra.
@@ -184,7 +187,7 @@ export function rutasTienda({ db, config, notificar = async () => false }) {
       busqueda: '',
       // Con checkout el carrito termina en /checkout; si no, el pedido se manda por WhatsApp.
       checkoutActivo: checkout.activo,
-      noIndexar: false,
+      noIndexar: Boolean(req.vistaPrevia),
     });
     req.arbol = arbol;
     req.ajustes = ajustes;
