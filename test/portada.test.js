@@ -314,6 +314,17 @@ test('sin el banner, el bloque no ocupa lugar; con banners, el carrusel va donde
   assert.ok(!(await portada(t)).includes('data-carrusel'));
 });
 
+test('la imagen del primer banner carga con prioridad solo si el banner abre la portada; si va más abajo, carga cuando se acerca', async () => {
+  const t = await tienda();
+  await agregarBanner(db, t.tiendaId, { imagen: 'b.webp', imagenMovil: null, enlace: '', textoAlternativo: 'Un banner' });
+  await guardar(t, [{ tipo: 'banners' }, { tipo: 'catalogo' }]);
+  let html = await portada(t);
+  assert.ok(html.includes('fetchpriority="high"') && !/<img[^>]*b\.webp[^>]*loading="lazy"/.test(html), 'arriba de todo: sin lazy y con prioridad');
+  await guardar(t, [{ tipo: 'texto', props: { titulo: 'Antes' } }, { tipo: 'banners' }, { tipo: 'catalogo' }]);
+  html = await portada(t);
+  assert.ok(html.includes('data-carrusel') && !html.includes('fetchpriority="high"') && /<img[^>]*b\.webp[^>]*loading="lazy"/.test(html), 'más abajo: lazy y sin prioridad');
+});
+
 test('un bloque vacío no se ve; "Imagen y texto" usa la imagen de la tienda; "Tres puntos fuertes" muestra los que se completaron', async () => {
   const t = await tienda();
   await guardar(t, [

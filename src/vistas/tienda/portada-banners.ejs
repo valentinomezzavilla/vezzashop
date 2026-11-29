@@ -1,4 +1,4 @@
-<%# Bloque de la portada: los banners de bienvenida (se cargan en Diseño; el lugar lo elige la tienda en Diseñar, función "Portada personalizable" del plan). %>
+<%# Bloque de la portada: los banners de bienvenida (se cargan en Diseño; el lugar lo elige la tienda en Diseñar, función "Portada personalizable" del plan). Recibe esPrimero: si es lo primero de la portada, su primera imagen es la principal (sin lazy y con prioridad); si no, todas cargan cuando se acercan. %>
 <% if (banners.length) { %>
   <section class="carrusel" aria-roledescription="carrusel" aria-label="Novedades" data-carrusel>
     <div class="carrusel-pista" data-pista>
@@ -7,8 +7,8 @@
           <% if (banner.enlace) { %><a href="<%= banner.enlace %>"><% } %>
           <picture>
             <% if (banner.urlImagenMovil) { %><source media="(max-width: 640px)" srcset="<%= banner.urlImagenMovil %>"<%- banner.medidasMovil ? ` width="${banner.medidasMovil.ancho}" height="${banner.medidasMovil.alto}"` : '' %>><% } %>
-            <%# Width y height reservan el alto del banner antes de que cargue. El primero es la imagen principal de la portada: sin lazy y con prioridad. %>
-            <img src="<%= banner.urlImagen %>" alt="<%= banner.textoAlternativo %>"<%- banner.medidas ? ` width="${banner.medidas.ancho}" height="${banner.medidas.alto}"` : '' %> decoding="async"<%- n > 0 ? ' loading="lazy"' : ' fetchpriority="high"' %>>
+            <%# Width y height reservan el alto del banner antes de que cargue. El primero, si abre la portada, es la imagen principal: sin lazy y con prioridad. %>
+            <img src="<%= banner.urlImagen %>" alt="<%= banner.textoAlternativo %>"<%- banner.medidas ? ` width="${banner.medidas.ancho}" height="${banner.medidas.alto}"` : '' %> decoding="async"<%- n > 0 || !(locals.esPrimero ?? true) ? ' loading="lazy"' : ' fetchpriority="high"' %>>
           </picture>
           <% if (banner.enlace) { %></a><% } %>
         </div>

@@ -28,6 +28,9 @@
   const alternarPaleta = raiz.querySelector('[data-paleta-alternar]');
   const pantallaChica = window.matchMedia('(max-width: 1099px)');
 
+  // Los campos de las propiedades se arman acá y viajan en `bloques`: se les dice que no son de ningún formulario (`form` con un id que no existe), así no se mandan de más
+  // y apretar Enter en uno no guarda toda la portada por error.
+  const SIN_FORMULARIO = 'sin-formulario';
   const copiar = (valor) => JSON.parse(JSON.stringify(valor));
   let bloques = copiar(datos.bloques);
   const inicial = JSON.stringify(datos.guardados);
@@ -306,13 +309,13 @@
     const id = idCampo(bloque, campo);
     const valor = bloque.props[campo.clave] ?? '';
     const invalido = Boolean(errores[bloque.id]?.[campo.clave]);
-    const comunes = { id, 'aria-describedby': `${id}-error${campo.ayuda ? ` ${id}-ayuda` : ''}`, 'aria-invalid': invalido ? 'true' : null };
+    const comunes = { id, form: SIN_FORMULARIO, 'aria-describedby': `${id}-error${campo.ayuda ? ` ${id}-ayuda` : ''}`, 'aria-invalid': invalido ? 'true' : null };
     const ayuda = campo.ayuda ? el('span', { clase: 'ayuda', id: `${id}-ayuda`, texto: campo.ayuda }) : null;
 
     if (campo.tipo === 'opciones') {
       const grupo = el('fieldset', { clase: 'campo opciones-campo' }, el('legend', { clase: 'etiqueta', texto: campo.etiqueta }));
       for (const [clave, titulo] of Object.entries(campo.opciones)) {
-        const radio = el('input', { type: 'radio', name: id, value: clave, checked: valor === clave });
+        const radio = el('input', { type: 'radio', form: SIN_FORMULARIO, name: id, value: clave, checked: valor === clave });
         radio.addEventListener('change', () => alCambiar(bloque, campo, clave, radio));
         grupo.append(el('label', { clase: 'casilla' }, radio, ` ${titulo}`));
       }
@@ -326,12 +329,6 @@
       ? el('textarea', { ...comunes, rows: '5', maxlength: String(campo.max), texto: valor })
       : el('input', { ...comunes, type: 'text', value: valor, maxlength: String(campo.max ?? 300), ...(campo.tipo === 'enlace' ? { inputmode: 'url', placeholder: '/categoria/ofertas o https://…', autocapitalize: 'off', spellcheck: 'false' } : {}) });
     entrada.addEventListener('input', () => alCambiar(bloque, campo, entrada.value, entrada));
-    if (campo.tipo !== 'parrafo') {
-      // Enter en un campo de una línea no tiene que guardar toda la portada.
-      entrada.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') e.preventDefault();
-      });
-    }
     return el('div', { clase: 'campo' }, el('label', { for: id, texto: campo.etiqueta }), entrada, ayuda, errorDe(bloque, campo));
   }
 
@@ -339,7 +336,7 @@
     const actual = bloque.props[campo.clave];
     const estado = el('p', { clase: 'ayuda imagen-estado', role: 'status' });
     const vista = el('div', { clase: 'imagen-vista' }, actual ? el('img', { src: urlDeImagen(actual), alt: 'Imagen elegida' }) : el('span', { clase: 'ayuda', texto: 'Todavía no elegiste una imagen.' }));
-    const archivo = el('input', { type: 'file', id, clase: 'visualmente-oculto', accept: 'image/jpeg,image/png,image/webp', 'aria-describedby': `${id}-error ${id}-ayuda` });
+    const archivo = el('input', { type: 'file', id, form: SIN_FORMULARIO, clase: 'visualmente-oculto', accept: 'image/jpeg,image/png,image/webp', 'aria-describedby': `${id}-error ${id}-ayuda` });
     const zona = el('label', { clase: 'zona-archivo zona-archivo-chica', for: id }, icono('imagen'), el('span', { clase: 'zona-archivo-texto', texto: actual ? 'Cambiar la imagen' : 'Elegir una imagen' }), archivo);
     const quitarImagen = el('button', { type: 'button', clase: 'boton boton-chico boton-secundario', hidden: !actual }, 'Quitar la imagen');
     archivo.addEventListener('change', async () => {
@@ -442,6 +439,7 @@
   const lienzo = lista.parentElement;
   let arrastre = null;
   let desplazando = 0;
+  let animando = false;
 
   function iniciar(evento, { id = null, tipo = null, origen }) {
     if (arrastre || (evento.button !== undefined && evento.button !== 0)) return;
@@ -452,7 +450,7 @@
     fantasma.style.width = `${Math.min(caja.width, 480)}px`;
     fantasma.setAttribute('aria-hidden', 'true');
     document.body.append(fantasma);
-    arrastre = { id, tipo, origen, fantasma, dx: Math.min(evento.clientX - caja.left, 40), dy: Math.min(evento.clientY - caja.top, 30), indice: null, dentro: false, nota: '' };
+    arrastre = { id, tipo, origen, fantasma, dx: Math.min(evento.clientX - caja.left, 40), dy: Math.min(evento.clientY - caja.top, 30), x: evento.clientX, y: evento.clientY, indice: null, dentro: false, nota: '' };
     if (id) origen.classList.add('arrastrando');
     document.body.classList.add('disenar-arrastrando');
     lienzo.classList.add('recibiendo');
@@ -460,25 +458,21 @@
     document.addEventListener('pointerup', alSoltar);
     document.addEventListener('pointercancel', cancelar);
     document.addEventListener('keydown', alTeclear);
+    window.addEventListener('blur', cancelar);
     alMover(evento);
   }
 
-  function alMover(evento) {
-    if (!arrastre) return;
-    arrastre.fantasma.style.transform = `translate(${evento.clientX - arrastre.dx}px, ${evento.clientY - arrastre.dy}px)`;
-    // Cerca del borde de la pantalla, la página se desplaza sola.
-    const margen = 80;
-    desplazando = evento.clientY < margen ? -1 : evento.clientY > window.innerHeight - margen ? 1 : 0;
-    if (desplazando) requestAnimationFrame(desplazar);
-
-    // Sobre la portada (incluidas la cabecera y el pie, que son fijos): el lugar sale de la altura del puntero entre las tarjetas.
+  // Dónde caería el bloque si se soltara en (x, y): el lugar sale de la altura del puntero entre las tarjetas. La cabecera y el pie, que son fijos, cuentan como
+  // "antes del primero" y "después del último".
+  function ubicar(x, y) {
     const caja = lienzo.getBoundingClientRect();
-    arrastre.dentro = evento.clientX >= caja.left - 24 && evento.clientX <= caja.right + 24 && evento.clientY >= caja.top - 24 && evento.clientY <= caja.bottom + 24;
+    // Se puede soltar un poco por encima de la cabecera o por debajo del pie (el bloque queda primero o último); más lejos, o al costado, no cuenta y se cancela.
+    arrastre.dentro = x >= caja.left - 24 && x <= caja.right + 24 && y >= caja.top - 160 && y <= caja.bottom + 160;
     const otras = [...lista.children].filter((li) => li !== arrastre.origen);
     let indice = otras.length;
     for (const [n, li] of otras.entries()) {
       const c = li.getBoundingClientRect();
-      if (evento.clientY < c.top + c.height / 2) {
+      if (y < c.top + c.height / 2) {
         indice = n;
         break;
       }
@@ -486,20 +480,38 @@
     arrastre.indice = indice;
     const cabecera = lienzo.querySelector('.lienzo-cabecera').getBoundingClientRect();
     const pie = lienzo.querySelector('.lienzo-pie').getBoundingClientRect();
-    arrastre.nota = evento.clientY < cabecera.bottom ? 'La cabecera siempre va arriba: queda primero, debajo de ella' : evento.clientY > pie.top ? 'El pie siempre va abajo: queda último, arriba de él' : '';
+    arrastre.nota = y < cabecera.bottom ? 'La cabecera siempre va arriba: queda primero, debajo de ella' : y > pie.top ? 'El pie siempre va abajo: queda último, arriba de él' : '';
     indicador.hidden = !arrastre.dentro;
     if (arrastre.dentro) {
-      const arriba = lista.offsetTop;
-      const posicion = indice < otras.length ? otras[indice].offsetTop - 7 : otras.length ? otras.at(-1).offsetTop + otras.at(-1).offsetHeight + 1 : arriba;
+      const posicion = indice < otras.length ? otras[indice].offsetTop - 7 : otras.length ? otras.at(-1).offsetTop + otras.at(-1).offsetHeight + 1 : lista.offsetTop;
       indicador.style.top = `${posicion}px`;
       indicador.firstChild.textContent = arrastre.nota;
       indicador.firstChild.hidden = !arrastre.nota;
     }
   }
 
+  function alMover(evento) {
+    if (!arrastre) return;
+    arrastre.x = evento.clientX;
+    arrastre.y = evento.clientY;
+    arrastre.fantasma.style.transform = `translate(${evento.clientX - arrastre.dx}px, ${evento.clientY - arrastre.dy}px)`;
+    // Cerca del borde de la pantalla, la página se desplaza sola (con una sola animación, no una por cada movimiento del puntero).
+    const margen = 80;
+    desplazando = evento.clientY < margen ? -1 : evento.clientY > window.innerHeight - margen ? 1 : 0;
+    if (desplazando && !animando) {
+      animando = true;
+      requestAnimationFrame(desplazar);
+    }
+    ubicar(evento.clientX, evento.clientY);
+  }
+
   function desplazar() {
-    if (!arrastre || !desplazando) return;
+    if (!arrastre || !desplazando) {
+      animando = false;
+      return;
+    }
     window.scrollBy(0, desplazando * 14);
+    ubicar(arrastre.x, arrastre.y); // la página se movió debajo del puntero quieto
     requestAnimationFrame(desplazar);
   }
 
@@ -508,6 +520,7 @@
     document.removeEventListener('pointerup', alSoltar);
     document.removeEventListener('pointercancel', cancelar);
     document.removeEventListener('keydown', alTeclear);
+    window.removeEventListener('blur', cancelar);
     arrastre?.fantasma.remove();
     arrastre?.origen.classList.remove('arrastrando');
     document.body.classList.remove('disenar-arrastrando');
@@ -518,7 +531,8 @@
     arrastre = null;
     return hecho;
   }
-  function alSoltar() {
+  function alSoltar(evento) {
+    if (arrastre) ubicar(evento.clientX, evento.clientY);
     const hecho = terminar();
     if (!hecho?.dentro) return;
     if (hecho.id) mover(hecho.id, hecho.indice, { enfocar: ['[data-asa]'] });
