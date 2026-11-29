@@ -1,0 +1,16 @@
+<%# La card de Diseño que lleva al editor de la portada (Diseñar, función "Portada personalizable" del plan). Mismo patrón que la del Dashboard en el Inicio
+    y la del kit de marca (.dashboard-acceso): el título es el link y se estira para que toda la card lleve ahí. Con un plan que no la incluye, lleva a la misma
+    pantalla, que explica cómo funciona y qué planes la incluyen. Recibe: puede (si el plan de la tienda la incluye). %>
+<section class="tarjeta dashboard-acceso marca-acceso" aria-labelledby="disenar-acceso-titulo">
+  <div class="dashboard-acceso-texto">
+    <span class="dashboard-acceso-icono" aria-hidden="true"><%- icono('mover', { tamano: 22 }) %></span>
+    <div>
+      <h2 id="disenar-acceso-titulo"><a class="dashboard-acceso-enlace" href="/admin/disenar">Diseñar tu portada</a></h2>
+      <p class="texto-suave">Armá la página de inicio de tu tienda con bloques: banners, destacados, ofertas, textos, imagen y texto... Los arrastrás al lugar que quieras.</p>
+    </div>
+  </div>
+  <span class="dashboard-acceso-ir" aria-hidden="true">
+    <% if (puede) { %>Abrir Diseñar<% } else { %><%- icono('candado', { tamano: 15 }) %> Ver qué incluye<% } %>
+    <%- icono('derecha', { tamano: 16 }) %>
+  </span>
+</section>

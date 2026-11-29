@@ -275,7 +275,11 @@
   function seleccionar(id, { desplazar = false, enfocarCampo = false } = {}) {
     seleccionado = id;
     redibujar();
-    if (desplazar && pantallaChica.matches) panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    // En pantallas chicas las propiedades quedan debajo de la portada: se baja hasta ellas (salvo que ya se vea su título).
+    if (desplazar && pantallaChica.matches) {
+      const arriba = panel.getBoundingClientRect().top;
+      if (arriba < 0 || arriba > window.innerHeight * 0.6) panel.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
     if (enfocarCampo) panelCampos.querySelector('input:not([type="file"]), textarea')?.focus({ preventScroll: true });
   }
 
@@ -353,6 +357,10 @@
         formulario.set('_csrf', token);
         formulario.set('imagen', elegido);
         const respuesta = await fetch(datos.rutaImagen, { method: 'POST', body: formulario, headers: { accept: 'application/json' }, credentials: 'same-origin' });
+        // Si la sesión venció (o la tienda está suspendida) el servidor responde con una redirección a una página, no con JSON.
+        if (respuesta.redirected || !(respuesta.headers.get('content-type') ?? '').includes('json')) {
+          throw new Error('No pudimos subir la imagen: puede que tu sesión haya vencido. Volvé a cargar la página e intentá de nuevo.');
+        }
         const cuerpo = await respuesta.json().catch(() => null);
         if (!respuesta.ok || !cuerpo?.archivo) throw new Error(cuerpo?.error ?? 'No pudimos subir la imagen. Probá de nuevo.');
         urlsDeImagenes.set(cuerpo.archivo, cuerpo.url);

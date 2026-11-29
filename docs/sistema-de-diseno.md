@@ -39,7 +39,7 @@ Estilo de producto profesional: superficies neutras, un solo color de marca, bor
   Los gráficos se arman en `src/util/grafico.js`; los parciales están en `src/vistas/parciales/dashboard/` y la página, en `admin/dashboard.ejs`.
 - **Card que lleva a otra pantalla** (`.dashboard-acceso`, la del Dashboard en el Inicio): el título es el único link y se estira con `::after`
   para que toda la card sea clickeable (sin links anidados); el foco se ve en la card entera (`:has(a:focus-visible)`).
-  La card de Diseño que lleva al kit de marca (`.marca-acceso`, `parciales/marca-acceso.ejs`) reusa el mismo patrón y solo cambia la grilla.
+  Las cards de Diseño que llevan al kit de marca (`.marca-acceso`, `parciales/marca-acceso.ejs`) y al editor de la portada (`parciales/disenar-acceso.ejs`) reusan el mismo patrón y solo cambian la grilla.
 - **Kit de marca y maqueta** (`.marca-*`, `.maqueta-*`; `admin/marca.ejs` y `admin/maqueta.ejs`): los archivos del kit son una grilla de tarjetas (`.marca-archivos`) con la imagen sobre un
   fondo ajedrezado, para que se vean los logos transparentes, y su nombre con elipsis; los colores usan `.selector-color` y las opciones de estilo, `.opcion-tipo`. Lo bloqueado por el plan usa
   `.nivel-bloqueado` (el aviso, `parciales/plan-bloqueo.ejs`) como en Diseño. La maqueta se ve en un `<iframe sandbox="">` (`.maqueta-iframe`, siempre sobre fondo blanco: es otra página con sus propios colores) con un selector
@@ -59,6 +59,16 @@ Estilo de producto profesional: superficies neutras, un solo color de marca, bor
   color (muestra `.muestra-color` + el código), imagen (`.usar-imagen`, de alto máximo 56 px), texto entre comillas (`.usar-texto`) y la cantidad de banners. Lo último que se llevó se ve arriba de la maqueta como una tarjeta
   con su botón **Deshacer** (`.maqueta-usada`), y el botón **Usar en mi tienda** va junto a "Abrir en pantalla completa" (`.maqueta-cabecera-acciones`).
 
+- **Diseñar, el editor de la portada** (`admin/disenar.ejs`, `src/publico/disenar.js`, estilos `.disenar-*`, `.paleta-*`, `.lienzo-*`, `.bloque-lienzo`, `.boceto-*` al final de `admin.css`): tres columnas en la computadora (bloques para sumar,
+  portada y propiedades; las dos de los costados quedan fijas al bajar y se desplazan solas si no entran) y una sola columna desde 1100 px hacia abajo (la lista de bloques para sumar empieza cerrada: `data-cerrada`). Una barra pegada arriba
+  (`.disenar-barra`) dice si hay cambios sin guardar —con un punto de color **y** con texto— y tiene *Volver a la versión anterior* y *Guardar*; en el celular queda en una fila (el texto largo de los botones se oculta con `.disenar-largo`).
+  **La cabecera y el pie son marcos fijos** (`.lienzo-fijo`: borde punteado y rayado suave, con el candado) y no se arrastran. Cada bloque es una tarjeta (`.bloque-lienzo`) con su **asa** (arrastrar), un **boceto** de cómo se ve (`.boceto-*`:
+  siempre `aria-hidden`, lo que lee un lector de pantalla es el resumen), y los botones subir, bajar y quitar (`.boton-icono-chico`). El elegido lleva borde `--primario` con halo, el que tiene un campo con error, borde `--error-solido` y el texto
+  "Hay campos para revisar". **Arrastrar** se hace con pointer events (mouse, dedo y lápiz): las asas tienen `touch-action: none` (sin eso el dedo desplazaría la página), el bloque se ve atenuado donde estaba, una copia (`.arrastre-fantasma`) sigue
+  al puntero, una línea `--primario` (`.lienzo-indicador`) marca dónde va a caer, la página se desplaza sola cerca de los bordes y `Escape` cancela. **Todo se puede hacer sin arrastrar**: el botón **+** de cada bloque, subir y bajar, y las flechas del teclado sobre el asa
+  (el foco se queda en el bloque movido y los cambios se anuncian en una región `aria-live`). Los campos de las propiedades salen de la definición de cada bloque (`BLOQUES` en `src/portada.js`), así un bloque nuevo no necesita código de pantalla; los errores
+  van junto al campo (`.error-campo`, `role="alert"`) y el campo con `aria-invalid`.
+
 ## Vidriera (`src/publico/tienda.css`)
 
 Editorial y limpia: mucho blanco, las fotos mandan, siempre en modo claro.
@@ -69,6 +79,8 @@ Editorial y limpia: mucho blanco, las fotos mandan, siempre en modo claro.
 - **Botones:** píldora; el principal usa el acento, el secundario es `.boton-contorno`.
 - **Fotos de producto:** 4:5, radio de 12 px, fondo suave mientras cargan; al pasar el mouse, la segunda foto o un zoom leve.
 - **Celular:** carrusel y galería de borde a borde, carrito como hoja que sube desde abajo, barra de compra fija en la ficha.
+- **Bloques de la portada** (`.bloque`, `vistas/tienda/portada-*.ejs`): cada bloque es una `<section>` con `margin-bottom: 3.5rem` (el catálogo, `.bloque-catalogo`, solo si hay algo después, para que una portada sin bloques no cambie). Los textos con fondo de marca
+  (`.bloque-fondo-marca`) usan `--acento` y `--acento-texto`, así que se leen igual con cualquier color. Un bloque sin contenido no se dibuja: nunca se publica texto de relleno.
 
 ## Movimiento
 

@@ -74,13 +74,7 @@
   <div class="tarjeta ajuste-campos">
     <%- abrir('portada', 'Portada y banners') %>
       <% if (puede.portada) { %>
-        <div class="disenar-acceso">
-          <div>
-            <strong>El orden y el contenido de la portada se arman en Diseñar.</strong>
-            <span class="ayuda">Arrastrás bloques (banners, destacados, ofertas, textos, imagen y texto...) al lugar que quieras, y los ves en tu tienda apenas guardás.</span>
-          </div>
-          <a class="boton" href="/admin/disenar"><%- icono('paleta', { tamano: 16 }) %> Abrir Diseñar</a>
-        </div>
+        <p class="ayuda">El orden y el contenido de la portada (banners, destacados, ofertas, textos...) se arman en <a href="/admin/disenar">Diseñar</a>.</p>
       <% } %>
       <%- radio('bannersAncho', 'Banners de bienvenida', opciones.bannersAncho, 'contenedor', 'tipos-entrega') %>
     <%- cerrar() %>

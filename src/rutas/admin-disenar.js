@@ -75,8 +75,10 @@ export function rutasAdminDisenar({ db, config }) {
       try {
         lista = JSON.parse(String(req.body.bloques ?? ''));
       } catch {
-        return volver(req, res, 'error', 'No pudimos leer tu portada. Volvé a cargar la página e intentá de nuevo.');
+        lista = null;
       }
+      // Tiene que ser una lista (puede estar vacía: queda solo el catálogo). Cualquier otra cosa es un pedido roto y no se guarda: si no, un "null" le dejaría la portada vacía.
+      if (!Array.isArray(lista)) return volver(req, res, 'error', 'No pudimos leer tu portada. Volvé a cargar la página e intentá de nuevo.');
       const { bloques, errores } = normalizarBloques(lista);
       // Las imágenes de los bloques tienen que ser de las que se subieron desde acá.
       for (const bloque of bloques) {

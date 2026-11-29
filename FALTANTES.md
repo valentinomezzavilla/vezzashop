@@ -104,6 +104,17 @@ El panel, el pedido a n8n, la entrega y el flujo de n8n (`n8n/maqueta-web.json`)
       una nueva), aplicá, mirá la tienda y probá **Deshacer**. Si querés confirmar que n8n manda los textos, mirá la última ejecución de *VEZZA Shop · Maquetas web*: el nodo *Armar la maqueta* tiene que devolver `textos`.
 - [ ] Decidí si querés que al cliente le llegue un mail cuando su maqueta está lista (hoy solo la ve en el panel).
 
+### 8. Diseñar: el editor de la portada (función *Portada personalizable*): probarlo
+El cliente con esa función (por ejemplo, Acompañado) arma su portada en **Diseño → Diseñar tu portada** (`/admin/disenar`): arrastra bloques (banners, destacados, ofertas, texto, imagen y texto, tres puntos fuertes y el catálogo) y ve
+la cabecera siempre arriba y el pie siempre abajo. Guarda y la tienda se actualiza; puede **volver a la versión anterior**. Está hecho y probado (ver *Diseñar* en el README, con `test/portada.test.js` y `test/disenar.test.js`), y lo miré en un
+navegador de verdad: arrastrar con el mouse, con el dedo (celular) y con el teclado, subir una imagen, guardar, ver la tienda, volver atrás y un error de validación.
+- [ ] La migración `022` se aplica sola al arrancar (suma una columna y dos tablas): como siempre, **hacé una copia de la base** antes de publicar.
+- [ ] Probalo con una tienda **Acompañado** y **fotos reales**: armá una portada con un texto, una imagen y texto y los tres puntos fuertes, guardá, mirá la tienda en el celular y probá *Volver a la versión anterior*. Los bocetos del editor son
+      esquemas, no la tienda real: lo que importa se ve en la tienda.
+- [ ] Una tienda que nunca guardó nada **no cambia**, y las que ordenaban sus secciones con el ajuste de antes las siguen viendo igual hasta que guarden por primera vez.
+- [ ] Decidí qué sigue (no lo hice, porque cambia lo que le ofrecés al cliente): bloques de **Categorías** y de **Galería**; que la **maqueta / la IA arme la portada inicial** con estos bloques y que *Usar en mi tienda* la aplique (hoy lleva color, logo, franja,
+      "Sobre la tienda" y un banner, no el orden de la portada); y una vista previa con la tienda real dentro del editor (hoy son bocetos).
+
 ## Otras cosas a tener en cuenta
 - Los pedidos con Mercado Pago **reservan el stock hasta que la tienda cancela** uno sin pagar (no se cancelan solos), y los reembolsos se hacen desde Mercado Pago: quedó anotado en "Qué falta" del README.
 - Que el dominio propio se agregue solo en Coolify (hoy lo hacés a mano) y un mail cuando un cliente lo pide son mejoras posibles; no las hice porque dependen de tu Coolify.

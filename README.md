@@ -27,7 +27,7 @@ tarjeta sigue siendo manual (link de pago que manda la tienda; ver [Mercado Pago
 Todos los campos de clave (ingreso y cambio de clave, en el panel y en la plataforma) tienen un **ojo** al costado para ver lo
 que se escribe; `admin.js` lo agrega solo y la clave vuelve a ocultarse al enviar el formulario.
 
-Los productos **destacados** aparecen en una sección propia arriba de la portada (hasta 8).
+Los productos **destacados** aparecen en una sección propia de la portada (hasta 8; con la función *Portada personalizable* se pone donde se quiera, ver [Diseñar](#diseñar-el-editor-de-la-portada)).
 
 ### Dashboard
 
@@ -260,7 +260,7 @@ categorías), sobre la tienda, contacto y banners (hasta el tope del plan). Las 
 | --- | --- |
 | **Colores de la tienda** | Colores de fondo, texto, tarjetas y cabecera (el texto tiene que leerse: se exige un contraste mínimo de 4,5 a 1 y, si solo se cambia el fondo, el texto se ajusta solo). |
 | **Logo y cabecera** | El logo a la izquierda, al centro o a la derecha; cabecera fija o que se va con el scroll. |
-| **Portada personalizable** | Las secciones de arriba de la portada que se quieren (banners, **ofertas** —los productos con precio promocional— y destacados) en el orden que se elija, y banners dentro de la página o de punta a punta. |
+| **Portada personalizable** | El editor **Diseñar** (ver [Diseñar](#diseñar-el-editor-de-la-portada)): la portada se arma con bloques (banners, destacados, **ofertas** —los productos con precio promocional—, texto, imagen y texto, tres puntos fuertes y el catálogo) en el orden que se elija, y banners dentro de la página o de punta a punta. |
 | **Tarjetas de producto** | Sin marco, con borde o con sombra; foto vertical, cuadrada o apaisada; texto a la izquierda o centrado. |
 | **Pie de página** | Claro, oscuro, del color de la marca o de otro color. |
 | **Tipografías a elección** | Cualquier tipografía de Google Fonts para los títulos y para el texto. |
@@ -286,6 +286,41 @@ Los colores no se aplican al checkout ni a la página del pedido (tienen sus pro
 **Recomendado**. La frase y el Recomendado se ven en la landing; la lista, también en `/suscribirse` y `/admin/suscripcion`. Lo que queda vacío se arma solo, como siempre. Cambiar las funciones de un plan que ya tienen clientes pasa por la pantalla de
 confirmación como el precio y los topes, y figura entre los cambios que se avisan por mail a sus clientes (evento `plan_modificado`); cambiar solo la frase, la lista o el Recomendado se guarda sin más, porque a los
 clientes no les cambia nada. Todo está en `src/diseno-por-plan.js` (el catálogo de funciones, los puntos de partida, la validación y el estilo que se genera) y `src/plataforma.js` (la lectura y el guardado de los planes).
+
+### Diseñar: el editor de la portada
+
+Con la función **Portada personalizable** del plan, en **Diseño → Diseñar tu portada** (`/admin/disenar`) el cliente arma la página de inicio de su tienda con **bloques**, como en un editor visual:
+a la izquierda están los bloques que puede sumar, en el medio la portada y a la derecha las propiedades del bloque elegido. La **cabecera** (con la franja de anuncios) va **siempre arriba** y el **pie siempre abajo**:
+están dibujados fijos y no son bloques, así que nada se puede poner antes de la cabecera ni después del pie (si se suelta encima, el bloque queda primero o último, y la pantalla lo avisa).
+
+| Bloque | Qué es | Cuántos |
+| --- | --- | --- |
+| **Banners de bienvenida** | El carrusel (las imágenes se cargan en Diseño, en *Banners de bienvenida*). | 1 |
+| **Productos destacados** | Los productos marcados como destacados, con título opcional. | 1 |
+| **Ofertas** | Los productos con precio promocional, con título opcional. | 1 |
+| **Texto** | Título, párrafo (hasta 600 caracteres), alineación a la izquierda o centrada, fondo claro o del color de la marca y un botón opcional (texto y link). | hasta 6 |
+| **Imagen y texto** | Una imagen al lado de un título y un párrafo, a la izquierda o a la derecha, con botón opcional. | hasta 6 |
+| **Tres puntos fuertes** | Tres frases cortas (título de hasta 40 y texto de hasta 120 caracteres), por ejemplo envíos, garantía y atención. | hasta 3 |
+| **Catálogo de productos** | Todos los productos, con buscador, filtros y categorías. **Siempre está, una sola vez**: se puede poner antes o después de los demás y no se puede quitar. | 1 |
+
+- **Cómo se arma.** Los bloques se **arrastran** (con el mouse o con el dedo) desde la lista de la izquierda hasta el lugar que se quiera, o se suman con el **+** (quedan debajo del bloque elegido, o al final). Los que ya están se reordenan arrastrando
+  el asa, con las flechas de subir y bajar de cada bloque o con las flechas del teclado sobre el asa; se quitan con la cruz. Cada bloque se dibuja como un **boceto** de cómo se va a ver (con el texto y la imagen que se vayan escribiendo).
+  En el celular todo se apila (bloques, portada, propiedades) y la lista de bloques para sumar empieza cerrada.
+- **Guardar.** Nada cambia en la tienda hasta tocar **Guardar cambios**; mientras tanto la pantalla dice "Hay cambios sin guardar" y el navegador avisa si se quiere salir. Al guardar, la lista viaja como JSON y el servidor la **vuelve a validar entera**
+  (`normalizarBloques`): si algo no es válido (un link peligroso, una imagen que no es de la tienda, más bloques de los permitidos) no se guarda nada y la pantalla vuelve con lo armado y los campos marcados.
+- **Volver a la versión anterior.** Cada guardado deja lo que había como versión anterior (una por tienda). El botón la recupera y lo que había pasa a ser la anterior: tocarlo de nuevo deshace el deshacer.
+- **Imágenes.** La imagen de un bloque se sube apenas se elige (JPG, PNG o WEBP de hasta 5 MB, procesada como cualquier foto), antes de guardar. Quedan anotadas por tienda (hasta 30 a la vez, entre las que usa la portada y las que están por usarse) y un bloque solo acepta imágenes que la propia tienda subió desde acá.
+  Las que ya no usa ni la portada actual ni la anterior se borran, pero recién pasada una hora (una imagen recién subida todavía puede estar esperando el guardado).
+- **Sin cambios para nadie.** Una tienda que no guardó nada sigue viendo su portada de siempre (banners, destacados y el catálogo), y las que ordenaban sus secciones con el ajuste de antes (`portada_secciones`) las ven en ese mismo orden, tanto en la tienda como en el editor,
+  hasta que guarden la portada por primera vez. Como todas las funciones de diseño, se aplica **al leer**: si el plan deja de incluirla, la tienda vuelve a mostrar la portada de siempre (lo armado queda guardado y vuelve si el plan la recupera), y con un plan que no la incluye
+  la pantalla explica qué falta y nada se puede guardar, aunque se arme el pedido a mano.
+- **Seguridad.** Lo que manda el navegador nunca se imprime tal cual: los textos se limpian y se recortan a su máximo, las vistas los escapan, los links se validan (`/ruta` de la tienda o `https://`; nunca `javascript:`), los tipos de bloque son un catálogo cerrado y las imágenes se
+  chequean contra las subidas de la tienda. Guardar y subir imágenes exigen el token CSRF (`verificarCsrf`; las imágenes, que se suben con `fetch`, usan `verificarCsrfJson`, que responde JSON) y una tienda suspendida solo puede mirar.
+
+Para sumar un tipo de bloque nuevo alcanza con definirlo en `BLOQUES` (`src/portada.js`: título, ayuda, máximo y sus campos) y hacer su vista `vistas/tienda/portada-<tipo>.ejs`: el editor arma el formulario de propiedades solo a partir de sus campos
+(`texto`, `parrafo`, `opciones`, `enlace` o `imagen`); si se quiere, se le dibuja un boceto propio en `boceto()` de `disenar.js` (sin eso muestra solo el título y la ayuda). El modelo y su validación están en `src/portada.js`, el guardado, la versión anterior y las imágenes en `src/portada-editor.js`, la pantalla en `src/rutas/admin-disenar.js` y
+`src/vistas/admin/disenar.ejs`, y el editor del navegador (arrastrar con mouse, dedo y teclado) en `src/publico/disenar.js`. La migración `022` agrega `ajustes_tienda.portada_bloques`, `portada_anterior` y `portada_imagenes`.
+Lo cubren `test/portada.test.js` (el modelo y cómo se dibuja la vidriera) y `test/disenar.test.js` (las rutas, guardar, la versión anterior y las imágenes).
 
 ### Dominio propio
 
@@ -772,6 +807,8 @@ src/
   dashboard-vista.js     links de cada período y panel, y los gráficos ya armados para las vistas
   vidriera.js            consultas de la vidriera pública
   diseno.js              ajustes de diseño de cada tienda y banners
+  portada.js             la portada como lista de bloques: el catálogo de bloques, la limpieza de cada campo y la validación (lo comparten la vidriera y el editor)
+  portada-editor.js      guardar la portada que arma el cliente en Diseñar, la versión anterior y las imágenes de los bloques
   diseno-por-plan.js     funciones de diseño de cada plan (colores, portada, CSS propio, dominio...) y sus puntos de partida (esencial, acompañado, a medida): qué puede personalizar cada plan, validaciones y el estilo que se genera
   dominios-propios.js    dominio propio de una tienda: validar, pedir, verificar el DNS, activar
   pagos.js               formas de entrega y de pago (Envíos y pagos)
@@ -815,6 +852,7 @@ src/
   rutas/suscribirse.js   alta pública: elegir plan, pagar y crear la cuenta (/suscribirse)
   rutas/admin-suscripcion.js  panel /admin: la suscripción del cliente a su plan
   rutas/admin-marca.js   panel /admin: kit de marca y maqueta web
+  rutas/admin-disenar.js panel /admin: Diseñar, el editor de la portada (guardar, versión anterior e imágenes de los bloques)
   rutas/webhooks.js      avisos de Mercado Pago (/webhooks/mercadopago y /webhooks/mercadopago/tienda/:id) y la entrega de las maquetas (/webhooks/maquetas/:id)
   util/iconos.js         íconos SVG de las vistas
   util/grafico.js        cuentas de los gráficos de columnas (alturas y ejes); el dibujo es HTML y CSS en vistas/parciales/dashboard/

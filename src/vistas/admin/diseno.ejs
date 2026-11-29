@@ -32,6 +32,7 @@
 </header>
 
 <%- include('diseno-plan-resumen', { plan }) %>
+<%- include('../parciales/disenar-acceso', { puede: plan.puede.portada }) %>
 <%- include('../parciales/marca-acceso', { puede: plan.puede.kit_de_marca }) %>
 
 <% if (Object.keys(errores).length) { %>
