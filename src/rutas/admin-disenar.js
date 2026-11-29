@@ -1,6 +1,7 @@
-// El editor de la portada: "Diseñar" (/admin/disenar). El cliente arma la página de inicio de su tienda con bloques (ver portada.js): los arrastra, agrega y quita,
-// completa sus textos e imágenes, y guarda. La cabecera va siempre arriba y el pie siempre abajo, así que no son bloques. Es la función "Portada personalizable" del
-// plan: sin ella la pantalla explica qué falta y nada se guarda, aunque se arme el pedido a mano.
+// El editor de la página: "Diseñar" (/admin/disenar). El cliente arma la página de inicio de su tienda con bloques (ver portada.js) —los arrastra, agrega y quita— y cambia desde la
+// misma pantalla los colores, la letra, la cabecera, la franja de anuncios, el pie, el catálogo y las tarjetas (ver diseno-editor.js). La cabecera va siempre arriba y el pie siempre
+// abajo, así que no son bloques. Es la función "Portada personalizable" del plan: sin ella la pantalla explica qué falta y nada se guarda, aunque se arme el pedido a mano. Cada ajuste de
+// estilo, además, sigue la función del plan que lo desbloquea (colores, tipografías, pie...): lo que el plan no incluye se muestra bloqueado y el servidor lo ignora.
 import express from 'express';
 import multer from 'multer';
 import { verificarCsrf, verificarCsrfJson } from '../csrf.js';
@@ -8,8 +9,9 @@ import { buscarTienda } from '../tiendas.js';
 import { leerAjustes, listarBanners } from '../diseno.js';
 import { planDeDiseno } from '../plataforma.js';
 import { ErrorDeImagen, TAMANO_MAXIMO_IMAGEN, urlImagen, urlMiniatura } from '../imagenes.js';
-import { BLOQUES, MAX_BLOQUES, imagenesDeBloques, normalizarBloques } from '../portada.js';
-import { deshacerPortada, esImagenDeLaTienda, guardarPortada, leerPortada, subirImagenDeBloque } from '../portada-editor.js';
+import { BLOQUES, MAX_BLOQUES, imagenesDeBloques, normalizarBloques, validarColoresDeBloques } from '../portada.js';
+import { esquemaParaElEditor, estiloParaElEditor, limpiarEstiloEnviado, validarEstilo } from '../diseno-editor.js';
+import { deshacerPortada, esImagenDeLaTienda, guardarDiseno, leerPortada, subirImagenDelEditor } from '../portada-editor.js';
 import { icono } from '../util/iconos.js';
 
 const MEGAS = TAMANO_MAXIMO_IMAGEN / 1024 / 1024;
@@ -22,6 +24,15 @@ const catalogoParaElEditor = () =>
   Object.fromEntries(
     Object.entries(BLOQUES).map(([tipo, b]) => [tipo, { titulo: b.titulo, ayuda: b.ayuda, maximo: b.maximo, obligatorio: Boolean(b.obligatorio), campos: b.campos }]),
   );
+
+// Un JSON que llegó en un campo de un formulario: lo que sea que haya adentro, o undefined si no se puede leer.
+function leerJson(texto) {
+  try {
+    return JSON.parse(String(texto ?? ''));
+  } catch {
+    return undefined;
+  }
+}
 
 export function rutasAdminDisenar({ db, config }) {
   const router = express.Router();
@@ -38,68 +49,91 @@ export function rutasAdminDisenar({ db, config }) {
     return siguiente(plan);
   }
 
-  // La pantalla. `bloques` y `errores` son los de un guardado que no pasó (para no perder lo que el cliente estaba armando).
-  async function mostrar(req, res, { bloques = null, errores = [], status = 200 } = {}) {
+  // La pantalla. `bloques`, `estilo` y los errores son los de un guardado que no pasó (para no perder lo que el cliente estaba armando).
+  async function mostrar(req, res, { bloques = null, estilo = null, errores = [], erroresEstilo = {}, status = 200 } = {}) {
     const { tiendaId } = req.session.usuario;
     const plan = await planDeDiseno(db, tiendaId);
     if (!plan.puede.portada) return res.status(status).render('admin/disenar', { seccionActual: 'diseno', plan, datos: null });
     const [portada, ajustes, tienda, banners] = await Promise.all([leerPortada(db, tiendaId), leerAjustes(db, tiendaId), buscarTienda(db, tiendaId), listarBanners(db, tiendaId)]);
+    const guardadoEstilo = estiloParaElEditor(ajustes);
+    const bloquesEnPantalla = bloques ?? portada.bloques;
+    const estiloEnPantalla = { ...guardadoEstilo, ...(estilo ?? {}) };
+    // Dónde está cada imagen que se ve en el editor: las de los bloques (miniatura) y el logo.
+    const urlsImagenes = Object.fromEntries([...imagenesDeBloques(bloquesEnPantalla)].map((archivo) => [archivo, urlMiniatura(tiendaId, archivo, 'm')]));
+    for (const logo of new Set([estiloEnPantalla.logo, guardadoEstilo.logo])) if (logo) urlsImagenes[logo] = urlImagen(tiendaId, logo);
     const datos = {
       catalogo: catalogoParaElEditor(),
-      bloques: bloques ?? portada.bloques,
+      esquema: esquemaParaElEditor(),
+      bloques: bloquesEnPantalla,
       // Lo que hay guardado: si el último guardado no pasó, lo que se está armando sigue contando como cambios sin guardar.
       guardados: portada.bloques,
+      estilo: estiloEnPantalla,
+      guardadoEstilo,
       errores,
+      erroresEstilo,
+      plan: { puede: plan.puede, incluyen: plan.incluyen, titulos: Object.fromEntries(Object.entries(plan.catalogo).map(([clave, funcion]) => [clave, funcion.titulo])) },
       maxBloques: MAX_BLOQUES,
       tiendaId,
       maxMegas: MEGAS,
       rutaImagen: '/admin/disenar/imagen',
+      tienda: { nombre: tienda.nombre },
       cantidadBanners: banners.length,
       enlaceBanners: '/admin/diseno#banners',
       hayAnterior: Boolean(portada.anterior),
-      cabecera: { nombre: tienda.nombre, urlLogo: urlImagen(tiendaId, ajustes.logo), franja: ajustes.franjaTexto },
-      // Las imágenes que ya tienen los bloques (las que se suben en el momento vuelven con su dirección).
-      urlsImagenes: Object.fromEntries([...imagenesDeBloques(bloques ?? portada.bloques)].map((archivo) => [archivo, urlMiniatura(tiendaId, archivo, 'm')])),
-      iconos: Object.fromEntries(['mover', 'arriba', 'abajo', 'cerrar', 'mas', 'basura', 'candado', 'imagen', 'lapiz'].map((nombre) => [nombre, icono(nombre, { tamano: 18 })])),
+      urlsImagenes,
+      iconos: Object.fromEntries(
+        ['mover', 'arriba', 'abajo', 'cerrar', 'mas', 'basura', 'candado', 'imagen', 'lapiz', 'lupa', 'bolsa', 'menu', 'instagram', 'facebook', 'tiktok', 'mail', 'ubicacion', 'telefono', 'reloj', 'check', 'derecha', 'paleta', 'campana', 'tienda'].map((nombre) => [nombre, icono(nombre, { tamano: 18 })]),
+      ),
     };
     res.status(status).render('admin/disenar', { seccionActual: 'diseno', plan, datos, datosJson: aJson(datos) });
   }
 
   router.get('/disenar', (req, res) => mostrar(req, res));
 
-  // Guardar: la lista llega como texto (JSON) en un campo del formulario. Se vuelve a limpiar y validar todo acá: lo que manda el navegador no se confía.
+  // Guardar: la lista de bloques y el estilo llegan como texto (JSON) en dos campos del formulario. Se vuelve a limpiar y validar todo acá: lo que manda el navegador no se confía.
   router.post('/disenar', verificarCsrf, (req, res) =>
-    conPlan(req, res, async () => {
+    conPlan(req, res, async (plan) => {
       const { tiendaId } = req.session.usuario;
-      let lista;
-      try {
-        lista = JSON.parse(String(req.body.bloques ?? ''));
-      } catch {
-        lista = null;
-      }
+      const lista = leerJson(req.body.bloques);
       // Tiene que ser una lista (puede estar vacía: queda solo el catálogo). Cualquier otra cosa es un pedido roto y no se guarda: si no, un "null" le dejaría la portada vacía.
       if (!Array.isArray(lista)) return volver(req, res, 'error', 'No pudimos leer tu portada. Volvé a cargar la página e intentá de nuevo.');
+      // El estilo puede faltar (un pedido de antes del editor de colores): queda todo como estaba. Si viene, tiene que ser un objeto.
+      const estiloCrudo = req.body.estilo === undefined ? {} : leerJson(req.body.estilo);
+      if (!estiloCrudo || typeof estiloCrudo !== 'object' || Array.isArray(estiloCrudo)) return volver(req, res, 'error', 'No pudimos leer tu diseño. Volvé a cargar la página e intentá de nuevo.');
+
       const { bloques, errores } = normalizarBloques(lista);
+      const actuales = await leerAjustes(db, tiendaId);
+      const { ajustes, errores: erroresEstilo, efectivos } = validarEstilo(estiloCrudo, actuales, plan.funciones);
+
+      // El logo: quitarlo, dejar el que está o poner uno que se subió desde acá (un archivo cualquiera, aunque tenga el formato de los nuestros, no).
+      const enviado = limpiarEstiloEnviado(estiloCrudo);
+      if (Object.hasOwn(enviado, 'logo')) {
+        if (enviado.logo === null || enviado.logo === actuales.logo || (await esImagenDeLaTienda(db, tiendaId, enviado.logo))) ajustes.logo = enviado.logo;
+        else erroresEstilo.logo = 'Ese logo ya no está: subilo de nuevo';
+      }
       // Las imágenes de los bloques tienen que ser de las que se subieron desde acá.
       for (const bloque of bloques) {
         const imagen = bloque.props.imagen;
         if (imagen && !(await esImagenDeLaTienda(db, tiendaId, imagen))) errores.push({ id: bloque.id, tipo: bloque.tipo, campo: 'imagen', mensaje: 'Esa imagen ya no está: subila de nuevo' });
       }
-      if (errores.length > 0) return mostrar(req, res, { bloques, errores, status: 400 });
-      const { cambio } = await guardarPortada({ db, dirSubidas: config.dirSubidas, tiendaId, bloques });
-      volver(req, res, 'ok', cambio ? 'Listo, guardamos tu portada. Ya se ve en tu tienda.' : 'No había cambios para guardar.');
+      // Los colores de los bloques tienen que leerse sobre su fondo (o sobre el de la página, tal como va a quedar).
+      errores.push(...validarColoresDeBloques(bloques, { colorPrincipal: efectivos.colorPrincipal, colorFondoPagina: efectivos.colorFondo }));
+
+      if (errores.length > 0 || Object.keys(erroresEstilo).length > 0) return mostrar(req, res, { bloques, estilo: enviado, errores, erroresEstilo, status: 400 });
+      const { cambio } = await guardarDiseno({ db, dirSubidas: config.dirSubidas, tiendaId, bloques, ajustes });
+      volver(req, res, 'ok', cambio ? 'Listo, guardamos tu diseño. Ya se ve en tu tienda.' : 'No había cambios para guardar.');
     }),
   );
 
   router.post('/disenar/deshacer', verificarCsrf, (req, res) =>
     conPlan(req, res, async () => {
-      const resultado = await deshacerPortada({ db, tiendaId: req.session.usuario.tiendaId });
+      const resultado = await deshacerPortada({ db, tiendaId: req.session.usuario.tiendaId, dirSubidas: config.dirSubidas });
       if (resultado.error) return volver(req, res, 'error', 'Todavía no hay una versión anterior para volver.');
-      volver(req, res, 'ok', 'Volvimos a la versión anterior de tu portada. Si querés, tocá de nuevo "Volver a la versión anterior" para dejarla como estaba.');
+      volver(req, res, 'ok', 'Volvimos a la versión anterior de tu diseño. Si querés, tocá de nuevo "Volver a la versión anterior" para dejarlo como estaba.');
     }),
   );
 
-  // La imagen de un bloque: se sube apenas se elige (antes de guardar la portada) y responde JSON con el nombre del archivo y su dirección.
+  // Una imagen de Diseñar (la de un bloque o el logo): se sube apenas se elige (antes de guardar) y responde JSON con el nombre del archivo y su dirección.
   const imagenes = (req, res, next) =>
     recibirImagen(req, res, (error) => {
       if (error instanceof multer.MulterError) {
@@ -112,10 +146,11 @@ export function rutasAdminDisenar({ db, config }) {
     const plan = await planDeDiseno(db, tiendaId);
     if (!plan.puede.portada) return res.status(403).json({ error: 'Tu plan no incluye la portada personalizable.' });
     if (!req.file) return res.status(400).json({ error: 'Elegí una imagen.' });
+    const esLogo = req.body.uso === 'logo';
     try {
-      const resultado = await subirImagenDeBloque({ db, dirSubidas: config.dirSubidas, tiendaId, buffer: req.file.buffer });
+      const resultado = await subirImagenDelEditor({ db, dirSubidas: config.dirSubidas, tiendaId, buffer: req.file.buffer, perfil: esLogo ? 'logo' : 'foto' });
       if (resultado.error) return res.status(409).json({ error: 'Ya subiste muchas imágenes. Probá de nuevo en un rato o sacá bloques que no uses.' });
-      res.json({ archivo: resultado.archivo, url: urlMiniatura(tiendaId, resultado.archivo, 'm'), urlGrande: urlImagen(tiendaId, resultado.archivo) });
+      res.json({ archivo: resultado.archivo, url: esLogo ? urlImagen(tiendaId, resultado.archivo) : urlMiniatura(tiendaId, resultado.archivo, 'm'), urlGrande: urlImagen(tiendaId, resultado.archivo) });
     } catch (error) {
       if (!(error instanceof ErrorDeImagen)) throw error;
       res.status(422).json({ error: error.message });

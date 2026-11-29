@@ -1,17 +1,19 @@
-<%# Bloque de la portada: hasta tres puntos fuertes (un título y una frase cada uno). Recibe: bloque ({ id, props }). Sin ningún punto no se ve. %>
-<% const p = bloque.props; %>
+<%# Bloque de la portada: hasta tres puntos fuertes (un título y una frase cada uno). Recibe: bloque ({ id, props, estilo }). Sin ningún punto no se ve. %>
+<% const p = bloque.props; const e = bloque.estilo ?? { clase: '', estilo: '' }; %>
 <% const puntos = [1, 2, 3].map((n) => ({ titulo: p[`titulo${n}`], texto: p[`texto${n}`] })).filter((punto) => punto.titulo || punto.texto); %>
 <% if (puntos.length) { %>
-  <section class="bloque bloque-valores"<% if (p.titulo) { %> aria-labelledby="titulo-<%= bloque.id %>"<% } %>>
-    <% if (p.titulo) { %><h2 id="titulo-<%= bloque.id %>" class="titulo-seccion"><%= p.titulo %></h2><% } %>
-    <ul class="valores-lista">
-      <% for (const punto of puntos) { %>
-        <li class="valor">
-          <span class="valor-marca" aria-hidden="true"><%- icono('check', { tamano: 18 }) %></span>
-          <% if (punto.titulo) { %><h3><%= punto.titulo %></h3><% } %>
-          <% if (punto.texto) { %><p><%= punto.texto %></p><% } %>
-        </li>
-      <% } %>
-    </ul>
+  <section class="bloque bloque-valores<%= e.clase ? ` ${e.clase}` : '' %>"<%- e.estilo ? ` style="${e.estilo}"` : '' %><% if (p.titulo) { %> aria-labelledby="titulo-<%= bloque.id %>"<% } %>>
+    <div class="bloque-interior">
+      <% if (p.titulo) { %><h2 id="titulo-<%= bloque.id %>" class="titulo-seccion"><%= p.titulo %></h2><% } %>
+      <ul class="valores-lista">
+        <% for (const punto of puntos) { %>
+          <li class="valor">
+            <span class="valor-marca" aria-hidden="true"><%- icono('check', { tamano: 18 }) %></span>
+            <% if (punto.titulo) { %><h3><%= punto.titulo %></h3><% } %>
+            <% if (punto.texto) { %><p><%= punto.texto %></p><% } %>
+          </li>
+        <% } %>
+      </ul>
+    </div>
   </section>
 <% } %>

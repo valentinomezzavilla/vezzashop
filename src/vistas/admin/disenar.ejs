@@ -1,13 +1,14 @@
 <%#
-  Diseñar: el editor de la portada (ver src/portada.js y public/disenar.js). La cabecera va fija arriba y el pie fijo abajo; en el medio, la lista de bloques que
-  se arrastran y se completan. Todo lo que se arma vive en el navegador hasta que se toca "Guardar": ahí viaja como JSON en el campo `bloques` y el servidor
-  lo vuelve a validar. Recibe: plan, datos (null si el plan no incluye la función) y datosJson (los mismos datos, listos para ir dentro de un <script>).
+  Diseñar: el editor de la página (ver src/portada.js, src/diseno-editor.js y publico/disenar/). La cabecera va fija arriba y el pie fijo abajo; en el medio, la lista de bloques que
+  se arrastran y se completan; a la izquierda los bloques para sumar y los elementos de la página (toda la página, franja, cabecera y pie), y a la derecha las propiedades de lo elegido,
+  con los colores. Todo lo que se arma vive en el navegador hasta que se toca "Guardar": ahí viaja como JSON en los campos `bloques` y `estilo`, y el servidor lo vuelve a validar.
+  Recibe: plan, datos (null si el plan no incluye la función) y datosJson (los mismos datos, listos para ir dentro de un <script>).
 %>
-<%- include('../parciales/cabecera', { titulo: 'Diseñar', extraJs: '/disenar.js' }) %>
+<%- include('../parciales/cabecera', { titulo: 'Diseñar', extraModulo: '/disenar/editor.js' }) %>
 <header class="encabezado">
   <div>
-    <h1>Diseñar tu portada</h1>
-    <p class="texto-suave">Armá la página de inicio de tu tienda con bloques: arrastralos para ordenarlos, agregá los que quieras y completalos. La cabecera va siempre arriba y el pie siempre abajo.</p>
+    <h1>Diseñar tu tienda</h1>
+    <p class="texto-suave">Armá la página de inicio con bloques y elegí sus colores, la letra, la cabecera y el pie, todo desde acá. Arrastrá los bloques para ordenarlos: la cabecera va siempre arriba y el pie siempre abajo.</p>
   </div>
   <div class="acciones">
     <% if (locals.urlMiTienda) { %><a class="boton boton-secundario" href="<%= urlMiTienda %>" target="_blank" rel="noopener"><%- icono('externo', { tamano: 16 }) %> Ver mi tienda</a><% } %>
@@ -21,7 +22,8 @@
     <h2 id="disenar-bloqueo-titulo">¿Cómo funciona?</h2>
     <ol class="marca-pasos">
       <li><strong>Elegís los bloques:</strong> banners, productos destacados, ofertas, textos, imagen y texto, tres puntos fuertes...</li>
-      <li><strong>Los arrastrás al lugar que quieras:</strong> la cabecera va siempre arriba y el pie siempre abajo; el catálogo y todo lo demás lo ponés donde prefieras.</li>
+      <li><strong>Los arrastrás al lugar que quieras y les ponés color:</strong> la cabecera va siempre arriba y el pie siempre abajo; el catálogo y todo lo demás lo ponés donde prefieras.</li>
+      <li><strong>Cambiás la tienda entera:</strong> los colores, la letra, la cabecera, la franja de anuncios y el pie, desde la misma pantalla.</li>
       <li><strong>Guardás:</strong> tu tienda se actualiza al instante, y si no te convence volvés a la versión anterior.</li>
     </ol>
   </section>
@@ -34,6 +36,7 @@
   <form method="post" action="/admin/disenar" class="disenar" id="form-disenar" data-disenar>
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <input type="hidden" name="bloques" value="" data-bloques-json>
+    <input type="hidden" name="estilo" value="" data-estilo-json>
 
     <div class="disenar-barra">
       <p class="disenar-estado" data-estado role="status">Todo guardado</p>
@@ -53,22 +56,22 @@
         <div class="paleta-contenido" id="paleta-contenido">
           <p class="ayuda">Arrastrá uno a tu portada, o tocá el <strong>+</strong>: queda debajo del bloque que tengas elegido, o al final.</p>
           <ul class="paleta-lista" data-paleta></ul>
+          <h3 class="paleta-subtitulo">Estilo de la tienda</h3>
+          <p class="ayuda">Elegí una parte de la página para cambiar sus colores y su aspecto.</p>
+          <ul class="paleta-elementos" data-elementos></ul>
           <p class="ayuda paleta-fijos"><%- icono('candado', { tamano: 14 }) %> <span>La cabecera (con la franja de anuncios) va siempre arriba y el pie siempre abajo: no se mueven.</span></p>
         </div>
       </aside>
 
-      <section class="disenar-lienzo" aria-labelledby="lienzo-titulo">
+      <section class="disenar-lienzo" aria-labelledby="lienzo-titulo" data-lienzo>
         <h2 id="lienzo-titulo" class="visualmente-oculto">Tu portada</h2>
-        <div class="lienzo-fijo lienzo-cabecera">
+        <div class="lienzo-fijo lienzo-cabecera" data-cabecera>
           <span class="lienzo-etiqueta"><%- icono('candado', { tamano: 14 }) %> Cabecera · siempre arriba</span>
-          <span class="lienzo-nombre"><% if (datos.cabecera.urlLogo) { %><img src="<%= datos.cabecera.urlLogo %>" alt="" class="lienzo-logo"><% } %><%= datos.cabecera.nombre %></span>
-          <% if (datos.cabecera.franja) { %><span class="lienzo-franja">Franja: <%= datos.cabecera.franja %></span><% } %>
         </div>
         <ol class="lienzo-lista" data-lista aria-label="Bloques de tu portada, de arriba hacia abajo"></ol>
-        <p class="lienzo-vacio ayuda" data-vacio hidden>Todavía no hay bloques. Arrastrá uno desde la izquierda, o tocá <strong>Agregar</strong>.</p>
-        <div class="lienzo-fijo lienzo-pie">
+        <p class="lienzo-vacio ayuda" data-vacio hidden>Todavía no hay bloques. Arrastrá uno desde la izquierda, o tocá el <strong>+</strong>.</p>
+        <div class="lienzo-fijo lienzo-pie" data-pie>
           <span class="lienzo-etiqueta"><%- icono('candado', { tamano: 14 }) %> Pie de página · siempre abajo</span>
-          <span class="lienzo-nombre"><%= datos.cabecera.nombre %></span>
         </div>
       </section>
 

@@ -23,7 +23,7 @@ import {
   CATEGORIAS_EN_PIE,
 } from '../diseno.js';
 import { aplicarFunciones, funcionesDeTienda } from '../diseno-por-plan.js';
-import { bloquesDeAjustes } from '../portada.js';
+import { bloquesDeAjustes, estiloDeBloque } from '../portada.js';
 import { dimensionesDe, urlImagen, urlMiniatura } from '../imagenes.js';
 import { formatearFecha, formatearPrecio } from '../util/formato.js';
 import { leerEventos, armarSeguimiento, tituloParaCliente } from '../envios.js';
@@ -242,6 +242,8 @@ export function rutasTienda({ db, config, notificar = async () => false }) {
     const portada = !req.query.orden && !datos.hayFiltros && datos.pagina === 1;
     const bloques = (portada ? bloquesDeAjustes(req.ajustes) : [{ id: 'catalogo', tipo: 'catalogo', props: {} }]).map((bloque) => ({
       ...bloque,
+      // Sus colores (fondo, texto y si llega de punta a punta), ya resueltos para pintarlo.
+      estilo: estiloDeBloque(bloque.props, req.ajustes),
       // Las direcciones de la imagen de un bloque "Imagen y texto".
       ...(bloque.props.imagen && { urlMediana: urlMiniatura(req.tienda.id, bloque.props.imagen, 'm'), urlGrande: urlImagen(req.tienda.id, bloque.props.imagen) }),
     }));

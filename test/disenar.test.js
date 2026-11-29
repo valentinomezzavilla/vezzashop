@@ -3,7 +3,8 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -87,7 +88,7 @@ test('Diseñar: con la función del plan muestra el editor con la portada de sie
   const respuesta = await t.nav.pedir('/admin/disenar');
   assert.equal(respuesta.status, 200);
   const html = await respuesta.text();
-  assert.ok(html.includes('data-disenar') && html.includes('/disenar.js'));
+  assert.ok(html.includes('data-disenar') && html.includes('<script type="module" src="/disenar/editor.js">'));
   const datos = datosDe(html);
   assert.deepEqual(tipos(datos.bloques), ['banners', 'destacados', 'catalogo']);
   assert.deepEqual(datos.guardados, datos.bloques, 'sin cambios: lo que se arma es lo que está guardado');
@@ -100,7 +101,15 @@ test('Diseñar: con la función del plan muestra el editor con la portada de sie
     assert.equal(definicion.titulo, BLOQUES[tipo].titulo);
     assert.deepEqual(definicion.campos.map((c) => c.clave), BLOQUES[tipo].campos.map((c) => c.clave));
   }
-  assert.ok(datos.iconos.mover && datos.iconos.basura, 'los íconos que usa el editor llegan armados');
+  assert.ok(datos.iconos.mover && datos.iconos.basura && datos.iconos.paleta, 'los íconos que usa el editor llegan armados');
+  // El estilo de la tienda (colores, letra, cabecera, pie...) con lo que hay guardado, el esquema de cada campo y qué incluye el plan.
+  assert.deepEqual(datos.estilo, datos.guardadoEstilo, 'sin cambios: lo que se arma es lo que está guardado');
+  assert.deepEqual(Object.keys(datos.esquema).sort(), ['banners', 'cabecera', 'catalogo', 'franja', 'pagina', 'pie']);
+  assert.deepEqual(datos.erroresEstilo, {});
+  assert.equal(datos.plan.puede.portada, true);
+  assert.equal(datos.plan.puede.colores, true);
+  assert.equal(datos.plan.puede.fuentes, false, 'Acompañado no incluye tipografías a elección');
+  assert.equal(datos.plan.titulos.fuentes, 'Tipografías a elección');
   assert.ok(html.includes('Cabecera') && html.includes('Pie de página'), 'la cabecera y el pie están fijos, arriba y abajo');
 });
 
@@ -140,16 +149,27 @@ test('Diseñar: sin sesión no se puede abrir ni guardar', async () => {
   assert.equal(guardar.status, 302);
 });
 
-test('Diseñar: la pantalla y su script se corresponden (los ganchos que usa el JavaScript están en la página)', async () => {
+test('Diseñar: la pantalla y sus scripts se corresponden (los ganchos que usan están en la página y los módulos no tienen errores)', async () => {
   const t = await tienda();
   const html = await pagina(t);
-  const script = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'publico', 'disenar.js'), 'utf8');
-  assert.doesNotThrow(() => new vm.Script(script), 'el script no tiene errores de sintaxis');
-  for (const gancho of ['data-disenar', 'data-lista', 'data-vacio', 'data-paleta', 'data-paleta-caja', 'data-paleta-alternar', 'data-panel', 'data-panel-vacio', 'data-panel-campos', 'data-estado', 'data-bloques-json', 'data-anuncios', 'id="datos-disenar"']) {
-    assert.ok(html.includes(gancho), `la página tiene ${gancho}`);
-    assert.ok(script.includes(gancho.replace(/^id="(.*)"$/, '$1')), `el script usa ${gancho}`);
+  const carpeta = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'publico', 'disenar');
+  const archivos = readdirSync(carpeta).filter((nombre) => nombre.endsWith('.js'));
+  assert.ok(['editor.js', 'campos.js', 'paneles.js', 'lienzo.js', 'tema.js', 'colores.js', 'arrastre.js', 'dom.js'].every((nombre) => archivos.includes(nombre)), archivos.join(', '));
+  // Son módulos de navegador (con import): se revisa la sintaxis de cada uno como lo hace Node.
+  for (const nombre of archivos) {
+    const revision = spawnSync(process.execPath, ['--check', path.join(carpeta, nombre)], { encoding: 'utf8' });
+    assert.equal(revision.status, 0, `${nombre}: ${revision.stderr}`);
   }
-  assert.ok(html.includes('name="_csrf"') && html.includes('name="bloques"'));
+  const scripts = archivos.map((nombre) => readFileSync(path.join(carpeta, nombre), 'utf8')).join('\n');
+  for (const gancho of ['data-disenar', 'data-lienzo', 'data-lista', 'data-vacio', 'data-paleta', 'data-paleta-caja', 'data-paleta-alternar', 'data-elementos', 'data-cabecera', 'data-pie', 'data-panel', 'data-panel-vacio', 'data-panel-campos', 'data-estado', 'data-bloques-json', 'data-estilo-json', 'data-anuncios', 'id="datos-disenar"']) {
+    assert.ok(html.includes(gancho), `la página tiene ${gancho}`);
+    assert.ok(scripts.includes(gancho.replace(/^id="(.*)"$/, '$1')), `los scripts usan ${gancho}`);
+  }
+  assert.ok(html.includes('name="_csrf"') && html.includes('name="bloques"') && html.includes('name="estilo"'));
+  // El servidor entrega los módulos tal cual (con el tipo JavaScript, para que el navegador los acepte).
+  const modulo = await fetch(`http://127.0.0.1:${puerto}/disenar/editor.js`);
+  assert.equal(modulo.status, 200);
+  assert.match(modulo.headers.get('content-type'), /javascript/);
 });
 
 // ---------- Guardar ----------
@@ -157,7 +177,7 @@ test('Diseñar: la pantalla y su script se corresponden (los ganchos que usa el 
 test('guardar: la portada queda como la armó el cliente y la tienda la muestra en ese orden', async () => {
   const t = await tienda();
   const lista = [
-    bloque('texto', { titulo: 'Hecho a mano', texto: 'Tandas chicas, con cariño.', alineacion: 'centro', fondo: 'marca', botonTexto: 'Ver todo', botonEnlace: '/categoria/ofertas' }),
+    bloque('texto', { titulo: 'Hecho a mano', texto: 'Tandas chicas, con cariño.', alineacion: 'centro', colorFondo: 'marca', botonTexto: 'Ver todo', botonEnlace: '/categoria/ofertas' }),
     bloque('destacados', { titulo: 'Lo más pedido' }),
     CATALOGO,
     bloque('valores', { titulo1: 'Envíos', texto1: 'A todo el país' }),
@@ -166,7 +186,7 @@ test('guardar: la portada queda como la armó el cliente y la tienda la muestra 
   assert.equal(respuesta.status, 302);
   assert.equal(respuesta.headers.get('location'), '/admin/disenar');
   const html = await pagina(t);
-  assert.ok(html.includes('guardamos tu portada'));
+  assert.ok(html.includes('guardamos tu diseño'));
   assert.deepEqual(tipos(await guardada(t)), ['texto', 'destacados', 'catalogo', 'valores']);
   assert.deepEqual(datosDe(html).bloques, lista.map((b) => ({ ...b, props: { ...BLOQUES[b.tipo].campos.reduce((p, c) => ({ ...p, [c.clave]: c.defecto ?? '' }), {}), ...b.props } })));
 

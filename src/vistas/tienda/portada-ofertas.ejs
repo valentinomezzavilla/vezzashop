@@ -1,13 +1,16 @@
-<%# Bloque de la portada: los productos con precio promocional (los mismos que muestra el filtro "Solo en oferta"). El título es el del bloque o, si no tiene, "Ofertas". %>
+<%# Bloque de la portada: los productos con precio promocional (los mismos que muestra el filtro "Solo en oferta"). El título es el del bloque o, si no tiene, "Ofertas". Los colores son los del bloque (ver estiloDeBloque en portada.js). %>
 <% const ofertasPortada = locals.ofertas ?? [] %>
+<% const e = locals.bloque?.estilo ?? { clase: '', estilo: '' }; %>
 <% if (ofertasPortada.length) { %>
-  <section class="seccion-destacados seccion-ofertas" aria-labelledby="titulo-ofertas">
-    <div class="encabezado-catalogo">
-      <h2 id="titulo-ofertas" class="titulo-seccion"><%= locals.bloque?.props?.titulo || 'Ofertas' %></h2>
-      <a class="enlace" href="/?oferta=1">Ver todas las ofertas</a>
+  <section class="seccion-destacados seccion-ofertas<%= e.clase ? ` ${e.clase}` : '' %>"<%- e.estilo ? ` style="${e.estilo}"` : '' %> aria-labelledby="titulo-ofertas">
+    <div class="bloque-interior">
+      <div class="encabezado-catalogo">
+        <h2 id="titulo-ofertas" class="titulo-seccion"><%= locals.bloque?.props?.titulo || 'Ofertas' %></h2>
+        <a class="enlace" href="/?oferta=1">Ver todas las ofertas</a>
+      </div>
+      <ul class="grilla">
+        <% for (const p of ofertasPortada) { %><%- include('tarjeta-producto', { p }) %><% } %>
+      </ul>
     </div>
-    <ul class="grilla">
-      <% for (const p of ofertasPortada) { %><%- include('tarjeta-producto', { p }) %><% } %>
-    </ul>
   </section>
 <% } %>

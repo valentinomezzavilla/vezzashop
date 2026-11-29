@@ -223,7 +223,7 @@ export const COLORES = {
   colorCabecera: { titulo: 'Cabecera', defecto: '#ffffff' },
   colorPie: { titulo: 'Pie de página', defecto: '#f5f5f6' },
 };
-const CONTRASTE_MINIMO = 4.5;
+export const CONTRASTE_MINIMO = 4.5;
 
 export const MAX_CSS_PROPIO = 20_000;
 
@@ -408,7 +408,7 @@ const mezcla = (color, porcentaje, otro) => `color-mix(in srgb, ${color} ${porce
 
 // Las variables derivadas de un fondo y un texto: superficies, bordes y grises de texto, todos mezclados de esos dos colores, así
 // cualquier combinación elegida se ve coherente (un fondo oscuro con texto claro, por ejemplo).
-function variablesDerivadas(fondo, textoColor) {
+export function variablesDerivadas(fondo, textoColor) {
   return [
     `--fondo: ${fondo}`,
     `--texto: ${textoColor}`,

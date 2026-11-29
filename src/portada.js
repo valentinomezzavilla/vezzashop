@@ -11,6 +11,7 @@
 //    viejo (portada_secciones) siguen viéndose igual: ese orden se lee como bloques hasta que guarden la portada por primera vez.
 //  - Como el resto del diseño por plan, se aplica al leer: si el plan no incluye "Portada personalizable", se ve la de siempre (diseno-por-plan.js).
 import { validarEnlace } from './diseno.js';
+import { COLORES, CONTRASTE_MINIMO, contraste, textoLegibleSobre, variablesDerivadas } from './diseno-por-plan.js';
 
 export const MAX_BLOQUES = 20;
 
@@ -22,6 +23,7 @@ const OPCIONES = {
   alineacion: { izquierda: 'A la izquierda', centro: 'Centrado' },
   fondo: { claro: 'Claro', marca: 'Color de tu marca' },
   lado: { izquierda: 'Imagen a la izquierda', derecha: 'Imagen a la derecha' },
+  ancho: { contenedor: 'Dentro de la página', completo: 'De punta a punta' },
 };
 
 // Los campos más repetidos. tipo: 'texto' (una línea), 'parrafo', 'opciones', 'enlace' o 'imagen'.
@@ -32,6 +34,14 @@ const campoBoton = [
   { clave: 'botonEnlace', tipo: 'enlace', etiqueta: 'A dónde lleva el botón', max: 300, ayuda: 'Una página de tu tienda (por ejemplo /categoria/ofertas) o un link que empiece con https://', defecto: '' },
 ];
 const opciones = (clave, etiqueta, defecto) => ({ clave, tipo: 'opciones', etiqueta, opciones: OPCIONES[clave], defecto });
+// Un color: vacío (el de siempre), #rrggbb y, si `marca`, la palabra "marca" (el color principal de la tienda, que sigue al que ella elija).
+const campoColor = (clave, etiqueta, ayuda, { marca = false } = {}) => ({ clave, tipo: 'color', etiqueta, ayuda, marca, grupo: 'estilo', defecto: '' });
+// Lo que se puede cambiar del aspecto de casi todos los bloques: el fondo, el color del texto y si el fondo llega de punta a punta.
+const camposDeEstilo = [
+  campoColor('colorFondo', 'Color de fondo', 'Opcional. Sin elegir, el bloque usa el fondo de tu página.', { marca: true }),
+  campoColor('colorTexto', 'Color del texto', 'Opcional. Sin elegir, se usa el que mejor se lee sobre el fondo.'),
+  { ...opciones('ancho', 'Ancho del fondo', 'contenedor'), ayuda: 'Solo se nota si el bloque tiene color de fondo.', grupo: 'estilo' },
+];
 
 // El catálogo de bloques, en el orden en que se ofrecen. `maximo`: cuántos puede haber. `obligatorio`: tiene que estar siempre (se agrega solo).
 // `posicion`: 'arriba' o 'abajo' si tiene que ir siempre primero o último; sin eso, va donde el cliente lo ponga.
@@ -46,25 +56,25 @@ export const BLOQUES = {
     titulo: 'Productos destacados',
     ayuda: 'Los productos que marcaste como destacados.',
     maximo: 1,
-    campos: [campoTitulo('Título', 60, 'Si lo dejás vacío se usa el que elegiste en Diseño.')],
+    campos: [campoTitulo('Título', 60, 'Si lo dejás vacío se usa el que elegiste en Diseño.'), ...camposDeEstilo],
   },
   ofertas: {
     titulo: 'Ofertas',
     ayuda: 'Los productos que tienen precio promocional.',
     maximo: 1,
-    campos: [campoTitulo('Título', 60, 'Si lo dejás vacío dice "Ofertas".')],
+    campos: [campoTitulo('Título', 60, 'Si lo dejás vacío dice "Ofertas".'), ...camposDeEstilo],
   },
   texto: {
     titulo: 'Texto',
     ayuda: 'Un título y un párrafo, con un botón si querés.',
     maximo: 6,
-    campos: [campoTitulo(), campoTexto, opciones('alineacion', 'Alineación', 'izquierda'), opciones('fondo', 'Fondo', 'claro'), ...campoBoton],
+    campos: [campoTitulo(), campoTexto, opciones('alineacion', 'Alineación', 'izquierda'), ...campoBoton, ...camposDeEstilo],
   },
   imagen_texto: {
     titulo: 'Imagen y texto',
     ayuda: 'Una imagen al lado de un título y un párrafo.',
     maximo: 6,
-    campos: [{ clave: 'imagen', tipo: 'imagen', etiqueta: 'Imagen', ayuda: 'JPG, PNG o WEBP de hasta 5 MB.', defecto: '' }, opciones('lado', 'Dónde va la imagen', 'izquierda'), campoTitulo(), campoTexto, ...campoBoton],
+    campos: [{ clave: 'imagen', tipo: 'imagen', etiqueta: 'Imagen', ayuda: 'JPG, PNG o WEBP de hasta 5 MB.', defecto: '' }, opciones('lado', 'Dónde va la imagen', 'izquierda'), campoTitulo(), campoTexto, ...campoBoton, ...camposDeEstilo],
   },
   valores: {
     titulo: 'Tres puntos fuertes',
@@ -76,6 +86,7 @@ export const BLOQUES = {
         { clave: `titulo${n}`, tipo: 'texto', etiqueta: `Punto ${n}: título`, max: 40, ayuda: '', defecto: '' },
         { clave: `texto${n}`, tipo: 'texto', etiqueta: `Punto ${n}: texto`, max: 120, ayuda: '', defecto: '' },
       ]),
+      ...camposDeEstilo,
     ],
   },
   catalogo: {
@@ -123,6 +134,12 @@ function limpiarCampo(campo, entrada) {
       if (resultado.error) return { valor: '', error: resultado.error };
       return resultado.valor.length > campo.max ? { valor: '', error: `El link puede tener hasta ${campo.max} caracteres` } : { valor: resultado.valor };
     }
+    case 'color': {
+      const elegido = typeof entrada === 'string' ? entrada.trim().toLowerCase() : '';
+      if (elegido === '') return { valor: '' };
+      if (elegido === 'marca' && campo.marca) return { valor: 'marca' };
+      return /^#[0-9a-f]{6}$/.test(elegido) ? { valor: elegido } : { valor: '', error: 'Elegí un color' };
+    }
     case 'imagen': {
       if (entrada === undefined || entrada === null || entrada === '') return { valor: '' };
       return typeof entrada === 'string' && ARCHIVO_DE_IMAGEN.test(entrada) ? { valor: entrada } : { valor: '', error: 'La imagen no es válida: subila de nuevo' };
@@ -132,11 +149,17 @@ function limpiarCampo(campo, entrada) {
   }
 }
 
+// Lo guardado con campos que ya no existen: el "Fondo" de un bloque de Texto (claro o del color de la marca) pasó a ser su color de fondo.
+function migrar(tipo, crudo) {
+  if (tipo === 'texto' && crudo.fondo === 'marca' && !crudo.colorFondo) return { ...crudo, colorFondo: 'marca' };
+  return crudo;
+}
+
 // Las props de un bloque, completas y limpias. Devuelve { props, errores: [{ campo, mensaje }] }.
 function limpiarProps(tipo, entrada) {
   const props = {};
   const errores = [];
-  const crudo = entrada && typeof entrada === 'object' && !Array.isArray(entrada) ? entrada : {};
+  const crudo = migrar(tipo, entrada && typeof entrada === 'object' && !Array.isArray(entrada) ? entrada : {});
   for (const campo of BLOQUES[tipo].campos) {
     const { valor, error } = limpiarCampo(campo, crudo[campo.clave]);
     props[campo.clave] = valor;
@@ -231,6 +254,41 @@ function bloquesDeSecciones(texto) {
 // La portada que ve la vidriera para estos ajustes (ya con lo que incluye el plan: ver aplicarFunciones): la guardada, y si no hay, el orden de antes.
 export function bloquesDeAjustes(ajustes) {
   return leerBloques(ajustes?.portadaBloques) ?? bloquesDeSecciones(ajustes?.portadaSecciones ?? 'banners,destacados');
+}
+
+// ---------- Colores de cada bloque ----------
+
+const esColor = (valor) => typeof valor === 'string' && /^#[0-9a-f]{6}$/.test(valor);
+// El color elegido para un bloque, ya resuelto: "marca" es el color principal de la tienda. Vacío si no hay (o no es válido).
+export const resolverColorDeBloque = (valor, colorPrincipal) => (valor === 'marca' ? (esColor(colorPrincipal) ? colorPrincipal : '') : esColor(valor) ? valor : '');
+
+// Cómo se pinta un bloque en la vidriera según sus colores: { clase, estilo }, para <section class="bloque ${clase}" style="${estilo}">. Sin colores, nada.
+// Con fondo se redefinen las variables de texto y de bordes de ese bloque (como en el pie), así todo lo que lleva adentro se lee: las tarjetas de producto
+// de unos destacados, un botón... Sin texto elegido, el que mejor se lee sobre el fondo. Todo sale de colores ya validados (#rrggbb), así que se imprime tal cual.
+export function estiloDeBloque(props, ajustes = {}) {
+  const fondo = resolverColorDeBloque(props?.colorFondo, ajustes.colorPrincipal);
+  const letraElegida = esColor(props?.colorTexto) ? props.colorTexto : '';
+  if (!fondo && !letraElegida) return { clase: '', estilo: '' };
+  const base = fondo || (esColor(ajustes.colorFondo) ? ajustes.colorFondo : COLORES.colorFondo.defecto);
+  const letra = letraElegida || textoLegibleSobre(base);
+  const clases = [fondo ? 'bloque-con-fondo' : 'bloque-con-color'];
+  if (fondo && props.ancho === 'completo') clases.push('bloque-completo');
+  return { clase: clases.join(' '), estilo: `${fondo ? `background: ${fondo}; ` : ''}color: ${letra}; ${variablesDerivadas(base, letra)}` };
+}
+
+// Los colores de los bloques tienen que leerse: el texto elegido sobre su fondo (o sobre el de la página, si el bloque no tiene). Devuelve errores como los de
+// normalizarBloques. Se revisa de más a más: un texto sin fondo elegido usa el fondo de la página que se vaya a guardar (`colorFondoPagina`).
+export function validarColoresDeBloques(bloques, { colorPrincipal, colorFondoPagina } = {}) {
+  const errores = [];
+  for (const bloque of bloques) {
+    const letra = bloque.props?.colorTexto;
+    if (!esColor(letra)) continue;
+    const fondo = resolverColorDeBloque(bloque.props.colorFondo, colorPrincipal) || (esColor(colorFondoPagina) ? colorFondoPagina : COLORES.colorFondo.defecto);
+    if (contraste(letra, fondo) < CONTRASTE_MINIMO) {
+      errores.push({ id: bloque.id, tipo: bloque.tipo, campo: 'colorTexto', mensaje: 'El texto no se lee bien sobre ese fondo. Elegí colores más distintos entre sí (contraste mínimo 4,5 a 1).' });
+    }
+  }
+  return errores;
 }
 
 // Los archivos de imagen que usan estos bloques (para saber cuáles se pueden borrar).

@@ -503,17 +503,23 @@ p { margin: 0; }
 .bloque .titulo-seccion { margin-bottom: .75rem; }
 .bloque-parrafo { max-width: 62ch; color: var(--texto-suave); font-size: 1.0625rem; line-height: 1.65; white-space: pre-line; overflow-wrap: anywhere; }
 .bloque .boton { margin-top: 1.25rem; }
-.bloque-texto, .bloque-contenido { display: grid; gap: .25rem; justify-items: start; min-width: 0; }
+.bloque-contenido { display: grid; gap: .25rem; justify-items: start; min-width: 0; }
 .bloque-alinea-centro { justify-items: center; text-align: center; }
 .bloque-alinea-centro .bloque-parrafo { margin-inline: auto; }
-.bloque-fondo-marca { padding: clamp(1.75rem, 5vw, 3.5rem); border-radius: var(--radio-grande); background: var(--acento); color: var(--acento-texto); }
-.bloque-fondo-marca .bloque-parrafo { color: inherit; opacity: .92; }
-.bloque-fondo-marca .boton { background: var(--acento-texto); color: var(--acento); }
 .bloque-imagen-texto { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.25rem, 4vw, 3rem); align-items: center; }
 .bloque-sin-imagen { grid-template-columns: minmax(0, 1fr); }
 .bloque-lado-derecha .bloque-imagen { order: 2; }
 .bloque-imagen img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radio-grande); background: var(--superficie); }
 @media (max-width: 760px) { .bloque-imagen-texto { grid-template-columns: minmax(0, 1fr); } .bloque-lado-derecha .bloque-imagen { order: 0; } }
+/* Colores de un bloque (los pone el cliente en Diseñar; las variables de texto y de bordes van en el style del bloque, ver estiloDeBloque en portada.js).
+   Con fondo: un recuadro con aire; "de punta a punta" sale de los márgenes de la página y deja el contenido alineado con el resto. */
+.bloque-con-fondo { padding: clamp(1.75rem, 5vw, 3.5rem); border-radius: var(--radio-grande); }
+.bloque-con-fondo .boton { background: var(--texto); color: var(--fondo); }
+.bloque-con-fondo .enlace { color: inherit; }
+.bloque-con-fondo .valor-marca { background: color-mix(in srgb, var(--texto) 14%, transparent); color: var(--texto); }
+.bloque-completo { width: 100vw; margin-inline: calc(50% - 50vw); padding-inline: var(--margen); border-radius: 0; }
+.bloque-completo > .bloque-interior { max-width: calc(var(--ancho) - 2 * var(--margen)); margin-inline: auto; }
+body:has(.bloque-completo) { overflow-x: clip; }
 .valores-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem; }
 .valor { display: grid; gap: .35rem; align-content: start; }
 .valor-marca { display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--acento-suave); color: var(--acento); }

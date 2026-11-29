@@ -17,12 +17,15 @@ import {
   PORTADA_POR_DEFECTO,
   TIPOS_DE_BLOQUE,
   bloquesDeAjustes,
+  estiloDeBloque,
   imagenesDeBloques,
   leerBloques,
   normalizarBloques,
   portadaPorDefecto,
   propsPorDefecto,
+  resolverColorDeBloque,
   textoDeBloques,
+  validarColoresDeBloques,
 } from '../src/portada.js';
 import { pedirConHost } from './ayudantes.js';
 
@@ -39,14 +42,14 @@ test('el catálogo: cada bloque tiene su título, su ayuda y su máximo, y el ca
     const claves = bloque.campos.map((c) => c.clave);
     assert.equal(new Set(claves).size, claves.length, `${tipo}: campos repetidos`);
     for (const campo of bloque.campos) {
-      assert.ok(['texto', 'parrafo', 'opciones', 'enlace', 'imagen'].includes(campo.tipo) && campo.etiqueta, `${tipo}.${campo.clave}`);
+      assert.ok(['texto', 'parrafo', 'opciones', 'enlace', 'imagen', 'color'].includes(campo.tipo) && campo.etiqueta, `${tipo}.${campo.clave}`);
       if (campo.tipo === 'opciones') assert.ok(Object.hasOwn(campo.opciones, campo.defecto), `${tipo}.${campo.clave}: el valor por defecto es una opción`);
       if (campo.tipo === 'texto' || campo.tipo === 'parrafo') assert.ok(campo.max > 0, `${tipo}.${campo.clave}`);
     }
   }
   assert.deepEqual(Object.entries(BLOQUES).filter(([, b]) => b.obligatorio).map(([tipo]) => tipo), ['catalogo']);
   // Un bloque recién agregado no trae texto de relleno: todo vacío (o la primera opción).
-  assert.deepEqual(propsPorDefecto('texto'), { titulo: '', texto: '', alineacion: 'izquierda', fondo: 'claro', botonTexto: '', botonEnlace: '' });
+  assert.deepEqual(propsPorDefecto('texto'), { titulo: '', texto: '', alineacion: 'izquierda', botonTexto: '', botonEnlace: '', colorFondo: '', colorTexto: '', ancho: 'contenedor' });
   assert.deepEqual(propsPorDefecto('banners'), {});
 });
 
@@ -115,7 +118,8 @@ test('normalizarBloques: las props se limpian y se recortan, y cada error dice d
   assert.equal(texto.titulo, 'Un título con saltos');
   assert.equal(texto.texto, 'Primer párrafo.\n\nSegundo párrafo.\nfin', 'se conservan los párrafos, sin más de un renglón en blanco ni caracteres de control');
   assert.equal(texto.alineacion, 'izquierda', 'una opción que no existe vuelve a la de siempre');
-  assert.equal(texto.fondo, 'marca');
+  assert.equal(texto.colorFondo, 'marca', 'el "fondo" de antes (del color de la marca) pasó a ser el color de fondo');
+  assert.equal(texto.fondo, undefined);
   assert.equal(texto.botonTexto, 'x'.repeat(30), 'se recorta a su largo');
   assert.equal(texto.botonEnlace, '', 'un link que no sirve no se guarda');
   assert.equal(texto.intruso, undefined);
@@ -156,7 +160,7 @@ test('textoDeBloques y leerBloques: lo guardado vuelve igual, y lo que no se ent
   const lista = [{ id: 't1', tipo: 'texto', props: { titulo: 'Hola', fondo: 'marca' } }, { id: 'catalogo', tipo: 'catalogo', props: {} }, { id: 'o1', tipo: 'ofertas', props: { titulo: '' } }];
   const texto = textoDeBloques(lista);
   assert.deepEqual(tipos(leerBloques(texto)), ['texto', 'catalogo', 'ofertas']);
-  assert.equal(leerBloques(texto)[0].props.fondo, 'marca');
+  assert.equal(leerBloques(texto)[0].props.colorFondo, 'marca');
   assert.equal(textoDeBloques(leerBloques(texto)), texto, 'es estable: leer y volver a guardar no cambia nada');
   for (const nada of ['', '   ', undefined, null, 'no es json', '{"a":1}', '"texto"', '42']) assert.equal(leerBloques(nada), null, String(nada));
   assert.deepEqual(tipos(leerBloques('[]')), ['catalogo'], 'una lista vacía es solo el catálogo (guardar la portada sin nada es válido)');
@@ -239,7 +243,8 @@ test('los bloques salen en el orden que se eligió: antes y después del catálo
   const orden = ['Bienvenida arriba', 'Lo mejor de lo mejor', 'data-grilla', 'Después del catálogo'].map((marca) => lugar(html, marca));
   assert.ok(orden.every((n) => n > 0), JSON.stringify(orden));
   assert.deepEqual([...orden].sort((x, y) => x - y), orden, 'en ese orden');
-  assert.ok(html.includes('class="bloque bloque-texto bloque-fondo-marca bloque-alinea-centro"') && html.includes('class="bloque bloque-texto bloque-fondo-claro bloque-alinea-izquierda"'));
+  assert.ok(html.includes('class="bloque bloque-texto bloque-con-fondo"') && html.includes('bloque-interior bloque-contenido bloque-alinea-centro'), 'el fondo de antes (marca) sigue viéndose como fondo de color');
+  assert.ok(html.includes('bloque-interior bloque-contenido bloque-alinea-izquierda'));
   assert.ok(html.includes('Primer párrafo.\nSegundo.'), 'los saltos de línea del párrafo llegan (el CSS los muestra)');
   assert.ok(html.includes('aria-labelledby="titulo-a"') && html.includes('id="titulo-a"'));
   assert.equal(lugar(html, '<h1>'), lugar(html, '<h1>Todos los productos</h1>'), 'el título de la página sigue siendo el del catálogo');
@@ -336,7 +341,7 @@ test('un bloque vacío no se ve; "Imagen y texto" usa la imagen de la tienda; "T
   ]);
   const html = await portada(t);
   assert.ok(!html.includes('aria-labelledby="titulo-vacio"') && !html.includes('id="titulo-sin"'));
-  assert.equal([...html.matchAll(/class="bloque bloque-imagen-texto/g)].length, 1, 'el vacío no sale');
+  assert.equal([...html.matchAll(/class="bloque-interior bloque-imagen-texto/g)].length, 1, 'el vacío no sale');
   assert.ok(html.includes('bloque-lado-derecha') && html.includes(`/subidas/${t.tiendaId}/${IMAGEN.replace('.webp', '-m.webp')}`) && html.includes(`/subidas/${t.tiendaId}/${IMAGEN} 1600w`));
   assert.ok(html.includes('<a class="boton" href="/categoria/ofertas">Ver más</a>'));
   assert.equal([...html.matchAll(/<li class="valor">/g)].length, 2, 'solo los puntos que tienen algo');
@@ -368,4 +373,113 @@ test('sin la función "Portada personalizable" en el plan, se ve la de siempre a
   const plan = await crearPlan(db, { nombre: 'Con portada', precioCentavos: 2000, maxProductos: null, maxFotos: null, maxBanners: null, activo: true, funciones: ['portada'] });
   await db.prepare('UPDATE tiendas SET plan_id = ? WHERE id = ?').run(plan, t.tiendaId);
   assert.ok((await portada(t)).includes('Un bloque del plan anterior'));
+});
+
+// ---------- Colores de cada bloque ----------
+
+test('colores de un bloque: vacío, #rrggbb o "marca" (solo en el fondo); lo demás se descarta con su error y nunca llega como código', () => {
+  const color = (campo, valor, tipo = 'texto') => {
+    const { bloques, errores } = normalizarBloques([{ tipo, props: { [campo]: valor } }]);
+    return { valor: bloques[0].props[campo], errores };
+  };
+  assert.deepEqual(color('colorFondo', ' #AABBCC '), { valor: '#aabbcc', errores: [] }, 'se pasa a minúsculas y sin espacios');
+  assert.deepEqual(color('colorFondo', 'marca'), { valor: 'marca', errores: [] });
+  assert.deepEqual(color('colorFondo', ''), { valor: '', errores: [] });
+  assert.deepEqual(color('colorFondo', undefined), { valor: '', errores: [] });
+  assert.equal(color('colorTexto', 'marca').valor, '', 'el texto no puede ser "marca"');
+  assert.equal(color('colorTexto', 'marca').errores[0].campo, 'colorTexto');
+  for (const malo of ['red', '#abc', '#gggggg', '#aabbccdd', 'rgb(1,2,3)', 'red; background: url(javascript:alert(1))', '#aabbcc"><script>', 7, {}, ['#aabbcc']]) {
+    const { valor, errores } = color('colorFondo', malo);
+    assert.equal(valor, '', String(malo));
+    assert.ok(errores.length <= 1 && (typeof malo !== 'string' || errores[0]?.campo === 'colorFondo'), `${String(malo)}: ${JSON.stringify(errores)}`);
+  }
+  // Todos los bloques de contenido pueden tener colores; el de banners y el catálogo, no.
+  for (const tipo of ['texto', 'imagen_texto', 'valores', 'destacados', 'ofertas']) {
+    assert.deepEqual(BLOQUES[tipo].campos.filter((c) => c.grupo === 'estilo').map((c) => c.clave), ['colorFondo', 'colorTexto', 'ancho'], tipo);
+  }
+  for (const tipo of ['banners', 'catalogo']) assert.equal(BLOQUES[tipo].campos.filter((c) => c.grupo === 'estilo').length, 0, tipo);
+  assert.equal(color('ancho', 'completo').valor, 'completo');
+  assert.equal(color('ancho', 'gigante').valor, 'contenedor', 'una opción que no existe vuelve a la de siempre');
+});
+
+test('resolverColorDeBloque y estiloDeBloque: "marca" sigue al color principal, y el texto se elige solo si no se eligió', () => {
+  assert.equal(resolverColorDeBloque('marca', '#aa3300'), '#aa3300');
+  assert.equal(resolverColorDeBloque('marca', 'no-es-color'), '');
+  assert.equal(resolverColorDeBloque('#112233', '#aa3300'), '#112233');
+  assert.equal(resolverColorDeBloque('', '#aa3300'), '');
+
+  assert.deepEqual(estiloDeBloque({}, { colorPrincipal: '#aa3300' }), { clase: '', estilo: '' }, 'sin colores, no agrega nada');
+  assert.deepEqual(estiloDeBloque({ colorFondo: '', colorTexto: '', ancho: 'completo' }, {}), { clase: '', estilo: '' }, 'el ancho solo cuenta con fondo');
+
+  const oscuro = estiloDeBloque({ colorFondo: '#111111' }, {});
+  assert.equal(oscuro.clase, 'bloque-con-fondo');
+  assert.match(oscuro.estilo, /^background: #111111; color: #ffffff; --fondo: #111111; --texto: #ffffff;/, 'sobre fondo oscuro, texto blanco');
+  const claro = estiloDeBloque({ colorFondo: '#fef3c7' }, {});
+  assert.match(claro.estilo, /color: #111111;/, 'sobre fondo claro, texto oscuro');
+  const marca = estiloDeBloque({ colorFondo: 'marca', ancho: 'completo' }, { colorPrincipal: '#aa3300' });
+  assert.equal(marca.clase, 'bloque-con-fondo bloque-completo');
+  assert.match(marca.estilo, /^background: #aa3300;/);
+  const elegido = estiloDeBloque({ colorFondo: '#111111', colorTexto: '#ffe08a' }, {});
+  assert.match(elegido.estilo, /color: #ffe08a; --fondo: #111111; --texto: #ffe08a;/, 'el texto elegido manda');
+  // Solo texto: sin fondo de bloque, se lee sobre el de la página.
+  const soloTexto = estiloDeBloque({ colorTexto: '#7a1f1f' }, { colorFondo: '#ffffff' });
+  assert.equal(soloTexto.clase, 'bloque-con-color');
+  assert.ok(!soloTexto.estilo.includes('background:') && soloTexto.estilo.startsWith('color: #7a1f1f;'));
+  // Lo que no es un color no se imprime.
+  assert.deepEqual(estiloDeBloque({ colorFondo: 'red; x: y', colorTexto: '"><script>' }, {}), { clase: '', estilo: '' });
+});
+
+test('validarColoresDeBloques: el texto elegido se tiene que leer sobre el fondo del bloque, o sobre el de la página si no tiene', () => {
+  const bloque = (props, id = 'b') => ({ id, tipo: 'texto', props });
+  const revisar = (bloques, paginaFondo = '') => validarColoresDeBloques(bloques, { colorPrincipal: '#aa3300', colorFondoPagina: paginaFondo });
+  assert.deepEqual(revisar([bloque({ colorFondo: '#111111', colorTexto: '#ffffff' })]), []);
+  assert.deepEqual(revisar([bloque({ colorFondo: '#ffffff' })]), [], 'sin texto elegido no hay nada que revisar');
+  const malos = revisar([bloque({ colorFondo: '#111111', colorTexto: '#222222' }, 'x'), bloque({ colorFondo: 'marca', colorTexto: '#b34000' }, 'y')]);
+  assert.deepEqual(malos.map((e) => [e.id, e.campo]), [['x', 'colorTexto'], ['y', 'colorTexto']]);
+  assert.match(malos[0].mensaje, /no se lee bien/);
+  // Sin fondo de bloque: se compara con el de la página (blanco si no tiene uno elegido).
+  assert.deepEqual(revisar([bloque({ colorTexto: '#f0f0f0' })]).map((e) => e.campo), ['colorTexto']);
+  assert.deepEqual(revisar([bloque({ colorTexto: '#f0f0f0' })], '#111111'), [], 'sobre una página oscura, un texto claro se lee');
+  assert.deepEqual(revisar([bloque({ colorTexto: '#111111' })], '#111111').map((e) => e.campo), ['colorTexto']);
+});
+
+test('en la tienda: un bloque con color de fondo se pinta con ese color, de punta a punta si se pidió, y los textos se leen', async () => {
+  const t = await tienda();
+  await actualizarAjustes(db, t.tiendaId, { colorPrincipal: '#aa3300' });
+  await guardar(t, [
+    { id: 'a', tipo: 'texto', props: { titulo: 'Con fondo oscuro', texto: 'Se lee.', colorFondo: '#111111', botonTexto: 'Ver', botonEnlace: '/categoria/ofertas' } },
+    { id: 'b', tipo: 'valores', props: { titulo1: 'Envíos', colorFondo: 'marca', ancho: 'completo' } },
+    { id: 'c', tipo: 'texto', props: { titulo: 'Solo texto de color', colorTexto: '#7a1f1f' } },
+    { id: 'd', tipo: 'destacados', props: { titulo: 'Destacados con fondo', colorFondo: '#fef3c7' } },
+    { id: 'e', tipo: 'texto', props: { titulo: 'Sin colores' } },
+    { tipo: 'catalogo' },
+  ]);
+  const html = await portada(t);
+  const seccion = (id) => html.match(new RegExp(`<section[^>]*aria-labelledby="titulo-${id}"[^>]*>|<section[^>]*id-${id}[^>]*>`))?.[0] ?? '';
+  const a = seccion('a');
+  assert.ok(a.includes('class="bloque bloque-texto bloque-con-fondo"') && a.includes('style="background: #111111; color: #ffffff;'), a);
+  const b = html.match(/<section class="bloque bloque-valores[^"]*"[^>]*>/)[0];
+  assert.ok(b.includes('bloque-con-fondo bloque-completo') && b.includes('background: #aa3300;'), 'el color de la marca es el principal de la tienda: ' + b);
+  const c = seccion('c');
+  assert.ok(c.includes('bloque-con-color') && c.includes('style="color: #7a1f1f;') && !c.includes('background'), c);
+  assert.equal(seccion('e').includes('style='), false, 'sin colores no hay style');
+  const d = html.match(/<section class="seccion-destacados[^"]*"[^>]*>/)[0];
+  assert.ok(d.includes('bloque-con-fondo') && d.includes('background: #fef3c7; color: #111111;'), d);
+  // El contenido de un bloque queda en un contenedor propio (para poder alinearlo cuando el fondo llega de punta a punta).
+  assert.ok(html.includes('<div class="bloque-interior bloque-contenido'));
+  // Si el color principal cambia, el bloque "marca" lo sigue.
+  await actualizarAjustes(db, t.tiendaId, { colorPrincipal: '#0044aa' });
+  assert.ok((await portada(t)).includes('background: #0044aa;'));
+});
+
+test('en la tienda: un color raro guardado a mano en la base no llega como código', async () => {
+  const t = await tienda();
+  await actualizarAjustes(db, t.tiendaId, { portadaBloques: JSON.stringify([
+    { id: 'h', tipo: 'texto', props: { titulo: 'Hostil', colorFondo: 'red; background: url(//evil.com/x)', colorTexto: '"><script>alert(1)</script>', ancho: 'completo' } },
+    { tipo: 'catalogo' },
+  ]) });
+  const html = await portada(t);
+  assert.ok(html.includes('Hostil'));
+  assert.ok(!/evil\.com|<script>alert|style="[^"]*(url|script)/.test(html), 'nada hostil en el style');
+  assert.ok(!html.includes('bloque-con-fondo') && !html.includes('bloque-completo'));
 });
