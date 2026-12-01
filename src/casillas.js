@@ -191,8 +191,11 @@ export async function pedirAccion(db, opciones) {
   if (error) return { error };
   const avisado = await avisarCasillas('casilla_pedida', cuerpo);
   if (!avisado) {
-    await descartar(db, tienda.id, accion, 'No pudimos avisarle al servicio de casillas. Probá de nuevo en un rato.');
-    return { error: 'No pudimos avisarle al servicio de casillas. Probá de nuevo en un rato.' };
+    // `ultimoFallo` (del notificador) dice por qué: el secreto, la dirección, que el flujo esté apagado, la red.
+    const motivo = avisarCasillas.ultimoFallo ? ` (${avisarCasillas.ultimoFallo})` : '';
+    const mensaje = `No pudimos avisarle al servicio de casillas${motivo}. Probá de nuevo en un rato.`;
+    await descartar(db, tienda.id, accion, mensaje);
+    return { error: mensaje };
   }
   return { ok: true };
 }

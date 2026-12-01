@@ -27,8 +27,12 @@ export const armarAvisoCuentaCreada = ({ email, nombre, apellido, tiendaNombre, 
 // Devuelve una función avisar(evento, datos) que nunca falla: si n8n no está configurado, no responde o da error, queda en el
 // log y devuelve false. Un mail que no sale no tiene que romper un alta ni un cobro.
 export function crearNotificador(n8n) {
-  return async function avisar(evento, datos) {
-    if (!n8n?.url) return false;
+  async function avisar(evento, datos) {
+    avisar.ultimoFallo = '';
+    if (!n8n?.url) {
+      avisar.ultimoFallo = 'falta la dirección del flujo en la configuración';
+      return false;
+    }
     try {
       const respuesta = await fetch(n8n.url, {
         method: 'POST',
@@ -38,12 +42,24 @@ export function crearNotificador(n8n) {
       });
       if (!respuesta.ok) {
         console.error(`n8n respondió ${respuesta.status} al aviso "${evento}"`);
+        avisar.ultimoFallo = `n8n respondió ${respuesta.status}${CAUSAS[respuesta.status] ? `: ${CAUSAS[respuesta.status]}` : ''}`;
         return false;
       }
       return true;
     } catch (error) {
       console.error(`No se pudo avisar a n8n ("${evento}"): ${error.message}`);
+      avisar.ultimoFallo = `no se pudo conectar con n8n (${error.cause?.code ?? error.name})`;
       return false;
     }
-  };
+  }
+  avisar.ultimoFallo = '';
+  return avisar;
 }
+
+// Qué suele significar cada código, para que quien configura sepa dónde mirar (el aviso lo ve el administrador, no hay datos sensibles).
+const CAUSAS = {
+  400: 'el flujo no aceptó el pedido (datos inválidos o falta completar el id del pedido de correo)',
+  401: 'el secreto no coincide',
+  403: 'el secreto no coincide con el del flujo',
+  404: 'la dirección no existe o el flujo está apagado (tiene que ser la de producción, /webhook/..., no /webhook-test/...)',
+};

@@ -100,3 +100,18 @@ test('las casillas de mail: la dirección se limpia como las otras, el secreto s
   assert.equal(mala.config.casillas, null, 'una dirección que no es una dirección se ignora');
   assert.ok(mala.avisos.some((a) => a.includes('N8N_CASILLAS_URL no es una dirección válida')), mala.avisos.join('|'));
 });
+
+test('el notificador dice por qué no pudo avisar (secreto, dirección, flujo apagado)', async () => {
+  const http = await import('node:http');
+  for (const [codigo, texto] of [[403, /secreto/], [404, /apagado/], [500, /respondió 500/]]) {
+    const servidor = http.createServer((req, res) => res.writeHead(codigo).end()).listen(0);
+    await new Promise((r) => servidor.once('listening', r));
+    const avisar = crearNotificador({ url: `http://127.0.0.1:${servidor.address().port}/webhook/x`, secreto: 'a' });
+    assert.equal(await avisar('x', {}), false);
+    assert.match(avisar.ultimoFallo, texto);
+    servidor.close();
+  }
+  const sinConexion = crearNotificador({ url: 'http://127.0.0.1:1/webhook/x', secreto: 'a' });
+  assert.equal(await sinConexion('x', {}), false);
+  assert.match(sinConexion.ultimoFallo, /no se pudo conectar/);
+});
