@@ -458,13 +458,13 @@ test('si no se tilda el mail, no sale; sin email o con n8n caído, el aviso lo d
   const { nav, tiendaId } = await tienda();
   const a = await pedidoADomicilio(tiendaId);
   await nav.enviar(`/admin/pedidos/${a.id}/envio`, { completo: '1', estado: 'despachado', empresa: '', seguimiento: '' }, { desde: `/admin/pedidos/${a.id}` });
-  assert.equal(n8n.recibidos.length, 0);
+  assert.equal(n8n.recibidos.filter((r) => r.cuerpo.evento === 'pedido_actualizado').length, 0);
   assert.doesNotMatch(await (await nav.pedir(`/admin/pedidos/${a.id}`)).text(), /Le avisamos por mail/);
 
   const sinEmail = await pedidoADomicilio(tiendaId, { email: '' });
   await nav.enviar(`/admin/pedidos/${sinEmail.id}/envio`, { completo: '1', estado: 'despachado', avisarEmail: '1' }, { desde: `/admin/pedidos/${sinEmail.id}` });
   assert.match(await (await nav.pedir(`/admin/pedidos/${sinEmail.id}`)).text(), /No dejó su email: avisale por WhatsApp/);
-  assert.equal(n8n.recibidos.length, 0);
+  assert.equal(n8n.recibidos.filter((r) => r.cuerpo.evento === 'pedido_actualizado').length, 0);
 
   n8n.fallar = true;
   const caido = await pedidoADomicilio(tiendaId);
@@ -479,7 +479,7 @@ test('una corrección del envío no le avisa al comprador, aunque esté tildado 
   const { id } = await pedidoADomicilio(tiendaId);
   await actualizarEnvio(db, tiendaId, id, { estado: 'en_camino' });
   await nav.enviar(`/admin/pedidos/${id}/envio`, { completo: '1', estado: 'preparacion', avisarEmail: '1' }, { desde: `/admin/pedidos/${id}` });
-  assert.equal(n8n.recibidos.length, 0);
+  assert.equal(n8n.recibidos.filter((r) => r.cuerpo.evento === 'pedido_actualizado').length, 0);
 });
 
 test('datos inválidos del envío: vuelve al pedido con el error, sin guardar nada', async () => {
@@ -506,7 +506,7 @@ test('los botones de un clic cambian el paso sin tocar la empresa, y mandan mail
   assert.equal(pedido.despacho.estado, 'en_camino');
   assert.equal(pedido.despacho.empresa, 'OCA');
   assert.equal(pedido.despacho.seguimiento, '777');
-  assert.equal(n8n.recibidos.length, 0, 'por defecto, nada se manda solo');
+  assert.equal(n8n.recibidos.filter((r) => r.cuerpo.evento === 'pedido_actualizado').length, 0, 'por defecto, nada se manda solo');
 
   // Activar los avisos en Envíos y pagos.
   const pagos = await (await nav.pedir('/admin/pagos')).text();

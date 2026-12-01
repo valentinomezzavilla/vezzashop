@@ -5,7 +5,7 @@ Leelo cuando vuelvas: dice qué es, en qué estado quedó y qué tenés que hace
 ## La idea en una línea
 
 Cuando una tienda se suscribe a un plan, un flujo de n8n le crea sola una casilla en **tu Hostinger Email** con el nombre de su tienda
-(`camisetas@vezzadev.com`), y ella entra desde su panel. **No usa `info@vezzadev.com`**: ese sigue siendo solo de la plataforma.
+(`camisetas@vezzadev.com`), y ella entra desde su panel. El nombre es el link de la tienda **sin guiones** (`tienda-de-futbol` → `tiendadefutbol@vezzadev.com`). **No usa `info@vezzadev.com`**: ese sigue siendo solo de la plataforma.
 
 ## Estado: qué está hecho y qué falta
 
@@ -43,6 +43,16 @@ Cuando una tienda se suscribe a un plan, un flujo de n8n le crea sola una casill
 
 Datos de tu cuenta, ya cargados en el flujo de n8n (el código del repo los deja vacíos): pedido de correo `OR6b33c67456eaf4aa3679c67c86b1`, dominio `vezzadev.com`, n8n en `n8n.vezzadev.com`.
 
+## Qué le llega a la casilla (avisos) y "olvidé mi clave"
+
+- **Avisos de la tienda.** Con un plan que incluye la casilla, cada **pedido nuevo** (con el mensaje que dejó el comprador), **pago confirmado** de Mercado Pago y **cambio de estado** de un pedido
+  le llega por mail a la casilla de la tienda. Si la casilla todavía no está activa (se está creando, falló, o está suspendida), le llega al email con el que se suscribió.
+  Los planes sin la función no reciben estos avisos. Plataforma y pagos de la suscripción (plan modificado, cancelación) siguen yendo al email personal, como antes.
+- **Olvidé mi clave del panel.** En el login hay "¿Olvidaste tu clave?". El link va a la casilla de la tienda si tiene una activa; si no, al email con el que se suscribió. Vale 1 hora y sirve una vez.
+- **Ojo, ida y vuelta:** si una tienda olvida la clave del panel *y* la de su casilla, la de la casilla se recupera desde Cuenta (le llega al email personal) y después puede abrir el link del panel.
+- **Para que funcione hay que actualizar el nodo "Validar y armar mail"** del flujo de mails en n8n con el contenido de `n8n/validar-y-armar-mail.js` (trae los eventos nuevos `aviso_tienda` y `clave_restablecer`).
+  Mientras no esté, los mails nuevos no salen (el flujo los rechaza) y la compra y el panel siguen andando igual.
+
 ## Costo: leelo antes de tildar la función
 
 Cada casilla es una casilla más en tu Hostinger Email, y los planes pagos cobran **por casilla**. Cada tienda nueva con la función suma una.
@@ -54,8 +64,8 @@ Tu pedido hoy es **"Starter Business Email Free Trial"** (199 casillas disponibl
 
 - **Alta.** Al terminar el alta de una cuenta nueva desde la landing, con un plan que incluye la función, la plataforma le avisa a n8n.
   Las tiendas dadas de alta a mano o con el script la piden ellas, desde **Cuenta → Casilla de mail**.
-- **Nombre.** Sale del link de la tienda. Los reservados (`info`, `admin`, `postmaster`, `abuse`, `soporte`...) llevan `-tienda` al final.
-  Una dirección que ya tiene otra tienda se rechaza.
+- **Nombre.** Sale del link de la tienda, sin guiones. Los reservados (`info`, `admin`, `postmaster`, `abuse`, `soporte`...) llevan `tienda` al final (`infotienda`).
+  Una dirección que ya tiene otra tienda se rechaza (también si solo difiere en los guiones: `mi-tienda` y `mitienda`). Las casillas ya creadas con guiones no cambian.
 - **Contraseña inicial.** La genera la plataforma (18 caracteres) y se muestra **una sola vez** en el panel, con botón de copiar.
   En la base queda cifrada y se borra al mostrarla (o a la semana si nadie la vio).
 - **Olvidé la contraseña.** Botón en **Cuenta → Casilla de mail**. n8n le pone una **provisoria** a la casilla y le llega al **email con el que se suscribió**

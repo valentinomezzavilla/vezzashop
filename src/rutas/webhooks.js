@@ -31,7 +31,7 @@ export function rutasWebhooks({ servicios, config, db = null, notificar = async 
     if (tema !== 'payment' || !/^\d{1,20}$/.test(pagoId)) return res.status(200).end();
     try {
       const tienda = await buscarTienda(db, Number(req.params.tiendaId));
-      if (tienda) await avisoDePago({ db, config, notificar, tienda, pagoId, urlBaseTienda: urlPublicaDeTienda(req, config, tienda) });
+      if (tienda) await avisoDePago({ db, config, notificar, tienda, pagoId, urlBaseTienda: urlPublicaDeTienda(req, config, tienda), urlPanel: urlPanel(req, config.dominio) });
     } catch (error) {
       // 500: Mercado Pago vuelve a mandar el aviso y se reintenta.
       console.error(`Aviso de pago de Mercado Pago (tienda ${req.params.tiendaId}, pago ${pagoId}):`, error);

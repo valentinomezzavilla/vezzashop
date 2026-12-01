@@ -43,10 +43,12 @@ const NOMBRE_VALIDO = /^(?=[a-z0-9])(?=.*[a-z0-9]$)[a-z0-9_-]+(?:\.[a-z0-9_-]+)*
 export const esNombreDeCasilla = (nombre) => typeof nombre === 'string' && nombre.length <= 50 && NOMBRE_VALIDO.test(nombre);
 export const esReservado = (nombre) => RESERVADOS.has(String(nombre).toLowerCase());
 
-// El nombre de la casilla de una tienda: su link ("camisetas"). Si ese nombre está reservado, se le agrega "-tienda". null si no sirve.
+// El nombre de la casilla de una tienda: su link sin guiones ("tienda-de-futbol" -> "tiendadefutbol"). Si ese nombre está reservado, se le agrega
+// "tienda" al final ("info" -> "infotienda"). null si no sirve. Dos links que solo difieren en los guiones ("mi-tienda" y "mitienda") dan la misma
+// dirección: la segunda se rechaza al pedirla (la dirección es única).
 export function nombreDeCasilla(slug) {
-  const base = String(slug ?? '').toLowerCase();
-  const nombre = esReservado(base) ? `${base}-tienda` : base;
+  const base = String(slug ?? '').toLowerCase().replace(/-/g, '');
+  const nombre = esReservado(base) ? `${base}tienda` : base;
   return esNombreDeCasilla(nombre) && !esReservado(nombre) ? nombre : null;
 }
 

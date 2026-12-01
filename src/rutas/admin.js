@@ -1,8 +1,10 @@
 import express from 'express';
 import multer from 'multer';
 import { mkdir } from 'node:fs/promises';
-import { autenticar, buscarTienda } from '../tiendas.js';
-import { urlPublicaDeTienda } from '../util/dominios.js';
+import { autenticar, buscarTienda, LARGO_MINIMO_CLAVE } from '../tiendas.js';
+import { urlPanel, urlPublicaDeTienda } from '../util/dominios.js';
+import { pedirRestablecer, leerRestablecer, restablecerClave } from '../restablecer-clave.js';
+import { crearLimite } from '../util/limite.js';
 import { rutasAdminTienda } from './admin-tienda.js';
 import { rutasAdminPedidos } from './admin-pedidos.js';
 import { rutasAdminSuscripcion } from './admin-suscripcion.js';
@@ -181,6 +183,47 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
     await regenerarSesion(req); // evita que alguien fije la sesión antes del login
     req.session.usuario = usuario;
     res.redirect('/admin/inicio');
+  });
+
+  // "Olvidé mi clave": se escribe el email de la cuenta y llega un link para elegir una clave nueva, a la casilla de la tienda si tiene una activa o, si no,
+  // a ese mismo email. La respuesta es siempre la misma, exista o no la cuenta, y el mail se manda después de contestar: así tampoco se nota por el tiempo.
+  const pedidosDeRestablecer = crearLimite({ maximo: 10, ventanaMs: 60 * 60 * 1000 });
+  const sinGuardar = (res) => res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+
+  router.get('/olvide', (req, res) => {
+    if (req.session.usuario) return res.redirect('/admin/inicio');
+    res.render('admin/olvide', { error: null, email: '', enviado: false });
+  });
+
+  router.post('/olvide', verificarCsrf, (req, res) => {
+    const email = String(req.body.email ?? '').trim().slice(0, 200);
+    if (!pedidosDeRestablecer.puede(req.ip)) {
+      return res.status(429).render('admin/olvide', { error: 'Hiciste muchos pedidos seguidos. Probá de nuevo en un rato.', email, enviado: false });
+    }
+    pedidosDeRestablecer.registrar(req.ip);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      return res.status(400).render('admin/olvide', { error: 'Escribí el email con el que creaste tu cuenta.', email, enviado: false });
+    }
+    const urlBase = urlPanel(req, config.dominio);
+    pedirRestablecer(db, { email, urlBase, avisar: notificar }).catch((error) => console.error(`Olvidé mi clave: no se pudo preparar el link: ${error.message}`));
+    res.render('admin/olvide', { error: null, email, enviado: true });
+  });
+
+  router.get('/restablecer/:token', async (req, res) => {
+    sinGuardar(res);
+    const dueno = await leerRestablecer(db, req.params.token);
+    if (!dueno) return res.status(410).render('admin/restablecer', { vencido: true, errores: {}, token: '', largoMinimoClave: LARGO_MINIMO_CLAVE });
+    res.render('admin/restablecer', { vencido: false, errores: {}, token: req.params.token, largoMinimoClave: LARGO_MINIMO_CLAVE });
+  });
+
+  router.post('/restablecer/:token', verificarCsrf, async (req, res) => {
+    sinGuardar(res);
+    const resultado = await restablecerClave(db, req.params.token, { nueva: req.body.claveNueva, repetida: req.body.claveRepetida });
+    if (resultado.error) return res.status(410).render('admin/restablecer', { vencido: true, errores: {}, token: '', largoMinimoClave: LARGO_MINIMO_CLAVE });
+    if (resultado.campo) return res.status(400).render('admin/restablecer', { vencido: false, errores: { [resultado.campo]: resultado.mensaje }, token: req.params.token, largoMinimoClave: LARGO_MINIMO_CLAVE });
+    await regenerarSesion(req);
+    req.session.aviso = { tipo: 'ok', texto: 'Listo: cambiaste tu clave. Ingresá con la nueva.' };
+    res.redirect('/admin/ingresar');
   });
 
   router.post('/salir', verificarCsrf, (req, res, next) => {

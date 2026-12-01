@@ -31,6 +31,7 @@ import { urlPanel } from '../util/dominios.js';
 import { crearLimite } from '../util/limite.js';
 import { estadoCheckout, textoCosto, costoParaProvincia, dependeDeProvincia, instruccionesMercadopago, DETALLE_MERCADOPAGO_EN_LINEA } from '../pagos.js';
 import { iniciarCobro, sincronizarPedido } from '../cobros-mp.js';
+import { avisarATienda, avisoPedidoNuevo } from '../avisos-tienda.js';
 import {
   leerItems,
   lineasDelCarrito,
@@ -40,6 +41,7 @@ import {
   validarCheckout,
   crearPedido,
   ErrorDeStock,
+  leerPedido,
   leerPedidoPorToken,
   direccionEnUnaLinea,
   resumenEnTexto,
@@ -510,6 +512,11 @@ export function rutasTienda({ db, config, notificar = async () => false }) {
       return volver({ lineas: actual.lineas, cambios: error.problemas });
     }
     limitePedidos.registrar(req.ip);
+    // Si el plan de la tienda incluye los avisos, le llega por mail el pedido nuevo (a su casilla). Sin esperar: el comprador no tiene que demorarse por esto.
+    const panel = urlPanel(req, config.dominio);
+    void leerPedido(db, req.tienda.id, pedido.id)
+      .then((completo) => avisarATienda({ db, notificar, tiendaId: req.tienda.id, aviso: avisoPedidoNuevo(completo, { urlPanel: panel }) }))
+      .catch((error) => console.error(`No se pudo avisar a la tienda ${req.tienda.id} del pedido ${pedido.id}: ${error.message}`));
     // Con la cuenta de Mercado Pago de la tienda conectada, el comprador paga en el momento: se lo lleva a Mercado Pago sin pasos de más.
     // Si algo falla, el pedido igual quedó hecho: se le muestra con el botón para intentar de nuevo.
     if (datos.pago.clave === 'mercadopago' && datos.pago.enLinea) {
@@ -546,7 +553,7 @@ export function rutasTienda({ db, config, notificar = async () => false }) {
       limiteCobrosMp.registrar(req.ip);
       try {
         const pagoId = /^\d{1,20}$/.test(String(req.query.payment_id ?? '')) ? String(req.query.payment_id) : null;
-        const resultado = await sincronizarPedido({ db, config, notificar, tienda: req.tienda, pedido, urlBaseTienda: res.locals.origen, pagoId });
+        const resultado = await sincronizarPedido({ db, config, notificar, tienda: req.tienda, pedido, urlBaseTienda: res.locals.origen, urlPanel: urlPanel(req, config.dominio), pagoId });
         if (resultado.estadoPago) pedido = await leerPedidoPorToken(db, req.tienda.id, req.params.token);
       } catch (error) {
         console.error(`Mercado Pago: no se pudo verificar el pago del pedido ${pedido.id} al volver el comprador:`, error.status ?? '', error.message);

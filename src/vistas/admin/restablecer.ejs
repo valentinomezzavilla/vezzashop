@@ -1,0 +1,29 @@
+<%- include('../parciales/cabecera', { titulo: 'Elegí tu clave nueva' }) %>
+<section class="ingreso">
+  <div class="ingreso-icono" aria-hidden="true"><%- icono('candado', { tamano: 24 }) %></div>
+  <% if (vencido) { %>
+    <h1>Este link ya no sirve</h1>
+    <p class="texto-suave">Venció (duran 1 hora) o ya se usó. Pedí uno nuevo y listo.</p>
+    <p><a class="boton boton-bloque boton-grande" href="/admin/olvide">Pedir un link nuevo</a></p>
+  <% } else { %>
+    <h1>Elegí tu clave nueva</h1>
+    <p class="texto-suave">Con esta clave vas a ingresar a tu panel. Al cambiarla cerramos las sesiones que tuvieras abiertas.</p>
+    <form method="post" action="/admin/restablecer/<%= token %>" class="formulario">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="campo">
+        <label for="claveNueva">Clave nueva</label>
+        <input id="claveNueva" type="password" name="claveNueva" autocomplete="new-password" minlength="<%= largoMinimoClave %>" required autofocus<%- errores.claveNueva ? ' aria-invalid="true" aria-describedby="error-claveNueva"' : '' %>>
+        <span class="ayuda">Al menos <%= largoMinimoClave %> caracteres.</span>
+        <% if (errores.claveNueva) { %><span class="error-campo" id="error-claveNueva"><%= errores.claveNueva %></span><% } %>
+      </div>
+      <div class="campo">
+        <label for="claveRepetida">Repetí la clave nueva</label>
+        <input id="claveRepetida" type="password" name="claveRepetida" autocomplete="new-password" required<%- errores.claveRepetida ? ' aria-invalid="true" aria-describedby="error-claveRepetida"' : '' %>>
+        <% if (errores.claveRepetida) { %><span class="error-campo" id="error-claveRepetida"><%= errores.claveRepetida %></span><% } %>
+      </div>
+      <button class="boton boton-bloque boton-grande" type="submit">Guardar mi clave</button>
+    </form>
+  <% } %>
+  <div class="ingreso-firma"><%- vezza({ etiqueta: true }) %></div>
+</section>
+<%- include('../parciales/pie') %>

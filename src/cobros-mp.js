@@ -6,6 +6,7 @@
 import { enTransaccion } from './db.js';
 import { leerAjustes } from './diseno.js';
 import { avisoDePedido, marcarEventoAvisado, registrarEvento } from './envios.js';
+import { avisarATienda, avisoPedidoPagado } from './avisos-tienda.js';
 import { crearClienteMpTienda } from './mercadopago-tiendas.js';
 import { cambiarEstado, leerPedido } from './pedidos.js';
 import { configMp, tokenVigente } from './tienda-mercadopago.js';
@@ -154,7 +155,8 @@ async function avisarPago({ db, notificar, tienda, pedido, urlBaseTienda, cambio
 }
 
 // De los pagos que Mercado Pago informa para un pedido, aplica los que de verdad son de ese pedido y por su monto exacto.
-async function aplicarPagos({ db, notificar, tienda, pedido, pagos, urlBaseTienda }) {
+// `urlPanel`: la dirección del panel, para el botón del aviso que se le manda a la tienda.
+async function aplicarPagos({ db, notificar, tienda, pedido, pagos, urlBaseTienda, urlPanel }) {
   const propios = pagos.filter((pago) => pago.referenciaExterna === referenciaDePedido(tienda.id, pedido.id) && pago.montoCentavos === pedido.total);
   if (propios.length < pagos.length) {
     console.warn(`Mercado Pago: ${pagos.length - propios.length} pago(s) no coinciden con el pedido ${pedido.id} de la tienda ${tienda.id} (otra referencia u otro monto): se ignoran`);
@@ -169,6 +171,8 @@ async function aplicarPagos({ db, notificar, tienda, pedido, pagos, urlBaseTiend
     if (resultado.pagadoAhora) {
       pagadoAhora = true;
       mailEnviado = await avisarPago({ db, notificar, tienda, pedido, urlBaseTienda, cambio: resultado.cambio });
+      // La tienda también se entera (si su plan incluye los avisos): el pago llega solo, sin que nadie toque nada en el panel.
+      await avisarATienda({ db, notificar, tiendaId: tienda.id, aviso: avisoPedidoPagado(await leerPedido(db, tienda.id, pedido.id), { urlPanel }) });
     }
   }
   return { estadoPago: (aprobados[0] ?? propios[0]).estado, pagadoAhora, mailEnviado };
@@ -176,7 +180,7 @@ async function aplicarPagos({ db, notificar, tienda, pedido, pagos, urlBaseTiend
 
 // Comprueba con Mercado Pago cómo está el pago de un pedido (por el número de pago si se lo conoce, y si no, buscándolo por la referencia).
 // Lo usan la vuelta del comprador y el botón "Verificar pago" del panel. Devuelve { estadoPago, pagadoAhora, mailEnviado } o { sinConexion: true }.
-export async function sincronizarPedido({ db, config, notificar = async () => false, tienda, pedido, urlBaseTienda, pagoId = null, esperaMs = ESPERA_AL_VOLVER_MS }) {
+export async function sincronizarPedido({ db, config, notificar = async () => false, tienda, pedido, urlBaseTienda, urlPanel = `https://${config.dominio}`, pagoId = null, esperaMs = ESPERA_AL_VOLVER_MS }) {
   const token = await tokenVigente(db, tienda.id, { config, secreto: secretoDe(config) });
   if (!token) return { sinConexion: true };
   const cliente = crearClienteMpTienda({ accessToken: token, apiUrl: configMp(config).apiUrl, tiempoMaximoMs: esperaMs });
@@ -188,13 +192,13 @@ export async function sincronizarPedido({ db, config, notificar = async () => fa
     if (error.status !== 404) throw error;
     pagos = [];
   }
-  return aplicarPagos({ db, notificar, tienda, pedido, pagos, urlBaseTienda });
+  return aplicarPagos({ db, notificar, tienda, pedido, pagos, urlBaseTienda, urlPanel });
 }
 
 // Un aviso de Mercado Pago ("hubo novedades del pago N"): se le pregunta a Mercado Pago por el pago con el token de la tienda, y de ahí sale a
 // qué pedido corresponde. Devuelve false si no hay nada que hacer (la tienda no tiene la cuenta conectada, el pago no es de ella o de un pedido
 // suyo con Mercado Pago, o no coincide el monto); el aviso se da por atendido de todos modos.
-export async function avisoDePago({ db, config, notificar = async () => false, tienda, pagoId, urlBaseTienda }) {
+export async function avisoDePago({ db, config, notificar = async () => false, tienda, pagoId, urlBaseTienda, urlPanel = `https://${config.dominio}` }) {
   const token = await tokenVigente(db, tienda.id, { config, secreto: secretoDe(config) });
   if (!token) return false;
   let pago;
@@ -208,6 +212,6 @@ export async function avisoDePago({ db, config, notificar = async () => false, t
   if (!referencia || referencia.tiendaId !== tienda.id) return false;
   const pedido = await leerPedido(db, tienda.id, referencia.pedidoId);
   if (!pedido || pedido.pago !== 'mercadopago') return false;
-  await aplicarPagos({ db, notificar, tienda, pedido, pagos: [pago], urlBaseTienda });
+  await aplicarPagos({ db, notificar, tienda, pedido, pagos: [pago], urlBaseTienda, urlPanel });
   return true;
 }

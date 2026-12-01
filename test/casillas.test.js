@@ -34,12 +34,18 @@ const SECRETO = 'secreto-de-prueba-de-al-menos-32-caracteres';
 
 test('el nombre de la casilla sale del link de la tienda; los reservados y los que no sirven se resuelven o se rechazan', () => {
   assert.equal(nombreDeCasilla('camisetas'), 'camisetas');
-  assert.equal(nombreDeCasilla('Mi-Tienda_2'), 'mi-tienda_2', 'en minúsculas');
-  assert.equal(nombreDeCasilla('info'), 'info-tienda', 'info lo usa la plataforma');
-  assert.equal(nombreDeCasilla('postmaster'), 'postmaster-tienda');
-  assert.equal(nombreDeCasilla('admin'), 'admin-tienda');
-  for (const malo of ['', null, undefined, '-casa', 'casa-', 'ca sa', 'ca@sa', 'ñandu', 'a'.repeat(51)]) assert.equal(nombreDeCasilla(malo), null, String(malo));
+  assert.equal(nombreDeCasilla('Mi-Tienda_2'), 'mitienda_2', 'en minúsculas y sin guiones');
+  assert.equal(nombreDeCasilla('tienda-de-futbol'), 'tiendadefutbol', 'sin guiones');
+  assert.equal(nombreDeCasilla('a-b-c'), 'abc');
+  assert.equal(nombreDeCasilla('info'), 'infotienda', 'info lo usa la plataforma');
+  assert.equal(nombreDeCasilla('postmaster'), 'postmastertienda');
+  assert.equal(nombreDeCasilla('admin'), 'admintienda');
+  assert.equal(nombreDeCasilla('no-reply'), 'noreplytienda', 'sin guiones queda "noreply", que está reservado');
+  assert.equal(nombreDeCasilla('tienda'), 'tiendatienda');
+  for (const malo of ['', null, undefined, '-', '---', 'ca sa', 'ca@sa', 'ñandu', 'a'.repeat(51)]) assert.equal(nombreDeCasilla(malo), null, String(malo));
+  assert.equal(nombreDeCasilla('-casa'), 'casa', 'un guion de más en las puntas no molesta: se saca como todos');
   assert.equal(nombreDeCasilla('a'.repeat(50)), 'a'.repeat(50), 'justo 50 sirve');
+  assert.equal(nombreDeCasilla(`${'a'.repeat(30)}-${'b'.repeat(30)}`), null, 'si sin guiones pasa de 50, no sirve');
   assert.ok(esNombreDeCasilla('a.b') && esNombreDeCasilla('a-b_c') && !esNombreDeCasilla('a..b') && !esNombreDeCasilla('.a') && !esNombreDeCasilla('A'));
 });
 
@@ -120,7 +126,7 @@ test('si n8n no recibe el pedido, la casilla queda con error y se puede volver a
 });
 
 test('un link que no sirve de nombre, o una dirección ya usada, no crean nada y lo dicen', async () => {
-  const sin = await pedirAccion(db, { tienda: { id: (await unaTienda()).id, slug: '-roto-' }, accion: 'crear', dominio: 'vezzadev.com', urlBase: 'https://p.com', secreto: SECRETO, avisarCasillas });
+  const sin = await pedirAccion(db, { tienda: { id: (await unaTienda()).id, slug: '---' }, accion: 'crear', dominio: 'vezzadev.com', urlBase: 'https://p.com', secreto: SECRETO, avisarCasillas });
   assert.match(sin.error, /No pudimos armar un nombre de casilla/);
 
   const primera = await unaTienda('mismo-nombre');
@@ -380,11 +386,11 @@ test('el recorrido: crear la casilla, ver la contraseña una sola vez, olvidarla
   const pedido = pedidosACasillas.at(-1);
   assert.equal(pedido.headers['x-webhook-secret'], 'secreto-de-n8n');
   assert.equal(pedido.cuerpo.evento, 'casilla_pedida');
-  assert.deepEqual([pedido.cuerpo.accion, pedido.cuerpo.direccion], ['crear', 'camisetas-demo@vezzadev.com']);
+  assert.deepEqual([pedido.cuerpo.accion, pedido.cuerpo.direccion], ['crear', 'camisetasdemo@vezzadev.com']);
   assert.ok(pedido.cuerpo.casilla.respuesta.endsWith(`/webhooks/casillas/${t.tienda.id}`));
 
   html = seccion(await cuenta(t));
-  assert.ok(html.includes('camisetas-demo@vezzadev.com') && html.includes('Creándose') && html.includes('Actualizar'));
+  assert.ok(html.includes('camisetasdemo@vezzadev.com') && html.includes('Creándose') && html.includes('Actualizar'));
   assert.ok(!html.includes('Crear mi casilla'), 'ya no se puede volver a pedir');
 
   // n8n contesta que salió bien: la contraseña aparece, una sola vez.
@@ -406,7 +412,7 @@ test('el recorrido: crear la casilla, ver la contraseña una sola vez, olvidarla
   for (let i = 0; i < 50 && mailsRecibidos.length === mailsAntes; i++) await new Promise((r) => setTimeout(r, 20));
   const mail = mailsRecibidos.at(-1).cuerpo;
   assert.equal(mail.evento, 'casilla_clave_provisoria');
-  assert.deepEqual([mail.email, mail.clave, mail.casilla.direccion], [t.email, cambio.clave, 'camisetas-demo@vezzadev.com']);
+  assert.deepEqual([mail.email, mail.clave, mail.casilla.direccion], [t.email, cambio.clave, 'camisetasdemo@vezzadev.com']);
   assert.ok(!seccion(await cuenta(t)).includes(cambio.clave), 'la provisoria no se muestra en el panel: solo va por mail');
 });
 
@@ -467,7 +473,7 @@ test('suspender y reactivar a un cliente desde la plataforma mueve también su c
   const desde = `/plataforma/clientes/${t.tienda.id}`;
   assert.equal((await admin.enviar(`${desde}/suspender`, { motivo: 'falta de pago' }, { desde })).status, 302);
   const suspender = pedidosACasillas.at(-1).cuerpo;
-  assert.deepEqual([suspender.accion, suspender.buzonId, suspender.usuario], ['suspender', 'AC60', t.slug]);
+  assert.deepEqual([suspender.accion, suspender.buzonId, suspender.usuario], ['suspender', 'AC60', t.slug.replaceAll('-', '')]);
   await contestar(t.tienda.id, { token: suspender.casilla.token, ok: true });
   assert.equal((await leerCasilla(db, t.tienda.id)).estado, 'suspendida');
 

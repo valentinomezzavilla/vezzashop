@@ -623,6 +623,13 @@ test('el aviso de un pago aprobado pasa el pedido a Pagado, guarda lo que cobró
   for (let vez = 0; vez < 3; vez++) assert.equal((await avisoDePago(t, pagoId)).status, 200);
   assert.equal((await leerEventos(db, pedido.id)).filter((e) => e.paso === 'pagado').length, 1);
   assert.equal(n8n.recibidos.filter((r) => r.cuerpo.evento === 'pedido_actualizado').length, 1);
+  // La tienda también se entera, una sola vez (sin plan tiene todas las funciones, y con ellas los avisos): al email con el que se suscribió, porque no tiene casilla.
+  const paraLaTienda = n8n.recibidos.filter((r) => r.cuerpo.evento === 'aviso_tienda' && r.cuerpo.tipo === 'pedido_pagado').map((r) => r.cuerpo);
+  assert.equal(paraLaTienda.length, 1);
+  assert.equal(paraLaTienda[0].tipo, 'pedido_pagado');
+  assert.equal(paraLaTienda[0].email, `${t.slug}@ejemplo.com`);
+  assert.equal(paraLaTienda[0].titulo, `Se pagó el pedido #${pedido.numero}`);
+  assert.ok(paraLaTienda[0].url.endsWith(`/admin/pedidos/${pedido.id}`));
   // También con el aviso en el formato viejo (topic e id en la URL).
   const viejo = await fetch(`${base()}/webhooks/mercadopago/tienda/${t.tiendaId}?topic=payment&id=${pagoId}`, { method: 'POST' });
   assert.equal(viejo.status, 200);
@@ -640,7 +647,7 @@ test('sin los avisos por mail activados, el pago confirma el pedido pero no se m
   const { pedido } = await comprar(t, { entrega: t.retiro });
   await avisoDePago(t, pagoDelPedido(t, pedido));
   assert.equal((await estadoDe(pedido.id)).estado, 'pagado');
-  assert.equal(n8n.recibidos.length, 0);
+  assert.equal(n8n.recibidos.filter((r) => r.cuerpo.evento === 'pedido_actualizado').length, 0);
 });
 
 test('un aviso que no se puede comprobar con Mercado Pago no cambia nada: pago de otra referencia, de otro monto, inexistente, de otra cuenta, o de otro tema', async () => {

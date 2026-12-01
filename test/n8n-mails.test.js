@@ -6,6 +6,7 @@ import path from 'node:path';
 import { armarAvisoPlanModificado } from '../src/cambios-de-plan.js';
 import { avisoDePedido } from '../src/envios.js';
 import { armarAvisoCuentaCreada } from '../src/notificaciones.js';
+import { avisoPedidoNuevo, avisoPedidoPagado, avisoPedidoEstado } from '../src/avisos-tienda.js';
 
 const codigo = readFileSync(path.join(import.meta.dirname, '..', 'n8n', 'validar-y-armar-mail.js'), 'utf8');
 // Lo que hace n8n: el código corre como el cuerpo de una función con $input (el JSON que mandó la app, dentro de `body`).
@@ -145,4 +146,89 @@ test('pedido_actualizado rechaza lo incompleto, los links que no son https y los
   const inyeccion = correr(aviso('pedido_actualizado', avisoDePedido(PEDIDO, { ...TIENDA, tienda: 'Tienda\r\nBcc: robo@malo.com' })));
   assert.ok(!/[\r\n]/.test(inyeccion.desde), 'el remitente no puede llevar saltos de línea');
   assert.ok(!/[\r\n]/.test(inyeccion.asunto), 'ni el asunto');
+});
+
+// ---------- Los mails para la tienda ----------
+
+const PEDIDO_TIENDA = {
+  id: 7, numero: 12, estado: 'pagado', total: 4300000, tituloPago: 'Transferencia',
+  cliente: { nombre: 'Lucía <Gómez>', telefono: '351 123 4567', email: 'Lucia@Correo.com' },
+  entrega: { tipo: 'domicilio', nombre: 'Moto', descripcion: '' },
+  direccion: { calle: 'Obispo Trejo 300', piso: '2 B', ciudad: 'Córdoba', provincia: 'Córdoba', cp: '5000', referencias: '' },
+  notas: 'Tocar timbre 2 B.\nGracias <3',
+  items: [{ nombre: 'Taza <azul>', detalle: 'Grande', cantidad: 2 }, { nombre: 'Posavasos', detalle: '', cantidad: 1 }],
+};
+
+test('aviso_tienda arma el mail del pedido nuevo para la casilla, con todo escapado y respondiendo al comprador', () => {
+  const aviso_ = { ...avisoPedidoNuevo(PEDIDO_TIENDA, { urlPanel: 'https://tiendas.vezzadev.com' }) };
+  const r = correr(aviso('aviso_tienda', { ...aviso_, email: 'Nube@vezzadev.com', tienda: { nombre: 'Nube <Studio>' } }));
+  assert.equal(r.valido, true, JSON.stringify(r.errores));
+  assert.equal(r.destino, 'nube@vezzadev.com');
+  assert.equal(r.desde, 'VEZZA Shop <info@vezzadev.com>');
+  assert.equal(r.responderA, 'lucia@correo.com', 'responder le escribe al comprador');
+  assert.equal(r.asunto, 'Pedido nuevo #12 de Lucía <Gómez> · Nube <Studio>');
+  assert.ok(r.html.includes('Lucía &lt;Gómez&gt;') && !r.html.includes('Lucía <Gómez>'));
+  assert.ok(r.html.includes('2 × Taza &lt;azul&gt; (Grande)') && r.html.includes('1 × Posavasos'));
+  assert.ok(r.html.includes('Tocar timbre 2 B.\nGracias &lt;3'), 'el mensaje del comprador conserva sus renglones');
+  assert.ok(r.html.includes('Obispo Trejo 300, 2 B, Córdoba, Córdoba'));
+  assert.ok(r.html.includes('href="https://tiendas.vezzadev.com/admin/pedidos/7"') && r.html.includes('Ver el pedido'));
+  assert.ok(sinNbsp(r.text).includes('Total: $ 43.000,00') && r.text.includes('Mensaje del comprador: Tocar timbre 2 B.'));
+  assert.ok(r.text.includes('  - 2 × Taza <azul> (Grande)'));
+  sinBasura(r, 'aviso_tienda');
+});
+
+test('aviso_tienda: pedido pagado y cambio de estado; sin mail del comprador responde a la plataforma', () => {
+  const pagado = correr(aviso('aviso_tienda', { ...avisoPedidoPagado(PEDIDO_TIENDA, { urlPanel: 'https://p.com' }), email: 'nube@vezzadev.com', tienda: { nombre: 'Nube' } }));
+  assert.equal(pagado.valido, true, JSON.stringify(pagado.errores));
+  assert.equal(pagado.asunto, 'Se pagó el pedido #12 · Nube');
+  assert.ok(pagado.html.includes('Pedido pagado') && pagado.html.includes('ya podés prepararlo'));
+  sinBasura(pagado, 'pedido_pagado');
+
+  const sinMail = { ...PEDIDO_TIENDA, cliente: { ...PEDIDO_TIENDA.cliente, email: '' }, estado: 'enviado' };
+  const estado = correr(aviso('aviso_tienda', { ...avisoPedidoEstado(sinMail, { urlPanel: 'https://p.com', que: 'El envío pasó a "En camino"' }), email: 'nube@vezzadev.com', tienda: { nombre: 'Nube' } }));
+  assert.equal(estado.valido, true, JSON.stringify(estado.errores));
+  assert.equal(estado.responderA, 'info@vezzadev.com');
+  assert.equal(estado.asunto, 'Pedido #12: Enviado · Nube');
+  assert.ok(estado.html.includes('El envío pasó a &quot;En camino&quot;.'));
+  sinBasura(estado, 'pedido_estado');
+});
+
+test('aviso_tienda rechaza lo incompleto, los links que no son https y los saltos de línea en el asunto', () => {
+  const bueno = { ...avisoPedidoNuevo(PEDIDO_TIENDA, { urlPanel: 'https://p.com' }), email: 'nube@vezzadev.com', tienda: { nombre: 'Nube' } };
+  assert.equal(correr(aviso('aviso_tienda', { ...bueno, email: 'no-es-mail' })).valido, false);
+  assert.equal(correr(aviso('aviso_tienda', { ...bueno, url: 'http://inseguro.com/x' })).valido, false);
+  assert.equal(correr(aviso('aviso_tienda', { ...bueno, tipo: 'otra_cosa' })).valido, false);
+  assert.equal(correr(aviso('aviso_tienda', { ...bueno, titulo: '' })).valido, false);
+  assert.equal(correr(aviso('aviso_tienda', { ...bueno, tienda: { nombre: '' } })).valido, false);
+  const inyeccion = correr(aviso('aviso_tienda', { ...bueno, titulo: 'Pedido\r\nBcc: robo@malo.com', tienda: { nombre: 'Nube\nX' } }));
+  assert.ok(!/[\r\n]/.test(inyeccion.asunto) && !/[\r\n]/.test(inyeccion.desde));
+  // Un responderA que no es un mail no se usa.
+  assert.equal(correr(aviso('aviso_tienda', { ...bueno, responderA: 'x\r\nBcc: a@b.com' })).responderA, 'info@vezzadev.com');
+  // Con filas e items de más, se recorta (no se manda un mail gigante).
+  const muchos = correr(aviso('aviso_tienda', { ...bueno, items: Array.from({ length: 50 }, (_, i) => `Cosa ${i}`) }));
+  assert.ok(muchos.html.includes('Cosa 15') && !muchos.html.includes('Cosa 16'));
+});
+
+test('clave_restablecer lleva el link, dice cuánto vale y si fue a la casilla', () => {
+  const base = { email: 'Nube@vezzadev.com', nombre: 'Lucía', tienda: { nombre: 'Nube <Studio>' }, urlRestablecer: 'https://tiendas.vezzadev.com/admin/restablecer/abc_DEF-123', enCasilla: true, vigenciaMinutos: 60 };
+  const r = correr(aviso('clave_restablecer', base));
+  assert.equal(r.valido, true, JSON.stringify(r.errores));
+  assert.equal(r.destino, 'nube@vezzadev.com');
+  assert.equal(r.asunto, 'Recuperá tu clave de VEZZA Shop');
+  assert.equal(r.responderA, 'info@vezzadev.com');
+  assert.ok(r.html.includes('href="https://tiendas.vezzadev.com/admin/restablecer/abc_DEF-123"') && r.html.includes('Elegir mi clave nueva'));
+  assert.ok(r.html.includes('Hola Lucía,<br>elegí tu clave nueva'));
+  assert.ok(r.html.includes('Nube &lt;Studio&gt;') && !r.html.includes('Nube <Studio>'));
+  assert.ok(r.html.includes('vale 1 hora') && r.html.includes('casilla de mail de tu tienda'));
+  assert.ok(r.text.includes('https://tiendas.vezzadev.com/admin/restablecer/abc_DEF-123'));
+  sinBasura(r, 'clave_restablecer');
+
+  const aOtroMail = correr(aviso('clave_restablecer', { ...base, enCasilla: false, nombre: '', vigenciaMinutos: 90 }));
+  assert.ok(!aOtroMail.html.includes('casilla de mail de tu tienda'));
+  assert.ok(aOtroMail.html.includes('vale 90 minutos'));
+  assert.ok(aOtroMail.html.includes('Elegí tu clave nueva'));
+
+  assert.equal(correr(aviso('clave_restablecer', { ...base, urlRestablecer: 'http://inseguro.com/x' })).valido, false, 'solo https');
+  assert.equal(correr(aviso('clave_restablecer', { ...base, urlRestablecer: '' })).valido, false);
+  assert.equal(correr(aviso('clave_restablecer', { ...base, email: 'no-es-mail' })).valido, false);
 });

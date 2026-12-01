@@ -5,6 +5,7 @@ import { verificarCsrf } from '../csrf.js';
 import { leerAjustes, actualizarAjustes } from '../diseno.js';
 import { IVA_BP, MAX_OTROS_BP, esPlazo, listaDePlazos, calcularComision, precioParaRecibir, tablaDeComisiones } from '../comisiones-mp.js';
 import { sincronizarPedido, tituloPagoMp } from '../cobros-mp.js';
+import { avisarATienda, avisoPedidoEstado } from '../avisos-tienda.js';
 import { PROVINCIAS } from '../provincias.js';
 import { urlDeAutorizacion } from '../mercadopago-tiendas.js';
 import { ErrorDeConexion, configMp, conectarConCodigo, conectarConToken, desconectar, leerConexion } from '../tienda-mercadopago.js';
@@ -120,7 +121,7 @@ export function rutasAdminPedidos({ db, config, notificar = async () => false })
     const { tienda, urlBaseTienda } = await datosDeAviso(req, pedido);
     try {
       const resultado = await sincronizarPedido({
-        db, config, notificar, tienda, pedido, urlBaseTienda, pagoId: pedido.mp.pagoId || null, esperaMs: 15_000,
+        db, config, notificar, tienda, pedido, urlBaseTienda, urlPanel: urlPanel(req, config.dominio), pagoId: pedido.mp.pagoId || null, esperaMs: 15_000,
       });
       if (resultado.sinConexion) avisar(req, 'error', 'No tenés Mercado Pago conectado: conectalo en "Envíos y pagos" para poder verificar los pagos.');
       else if (!resultado.estadoPago) avisar(req, 'info', 'Mercado Pago todavía no informa ningún pago de este pedido. Si el cliente ya pagó, puede tardar unos minutos en aparecer.');
@@ -156,6 +157,14 @@ export function rutasAdminPedidos({ db, config, notificar = async () => false })
     if (!pedido.cliente.email) return ' No dejó su email: avisale por WhatsApp.';
     return enviado ? ' Le avisamos por mail.' : ' No pudimos mandarle el mail (revisá que el flujo de n8n esté activo): avisale por WhatsApp.';
   };
+
+  // Le cuenta a la tienda (a su casilla, si su plan la incluye) que el pedido cambió: queda el registro en su mail aunque lo haya cambiado otra persona del equipo.
+  // `que`: lo que pasó, en una frase. No hace esperar mucho: si n8n no contesta, sigue.
+  async function avisarCambioALaTienda(req, pedido, que) {
+    const actualizado = await leerPedido(db, req.session.usuario.tiendaId, pedido.id);
+    if (!actualizado) return false;
+    return avisarATienda({ db, notificar, tiendaId: req.session.usuario.tiendaId, aviso: avisoPedidoEstado(actualizado, { urlPanel: urlPanel(req, config.dominio), que }) });
+  }
 
   // El detalle de un pedido. `errores` y `valores` son los del formulario del envío cuando se vuelve con algo para corregir.
   async function mostrarPedido(req, res, { errores = {}, valores = null, status = 200 } = {}) {
@@ -225,6 +234,8 @@ export function rutasAdminPedidos({ db, config, notificar = async () => false })
         if (enviado) await marcarEventoAvisado(db, resultado.cambio.id);
         mail = textoDelMail(true, actualizado, enviado);
       }
+      // Un "cambio" nulo es que ya estaba en ese estado: no pasó nada que contar.
+      if (resultado.cambio) await avisarCambioALaTienda(req, pedido, `El pedido pasó a "${tituloEstado(req.body.estado, pedido.entrega.tipo)}"`);
       avisar(req, 'ok', `El pedido #${pedido.numero} quedó como "${tituloEstado(req.body.estado, pedido.entrega.tipo)}".${mail}`);
     }
     // Desde la lista se vuelve a la lista (con su filtro y su búsqueda); desde el detalle, al detalle.
@@ -258,6 +269,7 @@ export function rutasAdminPedidos({ db, config, notificar = async () => false })
       enviado = await mandarMail(req, actualizado);
       if (enviado) await marcarEventoAvisado(db, resultado.evento.id);
     }
+    await avisarCambioALaTienda(req, pedido, `El envío pasó a "${ESTADOS_ENVIO[datos.estado].titulo}"`);
     avisar(req, 'ok', `El envío del pedido #${pedido.numero} quedó como "${ESTADOS_ENVIO[datos.estado].titulo}".${textoDelMail(quiere, actualizado, enviado)}`);
     res.redirect(volver);
   });
@@ -306,6 +318,7 @@ export function rutasAdminPedidos({ db, config, notificar = async () => false })
         const actualizado = await leerPedido(db, tiendaId, pedido.id);
         mail = textoDelMail(true, actualizado, await mandarMail(req, actualizado));
       }
+      await avisarCambioALaTienda(req, pedido, 'El pedido se canceló y los productos volvieron al stock');
       avisar(req, 'ok', `Cancelamos el pedido #${pedido.numero} y devolvimos los productos al stock.${mail}`);
     }
     res.redirect(`/admin/pedidos/${pedido.id}`);

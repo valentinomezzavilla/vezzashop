@@ -2,6 +2,8 @@
 // El secreto ya lo validó el nodo Webhook (Header Auth).
 // Eventos de la plataforma (salen como VEZZA Shop): cuenta_creada, pago_recibido, plan_modificado, suscripcion_cancelada y casilla_clave_provisoria
 // (la contraseña provisoria de la casilla de mail de una tienda: es el único mail que lleva una contraseña, y va al mail con el que se suscribió).
+// Eventos para la tienda (salen como VEZZA Shop, van a la casilla de la tienda o al email con el que se suscribió): aviso_tienda (qué pasó en su negocio:
+// pedido nuevo, pedido pagado, cambio de estado) y clave_restablecer (el link para elegir una clave nueva del panel).
 // Evento de una tienda (sale con el nombre de la tienda y responde a su contacto): pedido_actualizado.
 const b = $input.first().json.body || {};
 const clean = (v, max) => String(v ?? '').trim().slice(0, max);
@@ -13,7 +15,8 @@ const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const esLink = (v) => /^https:\/\/[^\s"'<>]{4,300}$/.test(v);
 const esEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
 
-const EVENTOS = ['cuenta_creada', 'pago_recibido', 'plan_modificado', 'suscripcion_cancelada', 'casilla_clave_provisoria', 'pedido_actualizado'];
+const EVENTOS = ['cuenta_creada', 'pago_recibido', 'plan_modificado', 'suscripcion_cancelada', 'casilla_clave_provisoria', 'aviso_tienda', 'clave_restablecer', 'pedido_actualizado'];
+const TIPOS_DE_AVISO = ['pedido_nuevo', 'pedido_pagado', 'pedido_estado'];
 const evento = clean(b.evento, 30);
 const destino = clean(b.email, 200).toLowerCase();
 const nombre = linea(b.nombre, 120);
@@ -228,6 +231,65 @@ if (evento === 'cuenta_creada') {
     cierre: 'Si no pediste esto, entrá a tu panel y revisá tu cuenta, o respondé este mail.',
   }));
   asunto = reactivada ? 'Tu casilla de mail volvió · VEZZA Shop' : 'La contraseña provisoria de tu casilla · VEZZA Shop';
+} else if (evento === 'aviso_tienda') {
+  const tipo = clean(b.tipo, 30);
+  const titulo = linea(b.titulo, 150);
+  const mensaje = linea(b.mensaje, 400);
+  const url = clean(b.url, 300);
+  const boton = linea(b.boton, 40) || 'Ver en mi panel';
+  const compradorEmail = esEmail(clean(b.responderA, 200).toLowerCase()) ? clean(b.responderA, 200).toLowerCase() : '';
+  // Pares [etiqueta, valor]: lo que se muestra en el cuadro. El mensaje del comprador puede tener varias líneas (se respetan al mostrarlo).
+  const filas = (Array.isArray(b.filas) ? b.filas : [])
+    .slice(0, 12)
+    .map((f) => (Array.isArray(f) ? [linea(f[0], 40), clean(f[1], 500)] : ['', '']))
+    .filter(([k, v]) => k && v);
+  const items = (Array.isArray(b.items) ? b.items : []).slice(0, 16).map((i) => linea(i, 200)).filter(Boolean);
+  if (!TIPOS_DE_AVISO.includes(tipo)) errores.push('tipo');
+  if (!titulo) errores.push('titulo');
+  if (!tiendaNombre) errores.push('tienda');
+  if (!esLink(url)) errores.push('url');
+  const ETIQUETAS = { pedido_nuevo: 'Pedido nuevo', pedido_pagado: 'Pedido pagado', pedido_estado: 'Pedido actualizado' };
+  const celdas = [
+    ...filas.map(([k, v]) => `<tr><td style="padding:10px 16px;border-bottom:1px solid #EFECE4;font-size:13px;color:#514F5C;width:38%;vertical-align:top">${esc(k)}</td><td style="padding:10px 16px;border-bottom:1px solid #EFECE4;font-size:15px;font-weight:bold;color:#15131C;white-space:pre-line">${esc(v)}</td></tr>`),
+    ...(items.length
+      ? [`<tr><td style="padding:10px 16px;font-size:13px;color:#514F5C;width:38%;vertical-align:top">Productos</td><td style="padding:10px 16px;font-size:15px;font-weight:bold;color:#15131C">${items.map((i) => esc(i)).join('<br>')}</td></tr>`]
+      : []),
+  ];
+  const cuadro = celdas.length
+    ? `<tr><td style="padding:0 0 20px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFFFFF;border:1px solid #D9D6CE;border-radius:10px">${celdas.join('')}</table></td></tr>`
+    : '';
+  ({ html, text } = mailVezza({
+    etiqueta: ETIQUETAS[tipo] ?? 'Tu tienda',
+    titulo: esc(titulo),
+    tituloTexto: titulo,
+    parrafos: [mensaje],
+    extraHtml: cuadro,
+    extraTexto: [...filas.map(([k, v]) => `${k}: ${v}`), ...(items.length ? ['Productos:', ...items.map((i) => `  - ${i}`)] : [])],
+    boton,
+    url,
+    cierre: compradorEmail ? 'Si respondés este mail, le escribís directo a quien compró.' : 'Este aviso te llega porque tu plan incluye casilla de mail propia.',
+  }));
+  asunto = `${titulo} · ${tiendaNombre}`.slice(0, 200);
+  if (compradorEmail) responderA = compradorEmail;
+} else if (evento === 'clave_restablecer') {
+  const urlRestablecer = clean(b.urlRestablecer, 400);
+  const enCasilla = b.enCasilla === true;
+  const minutos = Math.min(Math.max(Math.round(Number(b.vigenciaMinutos)) || 60, 5), 1440);
+  const vigencia = minutos % 60 === 0 ? (minutos === 60 ? '1 hora' : `${minutos / 60} horas`) : `${minutos} minutos`;
+  if (!esLink(urlRestablecer)) errores.push('urlRestablecer');
+  ({ html, text } = mailVezza({
+    etiqueta: 'Recuperar tu clave',
+    titulo: saludo('elegí tu clave nueva'),
+    tituloTexto: saludoTexto('elegí tu clave nueva'),
+    parrafos: [
+      `Pediste cambiar la clave del panel${tiendaNombre ? ' de ' + tiendaNombre : ''}. Tocá el botón y elegí una nueva.`,
+      `El link vale ${vigencia} y se puede usar una sola vez.${enCasilla ? ' Te lo mandamos a la casilla de mail de tu tienda.' : ''}`,
+    ],
+    boton: 'Elegir mi clave nueva',
+    url: urlRestablecer,
+    cierre: 'Si no lo pediste vos, ignorá este mail: tu clave sigue siendo la misma y nadie puede entrar sin ella.',
+  }));
+  asunto = 'Recuperá tu clave de VEZZA Shop';
 } else if (evento === 'pedido_actualizado') {
   const pedido = obj(b.pedido);
   const seg = b.seguimiento && typeof b.seguimiento === 'object' ? b.seguimiento : null;
