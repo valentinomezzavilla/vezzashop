@@ -42,19 +42,29 @@ export function crearNotificador(n8n) {
       });
       if (!respuesta.ok) {
         console.error(`n8n respondió ${respuesta.status} al aviso "${evento}"`);
-        avisar.ultimoFallo = `n8n respondió ${respuesta.status}${CAUSAS[respuesta.status] ? `: ${CAUSAS[respuesta.status]}` : ''}`;
+        avisar.ultimoFallo = `n8n respondió ${respuesta.status} en ${destinoSinDatos(n8n.url)}${CAUSAS[respuesta.status] ? `: ${CAUSAS[respuesta.status]}` : ''}`;
         return false;
       }
       return true;
     } catch (error) {
       console.error(`No se pudo avisar a n8n ("${evento}"): ${error.message}`);
-      avisar.ultimoFallo = `no se pudo conectar con n8n (${error.cause?.code ?? error.name})`;
+      avisar.ultimoFallo = `no se pudo conectar con ${destinoSinDatos(n8n.url)} (${error.cause?.code ?? error.name})`;
       return false;
     }
   }
   avisar.ultimoFallo = '';
   return avisar;
 }
+
+// La dirección a la que se le pegó, sin usuario ni parámetros: sirve para ver si la app usa la que se configuró.
+const destinoSinDatos = (direccion) => {
+  try {
+    const { origin, pathname } = new URL(direccion);
+    return origin + pathname;
+  } catch {
+    return 'una dirección inválida';
+  }
+};
 
 // Qué suele significar cada código, para que quien configura sepa dónde mirar (el aviso lo ve el administrador, no hay datos sensibles).
 const CAUSAS = {
