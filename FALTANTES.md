@@ -1,7 +1,9 @@
 # Qué falta y qué tenés que hacer vos
 
-Estado al 24/11/2026. **No hice commit ni push** (solo si me lo pedís). La suite tiene 482 tests: pasan 476 y fallan los 6 de siempre
-(apariencia CSS del panel, banners x2 de diseño, migración de imágenes x2, recorte), que ya fallaban antes de tocar nada.
+Estado al 01/12/2026. **Todo el trabajo está commiteado y pusheado** (`master` igual a `origin/master`, árbol limpio). Desde el 24/11 se sumaron el Dashboard
+(en su pestaña, con la comisión de Mercado Pago en Ventas), el precio de envío por provincia, el kit de marca y las maquetas web (con "usarla en la tienda real" y deshacerlo), los planes editables y el editor "Diseñar" de la portada.
+Tests: el 24/11 la suite tenía 482 y fallaban 6 que ya fallaban antes (apariencia CSS del panel, banners x2 de diseño, migración de imágenes x2, recorte).
+No la volví a correr con lo nuevo (esta copia no tiene `node_modules`): corré `npm install && npm test` para tener el número actual.
 
 ## Qué quedó hecho (de tu lista de 11 puntos)
 
@@ -30,11 +32,10 @@ El flujo de n8n **ya está actualizado en vivo** (nodo "Validar y armar mail" y 
 
 ## Lo que tenés que hacer vos
 
-### 1. Revisar y guardar el trabajo
-- [ ] Mirá los cambios (`git status`: 52 archivos modificados y 38 nuevos, entre ellos `n8n/`, `src/cambios-de-plan.js`, `src/envios.js`,
-      `src/estados-pedido.js`, `src/secretos.js`, `src/cobros-mp.js`, `src/mercadopago-tiendas.js`, `src/tienda-mercadopago.js`, `src/comisiones-mp.js`,
-      `src/diseno-por-plan.js`, `src/dominios-propios.js`, migraciones `012` a `016`, tests nuevos). Si está bien, decime y hago el commit (o hacelo vos).
-- [ ] Antes de publicar en Coolify, **hacé una copia de la base** (pestaña Backups del recurso PostgreSQL). Las migraciones 012 a 016 se aplican
+### 1. Antes de publicar
+- [x] Commit y push: hecho (los commits están en `origin/master`).
+- [ ] Correr `npm install && npm test` y confirmar que solo fallan los 6 de siempre.
+- [ ] Antes de publicar en Coolify, **hacé una copia de la base** (pestaña Backups del recurso PostgreSQL). Las migraciones 012 a 020 se aplican
       solas al arrancar.
 - [ ] **No cambies `SECRETO_SESION`**: ahora también cifra los tokens de Mercado Pago de las tiendas. Si cambia, cada tienda tiene que volver a conectar.
 
