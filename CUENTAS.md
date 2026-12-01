@@ -12,13 +12,13 @@ Cuando una tienda se suscribe a un plan, un flujo de n8n le crea sola una casill
 | | Estado |
 | --- | --- |
 | Código de la plataforma (crear, ver contraseña, olvidé la contraseña, suspender, reactivar) | **Hecho y probado** (743 tests pasan) |
-| Flujo de n8n "VEZZA Shop · Casillas" | **Creado, inactivo** (id `uSKgiD6l4nzRDx5I`). Falta conectarlo a Hostinger |
+| Flujo de n8n "VEZZA Shop · Casillas" | **Activo y conectado a Hostinger** (id `uSKgiD6l4nzRDx5I`, credencial `Hostinger API`, pedido de correo y dominio cargados) |
 | Mail con la contraseña provisoria | **Hecho y ya activo** en tu flujo de mails (evento `casilla_clave_provisoria`) |
-| Probado contra Hostinger **de verdad** | **No.** Mis tests usan un Hostinger de mentira |
+| Probado contra Hostinger **de verdad** | **Sí, la creación** (el 01/12 se creó `valentino@vezzadev.com` desde el panel de una tienda). **Sin probar todavía:** "olvidé la contraseña" y suspender/reactivar contra Hostinger real |
 
-**Hoy no crea ninguna casilla todavía.** Faltan los pasos de abajo.
+**Ya crea casillas.** Lo que queda es probar el resto (ver "Cómo probarlo") y decidir en qué planes ofrecerla.
 
-## Lo que tenés que hacer (una sola vez, en este orden)
+## Cómo se puso en marcha (ya hecho el 01/12; queda como referencia)
 
 1. **Hostinger → hPanel → Perfil → API**: creá un token de API.
 2. **n8n → Credentials**: creá una credencial **Header Auth** llamada `Hostinger API`, con *Name* = `Authorization` y *Value* = `Bearer <tu token>`.
@@ -36,14 +36,19 @@ Cuando una tienda se suscribe a un plan, un flujo de n8n le crea sola una casill
    CASILLAS_DOMINIO=vezzadev.com  # opcional: ese es el valor por defecto
    ```
    Y redesplegá. Sin `N8N_CASILLAS_URL` la función queda apagada y la pantalla lo dice.
+   **Ojo:** tiene que ser la dirección del webhook (`/webhook/vezza-shop-casillas`), no la del editor (`/workflow/...`) ni la de pruebas (`/webhook-test/...`).
+   Editar la variable en Coolify no alcanza: hay que **guardarla (Update Variable) y redesplegar**, porque la app la lee al arrancar.
 6. **`/plataforma/planes`**: tildá **Casilla de mail propia** en los planes que la traigan (ver "Costo" abajo).
 7. **Probalo con una tienda de prueba** antes de ofrecerlo (ver "Cómo probarlo").
+
+Datos de tu cuenta, ya cargados en el flujo de n8n (el código del repo los deja vacíos): pedido de correo `OR6b33c67456eaf4aa3679c67c86b1`, dominio `vezzadev.com`, n8n en `n8n.vezzadev.com`.
 
 ## Costo: leelo antes de tildar la función
 
 Cada casilla es una casilla más en tu Hostinger Email, y los planes pagos cobran **por casilla**. Cada tienda nueva con la función suma una.
 Por eso la función **no** viene incluida en el punto de partida "A medida": hay que tildarla a propósito, plan por plan.
 Antes de empezar, mirá en Hostinger cuántas casillas permite tu plan y cuánto cuesta cada extra.
+Tu pedido hoy es **"Starter Business Email Free Trial"** (199 casillas disponibles) y vence el **18/09/2027**: mirá cuánto cuesta cada casilla cuando termine la prueba.
 
 ## Cómo funciona
 
@@ -60,6 +65,9 @@ Antes de empezar, mirá en Hostinger cuántas casillas permite tu plan y cuánto
   Hostinger no documenta un "suspender": se la deja con una contraseña al azar que nadie conoce (y que no se guarda).
   Al reactivar al cliente, la casilla vuelve con una provisoria por mail. **Nunca se borra sola.**
 - **Si algo no contesta**, a los 15 minutos la acción se da por fallida y se puede volver a pedir.
+- **Si no se puede avisar a n8n**, la pantalla dice por qué y a qué dirección le pegó:
+  `404` = dirección equivocada o flujo apagado; `403` = el secreto no coincide (`N8N_CASILLAS_SECRET`, o `N8N_WEBHOOK_SECRET` si no está, tiene que valer lo mismo que la credencial del webhook en n8n);
+  `no se pudo conectar` = red.
 
 ## Cómo probarlo (tienda de prueba)
 
@@ -71,18 +79,25 @@ Antes de empezar, mirá en Hostinger cuántas casillas permite tu plan y cuánto
 6. Si algo falla, mirá la última ejecución del flujo en n8n: **no guarda ejecuciones** (a propósito), así que mirá el error en el flujo "VEZZA · Alerta de errores"
    y el mensaje que muestra la pantalla de Cuenta ("Hostinger respondió 4xx: ...").
 
-## Lo que no pude verificar
+## Qué quedó verificado y qué no
 
-La documentación de Hostinger no me mostró las respuestas de la API. Puede pasar que:
+**Verificado con tu Hostinger real (01/12):**
+- La API acepta el token, y el pedido de correo se obtiene con `GET /api/mail/v1/orders`.
+- La lista de casillas (`GET .../orders/{id}/mailboxes`) viene como `data: [{ id, address, status, ... }]`, que es lo que espera el nodo *Elegir la casilla*.
+- Crear una casilla desde el panel de una tienda anda de punta a punta.
 
-- **El id de la casilla no venga al crearla.** El flujo ya lo busca en la lista (nodo *Buscar la casilla*), pero la forma de esa lista es una suposición.
-- **Tu plan de Hostinger no acepte crear casillas por API.** Se vería como "Hostinger respondió 4xx" en la pantalla.
+**Todavía sin probar contra Hostinger de verdad:**
+- **"Olvidé la contraseña"**: que la provisoria llegue por mail y sirva en `mail.hostinger.com`.
+- **Suspender y reactivar**: que la casilla deje de abrir y vuelva con otra provisoria.
 - **Cambiar la contraseña no cierre las sesiones que ya estaban abiertas.** Para "suspender" importa: alguien con la sesión abierta podría seguir leyendo.
 
 Si algo no coincide, todo está en los tres nodos `n8n/casillas-*.js` (ver "Dónde está cada cosa").
 
 ## Limitaciones conocidas
 
+- **La lista de casillas viene de a 15.** *Buscar la casilla* solo mira la primera página: si el id de una casilla recién creada no viene en la respuesta de la creación y ya hay más de 15, no la encuentra. Hoy hay 4. Habría que paginar.
+- **Cambiar de plan no toca la casilla.** Pasar a un plan que la incluye no la crea sola (el cliente toca "Crear mi casilla" en Cuenta); bajar a uno que no la incluye no la suspende (queda activa en Hostinger, oculta en la pantalla).
+- **Nombres ya usados.** Si el link de una tienda coincide con una casilla que ya tenés (`info`, `prueba`, `sportshop`, `ufoambos`), Hostinger la rechaza y se ve el error en la pantalla.
 - **Vencimiento.** Cuando vence el acceso de un cliente, la casilla **no** se suspende sola (no hay un proceso que corra por su cuenta).
   Hoy solo se suspende cuando suspendés al cliente a mano. Para automatizarlo haría falta un cron diario en n8n que lo dispare.
 - **Clientes que se van.** Sus casillas siguen ocupando un lugar en tu Hostinger hasta que las borres vos desde hPanel.
@@ -115,6 +130,10 @@ Si algo no coincide, todo está en los tres nodos `n8n/casillas-*.js` (ver "Dón
 
 ## Pendiente si lo querés
 
+- Probar "olvidé la contraseña" y suspender/reactivar contra Hostinger real (ver arriba).
+- Regenerar el token de Hostinger (quedó escrito en una conversación) y actualizar la credencial `Hostinger API` en n8n.
+- Que al cambiar de plan se cree o se suspenda la casilla sola, y avisar por mail que ya la tiene disponible.
+- Paginar la búsqueda de casillas.
 - Suspensión automática al vencer el acceso (cron diario en n8n).
 - Borrar la casilla cuando un cliente se va definitivamente (hoy no se borra nunca).
 - Que el aviso de "tu casilla está lista" salga también por mail (hoy se ve solo en el panel).
