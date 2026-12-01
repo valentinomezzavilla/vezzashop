@@ -460,7 +460,7 @@ Muestra una clave generada **una sola vez**. Entrá a `https://<tu dominio>/plat
 (mínimo 12 caracteres). Si la olvidás: el mismo comando con `--resetear`. El ingreso frena a quien prueba claves
 (8 intentos fallidos en 15 minutos, por IP y por email).
 
-- **Clientes.** Listado con filtros (activos, suspendidos, por vencer, vencidos), búsqueda y el ingreso mensual esperado.
+- **Clientes.** Listado con filtros (activos, suspendidos, por vencer, vencidos, archivados), búsqueda y el ingreso mensual esperado.
   **Nuevo cliente** crea la tienda y su acceso, y te muestra la clave **una sola vez** junto con un mensaje listo para
   mandarle (con el link de la tienda y del panel). Desde la ficha de cada cliente: cambiarle el plan, registrar pagos,
   fijar el vencimiento, fijarle un precio (que no cambie con los aumentos del plan), suspender o reactivar, generarle una clave nueva,
@@ -494,8 +494,14 @@ Muestra una clave generada **una sola vez**. Entrá a `https://<tu dominio>/plat
   activado *Cerrar la tienda sola cuando venza* (ver arriba).
 - **Suspender.** La tienda deja de estar disponible para los compradores (página de aviso, HTTP 503) y el panel del cliente
   queda **en solo lectura**: puede mirar sus datos y pedidos, pero cualquier cambio vuelve con un aviso. Ve el motivo que
-  anotaste. Reactivar la vuelve a abrir. No hay un botón de borrar clientes: borrar una tienda arrastraría sus productos,
-  pedidos y fotos, así que se suspende.
+  anotaste. Reactivar la vuelve a abrir.
+- **Archivar y eliminar.** Para sacar de la vista a los clientes de prueba: **Archivar** (desde la ficha, o tildando varios en la lista y
+  *Archivar los elegidos*) los saca de la lista, de los filtros y de los números, **sin tocar su tienda**; viven en la pestaña
+  **Archivados**, desde donde se **restauran**. **Eliminar para siempre** (al final de la ficha) borra al cliente y todo lo suyo (usuarios,
+  productos, pedidos, diseño, pagos, suscripciones guardadas e imágenes) y libera su link; no se puede deshacer y pide escribir el link
+  de la tienda. Se frena si tiene una suscripción activa en Mercado Pago (cancelala antes). **No** toca lo que vive afuera: la suscripción
+  en Mercado Pago, su casilla de Hostinger ni su dominio en Coolify (la ficha lo recuerda). Lógica en `src/plataforma.js`
+  (`archivarClientes`, `eliminarCliente`); `TABLAS_DE_UNA_TIENDA` tiene que incluir toda tabla nueva con `tienda_id` (un test lo revisa).
 
 Para que los avisos a los clientes digan cómo contactarte, definí `CONTACTO_PLATAFORMA` (por ejemplo `WhatsApp 351 123 4567`).
 Los datos viven en las tablas `planes`, `superadmins`, `pagos_plataforma` y en columnas nuevas de `tiendas`; la migración

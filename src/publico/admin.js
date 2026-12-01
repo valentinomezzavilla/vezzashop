@@ -733,3 +733,10 @@ for (const entrada of document.querySelectorAll('input[type="color"][data-marca-
     setTimeout(consultar, 2500);
   }
 }
+
+// "Elegir todos": marca o desmarca las casillas con ese nombre (los clientes de la lista de la plataforma).
+document.querySelectorAll('[data-marcar-todos]').forEach((todos) => {
+  todos.addEventListener('change', () => {
+    document.querySelectorAll(`input[type="checkbox"][name="${todos.dataset.marcarTodos}"]`).forEach((casilla) => (casilla.checked = todos.checked));
+  });
+});

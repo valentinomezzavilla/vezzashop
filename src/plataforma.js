@@ -1,4 +1,6 @@
 // Administración de la plataforma, para quien la opera (el superadministrador): sus cuentas, los planes y los clientes.
+import { rm } from 'node:fs/promises';
+import path from 'node:path';
 import { enTransaccion } from './db.js';
 import { generarClave, hashClave, verificarClave } from './claves.js';
 import { crearTienda } from './tiendas.js';
@@ -235,12 +237,13 @@ export const FILTROS_CLIENTES = {
   suspendidos: { titulo: 'Suspendidos' },
   'por-vencer': { titulo: 'Por vencer' },
   vencidos: { titulo: 'Vencidos' },
+  archivados: { titulo: 'Archivados' },
 };
 export const esFiltroClientes = (valor) => typeof valor === 'string' && Object.hasOwn(FILTROS_CLIENTES, valor);
 
 const SELECCION_CLIENTE = `
   SELECT t.id, t.nombre, t.slug, t.estado, t.motivo_suspension AS "motivoSuspension", t.vence_en AS "venceEn", t.notas,
-         t.creada_en AS "creadaEn", t.plan_id AS "planId", p.nombre AS "planNombre", p.precio_centavos AS "precioCentavos",
+         t.creada_en AS "creadaEn", t.archivada_en AS "archivadaEn", t.plan_id AS "planId", p.nombre AS "planNombre", p.precio_centavos AS "precioCentavos",
          t.precio_fijo_centavos AS "precioFijoCentavos", COALESCE(t.precio_fijo_centavos, p.precio_centavos) AS "precioEfectivoCentavos",
          p.max_productos AS "maxProductos", p.dias_prueba AS "diasPrueba", (p.suspender_al_vencer = 1) AS "suspenderAlVencer",
          t.dominio_propio AS "dominioPropio", t.dominio_estado AS "dominioEstado",
@@ -269,7 +272,10 @@ function conCobro(cliente, dia) {
 
 // Devuelve { clientes, cuentas }: la lista según el filtro y la búsqueda, y cuántos hay en cada filtro.
 export async function listarClientes(db, { filtro = 'todos', busqueda = '', dia = hoy() } = {}) {
-  const todos = (await db.prepare(`${SELECCION_CLIENTE} ORDER BY lower(t.nombre)`).all()).map((c) => conCobro(c, dia));
+  const conArchivados = (await db.prepare(`${SELECCION_CLIENTE} ORDER BY lower(t.nombre)`).all()).map((c) => conCobro(c, dia));
+  // Los archivados no cuentan en ningún filtro (ni en los números del panel): solo se ven en su pestaña.
+  const todos = conArchivados.filter((c) => !c.archivadaEn);
+  const archivados = conArchivados.filter((c) => c.archivadaEn);
   const cumple = {
     todos: () => true,
     activos: (c) => c.estado === 'activa',
@@ -277,9 +283,10 @@ export async function listarClientes(db, { filtro = 'todos', busqueda = '', dia 
     'por-vencer': (c) => c.cobro.estado === 'por-vencer',
     vencidos: (c) => c.cobro.estado === 'vencido',
   };
-  const cuentas = Object.fromEntries(Object.keys(FILTROS_CLIENTES).map((clave) => [clave, todos.filter(cumple[clave]).length]));
+  const cuentas = Object.fromEntries(Object.keys(cumple).map((clave) => [clave, todos.filter(cumple[clave]).length]));
+  cuentas.archivados = archivados.length;
   const q = texto(busqueda).toLowerCase();
-  const clientes = todos.filter(cumple[filtro]).filter((c) => !q || [c.nombre, c.slug, c.email ?? ''].some((v) => v.toLowerCase().includes(q)));
+  const clientes = (filtro === 'archivados' ? archivados : todos.filter(cumple[filtro])).filter((c) => !q || [c.nombre, c.slug, c.email ?? ''].some((v) => v.toLowerCase().includes(q)));
   return { clientes, cuentas };
 }
 
@@ -361,6 +368,48 @@ export async function fijarPrecioDeCliente(db, tiendaId, valor) {
 export async function suspenderCliente(db, tiendaId, motivo) {
   await db.prepare("UPDATE tiendas SET estado = 'suspendida', motivo_suspension = ? WHERE id = ?").run(texto(motivo).slice(0, 300), tiendaId);
 }
+
+// Archivar saca al cliente de la lista (y de los números) sin tocar su tienda ni su cobro; restaurar lo vuelve a mostrar.
+export async function archivarClientes(db, ids) {
+  const lista = [...ids];
+  if (lista.length === 0) return 0;
+  const marcas = lista.map(() => '?').join(', ');
+  return (await db.prepare(`UPDATE tiendas SET archivada_en = ahora() WHERE archivada_en IS NULL AND id IN (${marcas})`).run(...lista)).changes;
+}
+
+export async function restaurarCliente(db, tiendaId) {
+  return (await db.prepare('UPDATE tiendas SET archivada_en = NULL WHERE id = ?').run(tiendaId)).changes > 0;
+}
+
+// Lo que se borra con un cliente, para mostrarlo antes de confirmar.
+export async function resumenDeBorradoDeCliente(db, tiendaId) {
+  const cuenta = async (tabla) => Number((await db.prepare(`SELECT count(*) AS n FROM ${tabla} WHERE tienda_id = ?`).get(tiendaId)).n);
+  return { productos: await cuenta('productos'), pedidos: await cuenta('pedidos'), pagos: await cuenta('pagos_plataforma'), usuarios: await cuenta('usuarios') };
+}
+
+// Elimina un cliente y todo lo suyo: usuarios, productos, pedidos, diseño, pagos, suscripciones y sus imágenes. No se puede deshacer.
+// Pide escribir el link de la tienda (`confirmacion`). Devuelve { error } o { slug }.
+// Lo que vive afuera (la suscripción en Mercado Pago, la casilla en Hostinger, el dominio en Coolify) no se toca: lo avisa la pantalla.
+export async function eliminarCliente(db, tiendaId, { confirmacion, dirSubidas = null } = {}) {
+  const tienda = await db.prepare('SELECT slug FROM tiendas WHERE id = ?').get(tiendaId);
+  if (!tienda) return { error: 'Ese cliente ya no existe.' };
+  if (texto(confirmacion).toLowerCase() !== tienda.slug) return { error: `Para eliminarlo, escribí el link de la tienda tal cual: ${tienda.slug}` };
+  await enTransaccion(db, async (tx) => {
+    const mias = '(SELECT id FROM suscripciones WHERE tienda_id = ?)';
+    await tx.prepare(`DELETE FROM suscripcion_cobros WHERE suscripcion_id IN ${mias}`).run(tiendaId);
+    for (const tabla of TABLAS_DE_UNA_TIENDA) await tx.prepare(`DELETE FROM ${tabla} WHERE tienda_id = ?`).run(tiendaId);
+    await tx.prepare('DELETE FROM tiendas WHERE id = ?').run(tiendaId);
+  });
+  // Ya sin filas: recién ahora se borran los archivos, para no dejar una tienda sin sus fotos si algo falló antes.
+  if (dirSubidas) await rm(path.join(dirSubidas, String(tiendaId)), { recursive: true, force: true });
+  return { slug: tienda.slug };
+}
+
+// En este orden (las que cuelgan de otras van antes). El test de "eliminar un cliente" revisa que ninguna tabla con tienda_id quede afuera.
+export const TABLAS_DE_UNA_TIENDA = [
+  'suscripciones', 'pedidos', 'metodos_entrega', 'productos', 'categorias', 'banners', 'ajustes_tienda', 'marca_archivos', 'marca', 'maquetas',
+  'maqueta_usada', 'portada_anterior', 'portada_imagenes', 'pagos_plataforma', 'tienda_enlaces_anteriores', 'tienda_mercadopago', 'casillas', 'usuarios',
+];
 
 export async function reactivarCliente(db, tiendaId) {
   await db.prepare("UPDATE tiendas SET estado = 'activa', motivo_suspension = '' WHERE id = ?").run(tiendaId);

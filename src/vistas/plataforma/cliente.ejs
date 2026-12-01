@@ -22,6 +22,13 @@
   </div>
 </header>
 
+<% if (cliente.archivadaEn) { %>
+  <form method="post" action="/plataforma/clientes/<%= cliente.id %>/restaurar" class="aviso aviso-info">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <%- icono('alerta', { tamano: 18 }) %><span><strong>Este cliente está archivado:</strong> no sale en la lista ni en los números. Su tienda sigue como estaba.</span>
+    <button class="boton boton-secundario boton-chico" type="submit">Restaurar</button>
+  </form>
+<% } %>
 <% if (cliente.cerradaAlVencer) { %>
   <p class="aviso aviso-error"><%- icono('reloj', { tamano: 18 }) %><span><strong>La tienda se cerró sola: <%= cliente.motivoCierre.toLowerCase() %>.</strong> Venció el <%= formatearDia(cliente.venceEn) %> y su plan cierra la tienda al vencer. Para reabrirla, registrale un pago o extendé la fecha de vencimiento (más abajo, en Cobro).</span></p>
 <% } else if (cliente.estado === 'suspendida') { %>
@@ -398,5 +405,32 @@
     <textarea id="notas" name="notas" rows="5" maxlength="2000"><%= cliente.notas %></textarea>
     <div><button class="boton boton-secundario" type="submit">Guardar notas</button></div>
   </form>
+</section>
+<section class="ajuste" id="eliminar">
+  <div class="ajuste-intro">
+    <h2>Archivar o eliminar</h2>
+    <p class="texto-suave">Archivar lo saca de la lista sin tocar nada. Eliminar borra al cliente y todo lo suyo, y no se puede deshacer.</p>
+  </div>
+  <div class="tarjeta ajuste-campos">
+    <% if (!cliente.archivadaEn) { %>
+      <form method="post" action="/plataforma/clientes/<%= cliente.id %>/archivar">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="boton boton-secundario" type="submit">Archivar (ocultar de la lista)</button>
+      </form>
+    <% } %>
+    <details class="confirmar">
+      <summary class="boton boton-peligro-suave"><%- icono('basura', { tamano: 16 }) %> Eliminar para siempre</summary>
+      <form method="post" action="/plataforma/clientes/<%= cliente.id %>/eliminar" class="confirmar-cuerpo">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <p>Se borran sus usuarios (<%= borrado.usuarios %>), <%= plural(borrado.productos, 'producto', 'productos') %>, <%= plural(borrado.pedidos, 'pedido', 'pedidos') %>, <%= plural(borrado.pagos, 'pago registrado', 'pagos registrados') %>, su diseño, sus imágenes y sus suscripciones guardadas acá. El link <strong><%= cliente.slug %></strong> queda libre.</p>
+        <% if (casilla && casilla.estado !== 'error') { %><p class="ayuda"><strong>Su casilla de mail (<%= casilla.usuario %>@<%= casilla.dominio %>) no se borra</strong> de Hostinger: eliminala vos desde hPanel.</p><% } %>
+        <% if (cliente.dominioPropio) { %><p class="ayuda"><strong>Su dominio <%= cliente.dominioPropio %> no se quita</strong> de Coolify: sacalo vos.</p><% } %>
+        <% if (suscripcion && suscripcion.activa) { %><p class="aviso aviso-error"><%- icono('alerta', { tamano: 18 }) %><span>Tiene una suscripción activa en Mercado Pago: cancelala antes de eliminarlo.</span></p><% } %>
+        <label for="confirmacion">Para confirmar, escribí el link de la tienda: <code><%= cliente.slug %></code></label>
+        <input id="confirmacion" type="text" name="confirmacion" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+        <button class="boton boton-peligro boton-chico" type="submit">Sí, eliminar para siempre</button>
+      </form>
+    </details>
+  </div>
 </section>
 <%- include('parciales/pie') %>

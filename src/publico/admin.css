@@ -2376,3 +2376,9 @@ details.panel-grupo[open] > summary::after { transform: rotate(-135deg); }
 .banner-acciones { display: flex; gap: .05rem; }
 .banner-nuevo-datos { display: grid; gap: .8rem; justify-items: start; }
 .banner-nuevo-datos .campo { width: 100%; }
+
+/* Lista de clientes: archivar varios a la vez */
+.barra-lote { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: center; justify-content: space-between; margin: 0 0 .75rem; }
+.celda-elegir { display: inline-flex; align-items: center; margin-right: .75rem; }
+.celda-elegir input { width: 16px; height: 16px; margin: 0; accent-color: var(--primario); cursor: pointer; }
+.tabla-clientes td:first-child { display: flex; align-items: center; }

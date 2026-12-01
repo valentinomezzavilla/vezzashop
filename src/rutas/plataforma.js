@@ -12,7 +12,7 @@ import { BASE_DEL_DISENO, FUNCIONES, PRESETS, datosDeDiseno, nombreDeDiseno, pre
 import { ESTADOS_DOMINIO, cambiarActivacion, leerDominio, quitarDominio, registrosDns, solicitarDominio, verificarDominio } from '../dominios-propios.js';
 import { armarAvisoCuentaCreada } from '../notificaciones.js';
 import { leerCasilla, pedirAccion as pedirAccionDeCasilla } from '../casillas.js';
-import { cancelarSuscripcionDeTienda, estadoDeSuscripcion, leerSuscripcion, listarAltasSinCuenta, reenviarEnlaceDeAlta, sincronizarSuscripcion } from '../suscripciones.js';
+import { cancelarSuscripcionDeTienda, estadoDeSuscripcion, leerSuscripcion, suscripcionActivaDeTienda, listarAltasSinCuenta, reenviarEnlaceDeAlta, sincronizarSuscripcion } from '../suscripciones.js';
 import { actualizarCobroDeCliente, afectaAClientes, aplicarCambioDePlan, clientesDelPlan, prepararConfirmacion, resumenDeResultado } from '../cambios-de-plan.js';
 import {
   autenticarSuperadmin,
@@ -44,6 +44,10 @@ import {
   resetearClaveDeCliente,
   cambiarEmailDeCliente,
   usoDeCliente,
+  archivarClientes,
+  restaurarCliente,
+  eliminarCliente,
+  resumenDeBorradoDeCliente,
   FILTROS_CLIENTES,
   esFiltroClientes,
 } from '../plataforma.js';
@@ -181,6 +185,8 @@ export function rutasPlataforma({ db, config, servicios = null, notificar = asyn
       enlacesAnteriores: await listarEnlacesAnteriores(db, cliente.id),
       suscripcion: servicios ? await estadoDeSuscripcion(db, cliente.id) : null,
       diseno: await fichaDeDiseno(cliente.id),
+      casilla: await leerCasilla(db, cliente.id),
+      borrado: await resumenDeBorradoDeCliente(db, cliente.id),
       sugerido: sumarMeses(cliente.venceEn && cliente.venceEn >= hoy() ? cliente.venceEn : hoy(), 1),
       errores,
       valores,
@@ -207,6 +213,13 @@ export function rutasPlataforma({ db, config, servicios = null, notificar = asyn
       maxCodigo: MAX_CODIGO,
     };
   }
+
+  // Archivar saca clientes de la lista sin tocar sus tiendas (varios a la vez, desde las casillas de la lista).
+  router.post('/clientes/archivar', verificarCsrf, async (req, res) => {
+    const cantidad = await archivarClientes(db, idsDe(req.body.ids));
+    avisar(req, cantidad ? 'ok' : 'error', cantidad ? `Archivamos ${plural(cantidad, 'cliente', 'clientes')}. Los ves en la pestaña "Archivados", desde donde los podés restaurar o eliminar.` : 'Marcá al menos un cliente para archivar.');
+    res.redirect('/plataforma/clientes');
+  });
 
   router.get('/clientes/:clienteId', cargarCliente, (req, res) => mostrarCliente(req, res));
 
@@ -310,6 +323,33 @@ export function rutasPlataforma({ db, config, servicios = null, notificar = asyn
       return ' Ojo: no pudimos tocar su casilla de mail.';
     }
   }
+
+  router.post('/clientes/:clienteId/archivar', cargarCliente, verificarCsrf, async (req, res) => {
+    await archivarClientes(db, [req.cliente.id]);
+    avisar(req, 'ok', `Archivamos a ${req.cliente.nombre}: ya no sale en la lista. Su tienda sigue como estaba. Lo ves en "Archivados".`);
+    res.redirect('/plataforma/clientes');
+  });
+
+  router.post('/clientes/:clienteId/restaurar', cargarCliente, verificarCsrf, async (req, res) => {
+    await restaurarCliente(db, req.cliente.id);
+    avisar(req, 'ok', `Restauramos a ${req.cliente.nombre}: vuelve a la lista.`);
+    volverAlCliente(req, res);
+  });
+
+  // Eliminar de verdad: pide escribir el link de la tienda, y no sigue si tiene una suscripción viva en Mercado Pago (hay que cancelarla antes).
+  router.post('/clientes/:clienteId/eliminar', cargarCliente, verificarCsrf, async (req, res) => {
+    if (await suscripcionActivaDeTienda(db, req.cliente.id)) {
+      avisar(req, 'error', 'Tiene una suscripción activa en Mercado Pago: cancelala primero (en "Suscripción"), si no le seguirían cobrando. Después podés eliminarlo.');
+      return volverAlCliente(req, res);
+    }
+    const { error, slug } = await eliminarCliente(db, req.cliente.id, { confirmacion: req.body.confirmacion, dirSubidas: config.dirSubidas });
+    if (error) {
+      avisar(req, 'error', error);
+      return res.redirect(`/plataforma/clientes/${req.cliente.id}#eliminar`);
+    }
+    avisar(req, 'ok', `Eliminamos a ${req.cliente.nombre} (${slug}) con todo lo suyo.`);
+    res.redirect('/plataforma/clientes');
+  });
 
   router.post('/clientes/:clienteId/suspender', cargarCliente, verificarCsrf, async (req, res) => {
     await suspenderCliente(db, req.cliente.id, req.body.motivo);
