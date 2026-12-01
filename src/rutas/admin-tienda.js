@@ -35,9 +35,11 @@ import {
 import { arbolCategoriasAdmin, aplanar, validarCategoria, crearCategoria, editarCategoria, borrarCategoria } from '../categorias.js';
 import { buscarTienda, renombrarTienda, cambiarClave, LARGO_MINIMO_CLAVE } from '../tiendas.js';
 import { guardarImagen, borrarImagen, urlMiniatura, huellaDe, ErrorDeImagen, TAMANO_MAXIMO_IMAGEN } from '../imagenes.js';
-import { dominioDeTiendas, urlPublicaDeTienda } from '../util/dominios.js';
+import { dominioDeTiendas, urlPanel, urlPublicaDeTienda } from '../util/dominios.js';
 import { planDeDiseno } from '../plataforma.js';
 import { ESTADOS_DOMINIO, leerDominio, quitarDominio, registrosDns, solicitarDominio, verificarDominio } from '../dominios-propios.js';
+import { ESTADOS as ESTADOS_CASILLA, URL_WEBMAIL, leerCasilla, pedirAccion, tomarClaveVisible, vencerPendiente } from '../casillas.js';
+import { crearLimite } from '../util/limite.js';
 import { limitesDeTienda, usoDeTienda, llegoAlTopeDeProductos, ampliarPlan } from '../limites.js';
 import { estadoDeSuscripcion } from '../suscripciones.js';
 import { plural } from '../util/formato.js';
@@ -48,7 +50,7 @@ const MEGAS_IMAGEN = TAMANO_MAXIMO_IMAGEN / 1024 / 1024;
 const id =(valor) => (/^\d+$/.test(String(valor)) ? Number(valor) : null);
 
 // servicios: las suscripciones con Mercado Pago (ver suscripciones.js); null si no están configuradas.
-export function rutasAdminTienda({ db, config, servicios = null }) {
+export function rutasAdminTienda({ db, config, servicios = null, notificarCasillas = async () => false }) {
   const router = express.Router();
   const recibirFotos = multer({
     storage: multer.memoryStorage(),
@@ -386,7 +388,24 @@ export function rutasAdminTienda({ db, config, servicios = null }) {
       uso: await usoDeTienda(db, tienda.id),
       contactoPlataforma: config.contactoPlataforma,
       dominio: await datosDeDominio(tienda.id),
+      casilla: await datosDeCasilla(tienda.id),
     });
+  }
+
+  // La casilla de mail propia (una función del plan): lo que se muestra en Cuenta. La contraseña inicial sale una sola vez: acá se lee y se borra.
+  async function datosDeCasilla(tiendaId) {
+    const plan = await planDeDiseno(db, tiendaId);
+    await vencerPendiente(db, tiendaId);
+    const actual = await leerCasilla(db, tiendaId);
+    return {
+      disponible: plan.puede.casilla,
+      plan,
+      configurada: Boolean(config.casillas),
+      actual,
+      estados: ESTADOS_CASILLA,
+      claveNueva: actual ? await tomarClaveVisible(db, tiendaId, config.secretoSesion) : null,
+      urlWebmail: URL_WEBMAIL,
+    };
   }
 
   // El dominio propio (una función de diseño del plan): lo que se muestra en Cuenta. Los registros DNS que hay que cargar dependen del tipo de dominio.
@@ -406,6 +425,29 @@ export function rutasAdminTienda({ db, config, servicios = null }) {
   }
 
   router.get('/cuenta', (req, res) => mostrarCuenta(req, res));
+
+  // Pedir la casilla (la primera vez, o de nuevo si no se pudo crear) y recuperar la contraseña. Los dos hablan con n8n; frena a quien los apriete a lo bruto.
+  const pedidosDeCasilla = crearLimite({ maximo: 6, ventanaMs: 60 * 60 * 1000 });
+  async function pedirCasilla(req, res, accion, textoOk) {
+    const { tiendaId } = req.session.usuario;
+    const plan = await planDeDiseno(db, tiendaId);
+    if (!plan.puede.casilla) avisar(req, 'error', 'Tu plan no incluye una casilla de mail propia.');
+    else if (!config.casillas) avisar(req, 'error', 'Por ahora no podemos crear casillas.' + (config.contactoPlataforma ? ` Contactanos: ${config.contactoPlataforma}.` : ''));
+    else if (!pedidosDeCasilla.puede(String(tiendaId))) avisar(req, 'error', 'Hiciste demasiados pedidos seguidos. Probá de nuevo en un rato.');
+    else {
+      pedidosDeCasilla.registrar(String(tiendaId));
+      const tienda = await buscarTienda(db, tiendaId);
+      await vencerPendiente(db, tiendaId);
+      const resultado = await pedirAccion(db, { tienda, accion, dominio: config.casillas.dominio, urlBase: urlPanel(req, config.dominio), secreto: config.secretoSesion, avisarCasillas: notificarCasillas });
+      if (resultado.error) avisar(req, 'error', resultado.error);
+      else avisar(req, 'ok', textoOk);
+    }
+    res.redirect('/admin/cuenta#casilla');
+  }
+  router.post('/cuenta/casilla', verificarCsrf, (req, res) => pedirCasilla(req, res, 'crear', 'Estamos creando tu casilla. En un momento te mostramos tu contraseña acá.'));
+  router.post('/cuenta/casilla/clave', verificarCsrf, (req, res) =>
+    pedirCasilla(req, res, 'clave', 'Listo: en unos minutos te llega al mail con el que te suscribiste una contraseña provisoria para tu casilla.'),
+  );
 
   router.post('/cuenta/tienda', verificarCsrf, async (req, res) => {
     const error = await renombrarTienda(db, req.session.usuario.tiendaId, req.body.nombre);

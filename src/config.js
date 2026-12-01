@@ -56,6 +56,7 @@ export function leerConfig(env = process.env) {
     ipServidor: (env.IP_SERVIDOR ?? '').trim(),
     n8n: leerN8n(env),
     maquetas: leerMaquetas(env),
+    casillas: leerCasillas(env),
   };
 }
 
@@ -124,4 +125,15 @@ function leerN8n(env) {
 function leerMaquetas(env) {
   const url = leerDireccion(env, 'N8N_MAQUETAS_URL');
   return url ? { url, secreto: (env.N8N_MAQUETAS_SECRET ?? env.N8N_WEBHOOK_SECRET ?? '').trim() } : null;
+}
+
+// Las casillas de mail de las tiendas (src/casillas.js, una función de los planes) las crea otro flujo de n8n en Hostinger, con su propio webhook:
+// N8N_CASILLAS_URL. Usa el mismo secreto que los mails (N8N_WEBHOOK_SECRET) salvo que se defina N8N_CASILLAS_SECRET. `dominio` es el de las
+// direcciones (CASILLAS_DOMINIO, por defecto vezzadev.com: tienen que ser un dominio que tenga Hostinger Email). Sin la URL, no se crean casillas.
+// Devuelve null o { url, secreto, dominio }.
+function leerCasillas(env) {
+  const url = leerDireccion(env, 'N8N_CASILLAS_URL');
+  if (!url) return null;
+  const dominio = (env.CASILLAS_DOMINIO ?? '').trim().toLowerCase() || 'vezzadev.com';
+  return { url, secreto: (env.N8N_CASILLAS_SECRET ?? env.N8N_WEBHOOK_SECRET ?? '').trim(), dominio };
 }

@@ -269,6 +269,7 @@ categorías), sobre la tienda, contacto y banners (hasta el tope del plan). Las 
 | **Dominio propio** | Ver [Dominio propio](#dominio-propio). |
 | **Códigos de seguimiento** | Píxeles y analítica en la cabecera y el pie de la tienda, que carga quien administra la plataforma desde la ficha del cliente. |
 | **Kit de marca y maqueta web** | Ver [Kit de marca y maquetas web](#kit-de-marca-y-maquetas-web). |
+| **Casilla de mail propia** | Ver [Casilla de mail propia](#casilla-de-mail-propia). Es la única función que **no** trae el punto de partida *A medida*: cada casilla puede sumar un costo en Hostinger Email, así que se tilda a propósito en cada plan. |
 
 Para no armar cada plan desde cero, el formulario tiene tres botones de **punto de partida** que tildan las funciones de los tres niveles de siempre (después se ajustan a gusto):
 **Esencial** (ninguna: solo lo básico), **Acompañado** (colores, logo y cabecera, portada, tarjetas, pie y kit de marca) y **A medida** (todas). En la lista de planes, un plan con justo esas funciones
@@ -590,6 +591,7 @@ cuál es:
 | `pago_recibido` | Al confirmarse el pago, mientras no haya creado la cuenta (y desde *Reenviar link por mail*) | `email`, `plan: { nombre, precio }`, `urlCuenta` |
 | `plan_modificado` | Al confirmar un cambio de precio, de topes o de funciones de diseño de un plan que tiene clientes (y desde *Actualizar el cobro* en la ficha) | `email`, `nombre`, `tienda: { nombre }`, `plan: { nombre }`, `cambios: [{ etiqueta, antes, despues, cuando }]`, `urlPanel` |
 | `suscripcion_cancelada` | Al cancelarse una suscripción (una sola vez por suscripción) | `email`, `nombre`, `apellido`, `tienda: { nombre }`, `plan: { nombre }`, `accesoHasta`, `accesoHastaTexto`, `vencida`, `urlReactivar` |
+| `casilla_clave_provisoria` | Al ponerle una contraseña provisoria a la casilla de mail de una tienda ("olvidé mi contraseña" y al reactivar la tienda; ver [Casilla de mail propia](#casilla-de-mail-propia)) | `email`, `tienda: { nombre }`, `casilla: { direccion }`, `clave`, `urlWebmail`, `urlPanel`, `reactivada` |
 | `pedido_actualizado` | Al cambiar el estado o el envío de un pedido (y desde *Volver a avisar por mail*), si hay email del comprador | `email`, `cliente: { nombre }`, `tienda: { nombre, url, email, whatsapp }`, `pedido: { numero, url, total, estado }`, `titulo`, `mensaje`, `seguimiento: { empresa, codigo, url, detalle }` o `null` |
 
 **El código del nodo está en el repo:** `n8n/validar-y-armar-mail.js` es el contenido del nodo *Code* "Validar y armar mail" del flujo (valida cada aviso, arma el HTML y el texto del mail y decide el
@@ -693,6 +695,53 @@ Para ponerlo en marcha:
 Para cambiar cómo se ve la maqueta (o lo que se le pide a la IA) se edita el archivo del nodo, se corre `node scripts/armar-flujo-n8n.js` y se pega en n8n (o se vuelve a importar). Lo prueba `test/kit-de-marca.test.js`
 (el panel, el pedido a un n8n de mentira, la entrega y la limpieza del HTML con entradas hostiles) y `test/n8n-maqueta.test.js` (los dos nodos con los pedidos reales de la plataforma, el contraste de cualquier paleta,
 que la maqueta pase la limpieza sin perder nada, la entrega de punta a punta y que `n8n/maqueta-web.json` esté al día).
+
+### Casilla de mail propia
+
+Los clientes cuyo plan incluye la función **Casilla de mail propia** (la tildás en `/plataforma/planes`) reciben una casilla con el nombre de su tienda, por ejemplo **camisetas@vezzadev.com**, creada en **Hostinger Email**. La plataforma no habla con Hostinger: le avisa a un flujo de **n8n** ("VEZZA Shop · Casillas") y n8n llama a la API de Hostinger.
+
+- **Cuándo se crea.** Al terminar el alta de una cuenta nueva desde la landing con un plan que la incluye (las tiendas que das de alta a mano o con el script la piden ellas desde Cuenta), sin esperar y sin romper el alta (si algo falla, la tienda queda sin casilla y el cliente la pide después desde **Cuenta → Casilla de mail**). Un cliente que cambia a un plan que la incluye también la pide ahí.
+- **El nombre** sale del link de la tienda (`camisetas`). Los reservados (`info`, `admin`, `postmaster`, `abuse`, `soporte`...) llevan `-tienda` al final: `info-tienda@`. Una dirección que ya tiene otra tienda se rechaza.
+- **La contraseña** la genera la plataforma (18 caracteres, con mayúscula, minúscula, número y símbolo) y se le muestra al cliente **una sola vez** en su panel, con botón de copiar. En la base solo queda cifrada (`src/secretos.js`, igual que los tokens de Mercado Pago) y se borra al mostrarla, o a la semana si nadie la vio.
+- **Olvidé la contraseña.** En **Cuenta → Casilla de mail**, "Olvidé la contraseña de mi casilla": n8n le pone una **provisoria** a la casilla y le llega por mail al **email con el que se suscribió** (no a la casilla), con el link al webmail (`https://mail.hostinger.com`). Después la cambia desde su casilla. Si el mail no sale, la provisoria se muestra una vez en el panel para que no se pierda. Hasta 6 pedidos por hora y por tienda.
+- **Suspender y reactivar.** Cuando suspendés a un cliente desde `/plataforma`, su casilla queda **sin acceso pero con todos sus mails guardados** (Hostinger no documenta un "suspender": se la deja con una contraseña al azar que nadie conoce, y no se guarda). Al reactivar el cliente, la casilla vuelve con una provisoria que le llega por mail. **No se borra nunca sola.** *Hoy esto lo dispara solo la suspensión manual*: el vencimiento del acceso no suspende la casilla (no hay un proceso que corra solo).
+- **Una acción por vez** por tienda; si n8n no contesta en 15 minutos se da por fallida y se puede volver a pedir.
+
+Configurá (en Coolify):
+
+```
+N8N_CASILLAS_URL=https://tu-n8n/webhook/vezza-shop-casillas   # la URL de producción del webhook del flujo "VEZZA Shop · Casillas"
+N8N_CASILLAS_SECRET=...                                       # opcional: sin él se usa N8N_WEBHOOK_SECRET
+CASILLAS_DOMINIO=vezzadev.com                                 # opcional: el dominio de las direcciones (por defecto vezzadev.com); tiene que tener Hostinger Email
+```
+
+Sin `N8N_CASILLAS_URL` no se crean casillas y la pantalla lo dice.
+
+**Pedido a n8n.** `POST` a `N8N_CASILLAS_URL` con el secreto en `X-Webhook-Secret` (igual que los mails). n8n contesta `2xx` enseguida (la plataforma espera 8 segundos) y entrega el resultado después:
+
+```json
+{
+  "evento": "casilla_pedida",
+  "accion": "crear",
+  "casilla": { "id": 12, "token": "…", "respuesta": "https://<panel>/webhooks/casillas/12" },
+  "usuario": "camisetas", "dominio": "vezzadev.com", "direccion": "camisetas@vezzadev.com",
+  "clave": "…", "buzonId": ""
+}
+```
+
+`accion` es `crear`, `clave` (olvidé la contraseña), `suspender` o `reactivar`; las tres últimas son cambiar la contraseña de la casilla (`buzonId` es su id en Hostinger). **Entrega:** `POST` a `casilla.respuesta` (`/webhooks/casillas/:id`) con el `token` de ese pedido: `{ token, ok: true | false, buzonId?, error? }`. Responde `200`, `400` (mal armado), `401` (token que no corresponde, o una tienda sin casilla), `409` (no había nada en camino), `413` o `429`. Cuando la acción es `clave` o `reactivar` y sale bien, la plataforma manda el mail `casilla_clave_provisoria` por el flujo de mails (ver [Mails con n8n](#mails-con-n8n)); es el **único** mail que lleva una contraseña.
+
+Cómo se cuida (`src/casillas.js`): el token de cada acción viaja una sola vez y en la base queda su SHA-256 (quien no recibió el pedido no puede resolverlo; se usa una sola vez); la contraseña nunca queda en claro; `GET`/lecturas nunca devuelven la clave; y **el flujo de n8n no guarda sus ejecuciones** (el aviso lleva una contraseña y n8n la guardaría con el resto).
+
+**Qué tenés que hacer vos, una sola vez:**
+
+1. En Hostinger (hPanel → Perfil → API) creá un **token de API**. En n8n, creá una credencial **Header Auth** llamada "Hostinger API" con *Name* `Authorization` y *Value* `Bearer <tu token>`.
+2. Importá `n8n/casillas.json` (o usá el flujo "VEZZA Shop · Casillas", que ya está creado e **inactivo**) y elegí esa credencial en los tres nodos que hablan con Hostinger (*Crear casilla*, *Buscar la casilla* y *Cambiar la clave*). En el nodo *Pedido de VEZZA Shop*, la de *Header Auth* con el secreto del webhook.
+3. En el nodo *Validar el pedido* escribí `ID_DEL_PEDIDO_DE_CORREO`: el id de tu pedido de Hostinger Email (`GET https://developers.hostinger.com/api/mail/v1/orders` con tu token). Opcional: tu dominio del panel en `DOMINIO_DE_LA_PLATAFORMA` y el de las casillas en `DOMINIO_DE_LAS_CASILLAS`, para que el flujo no pueda usarse con otro.
+4. Activá el flujo y poné su URL de producción en `N8N_CASILLAS_URL`.
+5. Tildá **Casilla de mail propia** en los planes que la traigan, y probalo con una tienda de prueba antes de ofrecerlo (ver el punto 9 de `FALTANTES.md`: la API de Hostinger no está probada contra la cuenta real).
+
+El código de los tres nodos está en el repo (`n8n/casillas-pedido.js`, `casillas-elegir.js` y `casillas-respuesta.js`); `node scripts/armar-flujo-casillas.js` arma `n8n/casillas.json` con ellos. Lo prueban `test/casillas.test.js` (el nombre, las contraseñas, los estados, el token, el vencimiento y el recorrido completo por el panel con un n8n de mentira), `test/n8n-casillas.test.js` (los nodos con los pedidos reales de la plataforma, el flujo y el mail de la provisoria) y el alta en `test/suscribirse.test.js`.
 
 ## Logo de Vezza
 
@@ -890,7 +939,8 @@ scripts/crear-superadmin.js
 scripts/cargar-planes.js
 scripts/migrar-imagenes.js
 scripts/armar-flujo-n8n.js   arma n8n/maqueta-web.json a partir del código de los nodos
-n8n/                     lo que vive en n8n: el nodo de los mails y el flujo de las maquetas web (nodos Code y flujo importable)
+scripts/armar-flujo-casillas.js   arma n8n/casillas.json a partir del código de los nodos
+n8n/                     lo que vive en n8n: el nodo de los mails y los flujos de las maquetas web y de las casillas de mail (nodos Code y flujos importables)
 test/                    tests (node:test)
 ```
 

@@ -89,3 +89,14 @@ test('el aviso a n8n con la dirección ya limpia llega (y con una mala no hace f
     globalThis.fetch = original;
   }
 });
+
+test('las casillas de mail: la dirección se limpia como las otras, el secreto sale de donde corresponde y el dominio tiene un valor por defecto', () => {
+  const CASILLAS = 'https://n8n.ejemplo.com/webhook/vezza-shop-casillas';
+  assert.equal(leer({}).config.casillas, null, 'sin URL no hay casillas');
+  assert.deepEqual(leer({ N8N_CASILLAS_URL: CASILLAS, N8N_WEBHOOK_SECRET: ' compartido ' }).config.casillas, { url: CASILLAS, secreto: 'compartido', dominio: 'vezzadev.com' }, 'sin N8N_CASILLAS_SECRET usa el de los mails');
+  assert.deepEqual(leer({ N8N_CASILLAS_URL: CASILLAS, N8N_CASILLAS_SECRET: 'propio', N8N_WEBHOOK_SECRET: 'compartido', CASILLAS_DOMINIO: ' Mi-Dominio.COM ' }).config.casillas, { url: CASILLAS, secreto: 'propio', dominio: 'mi-dominio.com' });
+  assert.equal(leer({ N8N_CASILLAS_URL: `"${CASILLAS}"` }).config.casillas.url, CASILLAS, 'entre comillas, se limpia');
+  const mala = leer({ N8N_CASILLAS_URL: 'tu-n8n/webhook/casillas' });
+  assert.equal(mala.config.casillas, null, 'una dirección que no es una dirección se ignora');
+  assert.ok(mala.avisos.some((a) => a.includes('N8N_CASILLAS_URL no es una dirección válida')), mala.avisos.join('|'));
+});

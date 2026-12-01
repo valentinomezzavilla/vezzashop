@@ -1,5 +1,5 @@
 // Avisos (webhooks) que manda Mercado Pago: cuando cambia una suscripción a un plan o se cobra un mes (/mercadopago), y cuando se paga un pedido
-// de una tienda (/mercadopago/tienda/:id). Y la entrega de las maquetas web que arma n8n (/maquetas/:id).
+// de una tienda (/mercadopago/tienda/:id). Y lo que contesta n8n: la entrega de las maquetas web (/maquetas/:id) y el resultado de las casillas de mail (/casillas/:id).
 // Dos reglas: el contenido del aviso no se usa para nada más que saber qué mirar (el estado real se consulta a la API de Mercado Pago), y
 // el de las suscripciones además tiene que venir firmado. Así, nadie puede activar una cuenta ni dar por pago un pedido con un POST armado a mano.
 import express from 'express';
@@ -7,6 +7,7 @@ import { verificarFirma } from '../mercadopago.js';
 import { procesarCobro, sincronizarSuscripcion } from '../suscripciones.js';
 import { avisoDePago } from '../cobros-mp.js';
 import { entregarMaqueta } from '../maquetas.js';
+import { entregarResultado as entregarCasilla } from '../casillas.js';
 import { buscarTienda } from '../tiendas.js';
 import { urlPanel, urlPublicaDeTienda } from '../util/dominios.js';
 import { crearLimite } from '../util/limite.js';
@@ -52,6 +53,26 @@ export function rutasWebhooks({ servicios, config, db = null, notificar = async 
   });
   // Un JSON mal armado o demasiado grande es un error de quien lo mandó, no del servidor.
   router.use('/maquetas', (error, req, res, next) => {
+    if (error.type === 'entity.too.large') return res.status(413).json({ error: 'El cuerpo es demasiado grande' });
+    if (error.type === 'entity.parse.failed' || error.status === 400) return res.status(400).json({ error: 'El cuerpo tiene que ser un JSON válido' });
+    next(error);
+  });
+
+  // Resultado de una acción sobre la casilla de mail de una tienda (crearla, cambiar su clave, suspenderla o reactivarla): el flujo de n8n manda acá
+  // si Hostinger lo hizo, con el token que recibió en el aviso (ver casillas.js). Cuerpo: { token, ok, buzonId?, error? }. Responde JSON.
+  const limiteCasillas = crearLimite({ maximo: 120, ventanaMs: 60_000 });
+  router.post('/casillas/:id', express.json({ limit: '20kb' }), async (req, res) => {
+    if (!db || !/^\d{1,9}$/.test(req.params.id)) return res.status(404).json({ error: 'No existe' });
+    if (!limiteCasillas.puede(req.ip)) return res.status(429).json({ error: 'Demasiados intentos' });
+    limiteCasillas.registrar(req.ip);
+    const { status, ...cuerpo } = await entregarCasilla(db, Number(req.params.id), req.body && typeof req.body === 'object' ? req.body : {}, {
+      secreto: config.secretoSesion,
+      avisar: notificar,
+      urlBase: urlPanel(req, config.dominio),
+    });
+    res.status(status).json(cuerpo);
+  });
+  router.use('/casillas', (error, req, res, next) => {
     if (error.type === 'entity.too.large') return res.status(413).json({ error: 'El cuerpo es demasiado grande' });
     if (error.type === 'entity.parse.failed' || error.status === 400) return res.status(400).json({ error: 'El cuerpo tiene que ser un JSON válido' });
     next(error);

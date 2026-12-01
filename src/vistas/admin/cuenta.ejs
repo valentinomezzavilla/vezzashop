@@ -83,6 +83,63 @@
   </div>
 </section>
 
+<%# La casilla de mail propia (función "Casilla de mail propia" del plan): ver src/casillas.js. La contraseña inicial se muestra una sola vez. %>
+<section class="ajuste<%= casilla.disponible ? '' : ' ajuste-bloqueado' %>" id="casilla">
+  <div class="ajuste-intro">
+    <h2>Casilla de mail</h2>
+    <p class="texto-suave">Una casilla con el nombre de tu tienda, por ejemplo <strong>tutienda@<%= casilla.actual?.dominio ?? 'vezzadev.com' %></strong>, para recibir y responder los mails de tus clientes.</p>
+  </div>
+  <div class="tarjeta ajuste-campos">
+    <% if (!casilla.disponible) { %>
+      <%- include('../parciales/plan-bloqueo', { plan: casilla.plan, funcion: 'casilla' }) %>
+    <% } else if (!casilla.actual) { %>
+      <% if (!casilla.configurada) { %>
+        <p class="ayuda">Por ahora no podemos crear casillas<%= contactoPlataforma ? `. Contactanos: ${contactoPlataforma}` : '' %>.</p>
+      <% } else { %>
+        <p class="ayuda">Todavía no tenés tu casilla. Al crearla te mostramos tu contraseña una sola vez: anotala o copiala.</p>
+        <form method="post" action="/admin/cuenta/casilla" data-un-solo-envio>
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="boton" type="submit">Crear mi casilla</button>
+        </form>
+      <% } %>
+    <% } else { %>
+      <p class="mp-estado">
+        <strong><%= casilla.actual.direccion %></strong>
+        <span class="pastilla <%= casilla.actual.estado === 'activa' ? 'pastilla-ok' : casilla.actual.estado === 'error' ? 'pastilla-cancelado' : 'pastilla-ambar' %>"><%= casilla.estados[casilla.actual.estado].titulo %></span>
+      </p>
+      <% if (casilla.actual.error) { %><p class="ayuda" role="alert"><%= casilla.actual.error %></p><% } %>
+
+      <% if (casilla.actual.enCurso) { %>
+        <p class="ayuda">Estamos trabajando en esto, suele tardar menos de un minuto.</p>
+        <p><a class="boton boton-secundario" href="/admin/cuenta#casilla"><%- icono('refrescar', { tamano: 16 }) %> Actualizar</a></p>
+      <% } else if (casilla.actual.estado === 'error') { %>
+        <p class="ayuda"><%= casilla.estados.error.ayuda %> Podés intentarlo de nuevo.</p>
+        <form method="post" action="/admin/cuenta/casilla" data-un-solo-envio>
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="boton" type="submit">Intentar de nuevo</button>
+        </form>
+      <% } else { %>
+        <% if (casilla.claveNueva) { %>
+          <div class="dominio-registros" role="note">
+            <p><strong>Tu contraseña</strong> (es la única vez que la ves: anotala o copiala ahora):</p>
+            <p><code><%= casilla.claveNueva %></code></p>
+            <button class="boton boton-secundario" type="button" data-copiar="<%= casilla.claveNueva %>"><%- icono('copiar', { tamano: 16 }) %> <span data-copiar-texto>Copiar contraseña</span></button>
+          </div>
+        <% } %>
+        <p class="ayuda"><%= casilla.estados[casilla.actual.estado].ayuda %></p>
+        <% if (casilla.actual.estado === 'activa') { %>
+          <p><a class="boton boton-secundario" href="<%= casilla.urlWebmail %>" target="_blank" rel="noopener"><%- icono('externo', { tamano: 16 }) %> Entrar a mi casilla</a></p>
+          <p class="ayuda">Entrás con tu dirección (<strong><%= casilla.actual.direccion %></strong>) y tu contraseña. ¿La olvidaste? Te mandamos una provisoria al mail con el que te suscribiste (<strong><%= email %></strong>) y podés cambiarla cuando vuelvas a entrar.</p>
+          <form method="post" action="/admin/cuenta/casilla/clave" data-un-solo-envio>
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="boton boton-secundario" type="submit">Olvidé la contraseña de mi casilla</button>
+          </form>
+        <% } %>
+      <% } %>
+    <% } %>
+  </div>
+</section>
+
 <section class="ajuste">
   <div class="ajuste-intro">
     <h2>Tu plan</h2>

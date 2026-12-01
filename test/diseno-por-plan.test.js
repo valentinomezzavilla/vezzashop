@@ -47,11 +47,11 @@ const A_MEDIDA = funcionesDePreset('a_medida');
 test('el catálogo: cada ajuste de la vidriera pertenece a una sola función, y los puntos de partida son los tres niveles de siempre', () => {
   assert.deepEqual(Object.keys(FUNCION_DE_AJUSTE).sort(), Object.keys(COLUMNAS_AVANZADAS).sort(), 'ningún ajuste queda sin función ni sobra uno');
   for (const funcion of Object.values(FUNCION_DE_AJUSTE)) assert.ok(CLAVES_DE_FUNCIONES.includes(funcion), funcion);
-  assert.deepEqual(CLAVES_DE_FUNCIONES, ['colores', 'logo_cabecera', 'portada', 'tarjetas', 'pie', 'fuentes', 'ancho', 'css', 'dominio', 'codigos', 'kit_de_marca']);
+  assert.deepEqual(CLAVES_DE_FUNCIONES, ['colores', 'logo_cabecera', 'portada', 'tarjetas', 'pie', 'fuentes', 'ancho', 'css', 'dominio', 'codigos', 'kit_de_marca', 'casilla']);
   for (const [clave, funcion] of Object.entries(FUNCIONES)) assert.ok(funcion.titulo && funcion.corto && funcion.ayuda, clave);
   assert.deepEqual(ESENCIAL, []);
   assert.deepEqual(ACOMPANADO, ['colores', 'logo_cabecera', 'portada', 'tarjetas', 'pie', 'kit_de_marca']);
-  assert.deepEqual(A_MEDIDA, CLAVES_DE_FUNCIONES, 'a medida lleva todas');
+  assert.deepEqual(A_MEDIDA, CLAVES_DE_FUNCIONES.filter((clave) => clave !== 'casilla'), 'a medida lleva todo el diseño, pero no la casilla de mail: esa se tilda a propósito (suma un costo por tienda)');
   assert.notEqual(funcionesDePreset('esencial'), funcionesDePreset('esencial'), 'cada pedido devuelve una copia');
   assert.deepEqual(funcionesDePreset('inventado'), []);
 });

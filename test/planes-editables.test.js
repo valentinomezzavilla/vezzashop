@@ -86,7 +86,7 @@ test('el formulario de un plan trae una casilla por función, los tres puntos de
   // Los puntos de partida son botones (no envían nada) con las funciones que tildan.
   assert.ok(html.includes('data-funciones-preset=""'), 'Esencial: ninguna');
   assert.ok(html.includes(`data-funciones-preset="${funcionesDePreset('acompanado').join(',')}"`));
-  assert.ok(html.includes(`data-funciones-preset="${CLAVES_DE_FUNCIONES.join(',')}"`));
+  assert.ok(html.includes(`data-funciones-preset="${funcionesDePreset('a_medida').join(',')}"`));
   assert.equal([...html.matchAll(/<button class="boton boton-secundario boton-chico" type="button" data-funciones-preset/g)].length, 3);
   // Lo básico, que tienen todos los planes, se lista aparte.
   assert.ok(html.includes('Lo básico, que tienen todos los planes') && html.includes('Cabecera y menú de categorías'));
@@ -145,7 +145,7 @@ test('un plan se arma a gusto: funciones sueltas, frase y lista propias y "Recom
 test('un plan sin ninguna función tildada es "solo lo básico"; los puntos de partida se reconocen en la lista', async () => {
   await crear({ nombre: 'Básico', funciones: [] });
   await crear({ nombre: 'Medio', funciones: funcionesDePreset('acompanado') });
-  await crear({ nombre: 'Todo', funciones: CLAVES_DE_FUNCIONES });
+  await crear({ nombre: 'Todo', funciones: funcionesDePreset('a_medida') });
   assert.deepEqual((await planPor('Básico')).funciones, []);
   const lista = await pagina('/plataforma/planes');
   const celda = (nombre) => lista.match(new RegExp(`${nombre}</span>[\\s\\S]*?data-etiqueta="Diseño">([^<]*)(?:<span[^>]*>([^<]*)</span>)?</td>`));

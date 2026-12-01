@@ -11,6 +11,7 @@ import { descripcionAutomatica, itemsAutomaticos, precioDe } from '../landing.js
 import { BASE_DEL_DISENO, FUNCIONES, PRESETS, datosDeDiseno, nombreDeDiseno, presetDeFunciones, resumenDeFunciones, tieneFuncion } from '../diseno-por-plan.js';
 import { ESTADOS_DOMINIO, cambiarActivacion, leerDominio, quitarDominio, registrosDns, solicitarDominio, verificarDominio } from '../dominios-propios.js';
 import { armarAvisoCuentaCreada } from '../notificaciones.js';
+import { leerCasilla, pedirAccion as pedirAccionDeCasilla } from '../casillas.js';
 import { cancelarSuscripcionDeTienda, estadoDeSuscripcion, leerSuscripcion, listarAltasSinCuenta, reenviarEnlaceDeAlta, sincronizarSuscripcion } from '../suscripciones.js';
 import { actualizarCobroDeCliente, afectaAClientes, aplicarCambioDePlan, clientesDelPlan, prepararConfirmacion, resumenDeResultado } from '../cambios-de-plan.js';
 import {
@@ -59,7 +60,7 @@ const idsDe = (valor) => new Set((Array.isArray(valor) ? valor : valor === undef
 
 // servicios: las suscripciones con Mercado Pago (ver suscripciones.js); null si no están configuradas.
 // notificar: el aviso por mail a n8n (notificaciones.js); sin N8N_WEBHOOK_URL no manda nada, pero siempre existe.
-export function rutasPlataforma({ db, config, servicios = null, notificar = async () => false }) {
+export function rutasPlataforma({ db, config, servicios = null, notificar = async () => false, notificarCasillas = async () => false }) {
   const router = express.Router();
   // Frena a quien prueba claves: por IP y por email, en una ventana de 15 minutos. Solo cuentan los intentos fallidos.
   const intentos = crearLimite({ maximo: 8, ventanaMs: 15 * 60 * 1000 });
@@ -295,15 +296,32 @@ export function rutasPlataforma({ db, config, servicios = null, notificar = asyn
     volverAlCliente(req, res);
   });
 
+  // Si la tienda tiene casilla de mail, se la suspende (queda sin acceso, con sus mails guardados) o se la reactiva (con una clave provisoria que le llega por mail al titular).
+  // Devuelve el texto para sumar al aviso. Nunca frena la suspensión de la tienda.
+  async function moverCasilla(req, accion) {
+    try {
+      const casilla = await leerCasilla(db, req.cliente.id);
+      if (!casilla || casilla.enCurso || casilla.estado !== (accion === 'suspender' ? 'activa' : 'suspendida')) return '';
+      const resultado = await pedirAccionDeCasilla(db, { tienda: { id: req.cliente.id }, accion, urlBase: urlBase(req), secreto: config.secretoSesion, avisarCasillas: notificarCasillas });
+      if (resultado.error) return ` Ojo: no pudimos ${accion === 'suspender' ? 'suspender' : 'reactivar'} su casilla de mail (${resultado.error})`;
+      return accion === 'suspender' ? ' También suspendimos el acceso a su casilla de mail.' : ' Su casilla de mail vuelve con una contraseña provisoria que le llega por mail.';
+    } catch (error) {
+      console.error('No se pudo mover la casilla de mail:', error);
+      return ' Ojo: no pudimos tocar su casilla de mail.';
+    }
+  }
+
   router.post('/clientes/:clienteId/suspender', cargarCliente, verificarCsrf, async (req, res) => {
     await suspenderCliente(db, req.cliente.id, req.body.motivo);
-    avisar(req, 'ok', 'Suspendimos la tienda: los compradores ven un aviso y el cliente puede mirar su panel, pero no cambiar nada.');
+    const casilla = await moverCasilla(req, 'suspender');
+    avisar(req, 'ok', `Suspendimos la tienda: los compradores ven un aviso y el cliente puede mirar su panel, pero no cambiar nada.${casilla}`);
     volverAlCliente(req, res);
   });
 
   router.post('/clientes/:clienteId/reactivar', cargarCliente, verificarCsrf, async (req, res) => {
     await reactivarCliente(db, req.cliente.id);
-    avisar(req, 'ok', 'Reactivamos la tienda: ya vuelve a estar abierta.');
+    const casilla = await moverCasilla(req, 'reactivar');
+    avisar(req, 'ok', `Reactivamos la tienda: ya vuelve a estar abierta.${casilla}`);
     volverAlCliente(req, res);
   });
 

@@ -12,6 +12,7 @@ import { TOKEN_MP, crearMpFalso, crearN8nFalso } from './mercadopago-falso.js';
 
 let mp;
 let n8n;
+let casillas; // el n8n de las casillas de mail
 let db;
 let planes;
 let servidor;
@@ -21,7 +22,8 @@ let puerto;
 before(async () => {
   mp = crearMpFalso();
   n8n = crearN8nFalso();
-  for (const falso of [mp, n8n]) {
+  casillas = crearN8nFalso();
+  for (const falso of [mp, n8n, casillas]) {
     falso.servidor.listen(0, '127.0.0.1');
     await once(falso.servidor, 'listening');
     falso.puerto = falso.servidor.address().port;
@@ -29,14 +31,14 @@ before(async () => {
 });
 
 after(() => {
-  for (const falso of [mp, n8n]) {
+  for (const falso of [mp, n8n, casillas]) {
     falso.servidor.closeAllConnections();
     falso.servidor.close();
   }
 });
 
 // Levanta la app con Mercado Pago de mentira (o sin él, con { pagos: false }) y un navegador limpio.
-async function levantar({ pagos = true, urlTerminos = '' } = {}) {
+async function levantar({ pagos = true, urlTerminos = '', conCasillas = false } = {}) {
   await cerrar();
   mp.suscripciones.clear();
   mp.cobros.clear();
@@ -44,6 +46,7 @@ async function levantar({ pagos = true, urlTerminos = '' } = {}) {
   mp.fallar = false;
   mp.contador = 0;
   n8n.recibidos.length = 0;
+  casillas.recibidos.length = 0;
   db = await abrirBase(':memory:');
   const crear = (nombre) => crearPlan(db, { ...PLANES_SUGERIDOS.find((p) => p.nombre === nombre), activo: true });
   planes = { prueba: await crear('Prueba'), esencial: await crear('Esencial'), medida: await crear('A medida') };
@@ -57,6 +60,7 @@ async function levantar({ pagos = true, urlTerminos = '' } = {}) {
     ...(pagos && {
       mercadopago: { accessToken: TOKEN_MP, webhookSecret: 'secreto-del-webhook', apiUrl: `http://127.0.0.1:${mp.puerto}` },
       n8n: { url: `http://127.0.0.1:${n8n.puerto}/hook`, secreto: 'secreto-de-n8n' },
+      ...(conCasillas && { casillas: { url: `http://127.0.0.1:${casillas.puerto}/hook`, secreto: 'secreto-de-casillas', dominio: 'vezzadev.com' } }),
     }),
   };
   servidor = crearApp({ db, config }).listen(0);
@@ -232,6 +236,50 @@ test('elegir plan, pagar, completar el formulario y quedar adentro del panel, co
   const otraVez = await (await navegador.pedir(`/suscribirse/cuenta?t=${token}`)).text();
   assert.match(otraVez, /Tu cuenta ya está creada/);
   assert.match(otraVez, /href="\/admin"/);
+});
+
+test('al crear la cuenta, si el plan incluye la casilla de mail se le pide a n8n con el nombre de la tienda; sin la función, no; y si n8n falla el alta sigue igual', async () => {
+  const alta = async (plan, slug) => {
+    const paso1 = await navegador.enviar('/suscribirse', { plan, email: `${slug}@correo.com` }, { desde: `/suscribirse?plan=${plan}` });
+    const destino = paso1.headers.get('location');
+    const t = new URL(destino, 'http://x').searchParams.get('t');
+    return navegador.enviar('/suscribirse/cuenta', { ...FORMULARIO, email: `${slug}@correo.com`, nombreTienda: slug, t }, { desde: destino });
+  };
+  // Con la función en el plan Prueba (que no pasa por Mercado Pago, así el alta es directa).
+  await levantar({ conCasillas: true });
+  await db.prepare("UPDATE planes SET funciones = 'casilla' WHERE id = ?").run(planes.prueba);
+  assert.equal((await alta(planes.prueba, 'camisetas')).status, 302);
+  for (let i = 0; i < 100 && casillas.recibidos.length === 0; i++) await new Promise((r) => setTimeout(r, 20));
+  assert.equal(casillas.recibidos.length, 1, 'se le pidió la casilla a n8n');
+  const { cuerpo, secreto } = casillas.recibidos[0];
+  assert.equal(secreto, 'secreto-de-casillas');
+  assert.deepEqual([cuerpo.evento, cuerpo.accion, cuerpo.usuario, cuerpo.dominio, cuerpo.direccion], ['casilla_pedida', 'crear', 'camisetas', 'vezzadev.com', 'camisetas@vezzadev.com']);
+  assert.ok(cuerpo.casilla.respuesta.endsWith(`/webhooks/casillas/${cuerpo.casilla.id}`) && cuerpo.clave.length >= 8);
+  assert.ok(!JSON.stringify(n8n.recibidos).includes(cuerpo.clave), 'la clave de la casilla no viaja por el flujo de mails');
+
+  // El plan sin la función: ni se pide.
+  await levantar({ conCasillas: true });
+  assert.equal((await alta(planes.prueba, 'remeras')).status, 302);
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(casillas.recibidos.length, 0);
+
+  // n8n caído: el alta sigue y la tienda queda sin casilla (se la puede pedir desde Cuenta).
+  await levantar({ conCasillas: true });
+  await db.prepare("UPDATE planes SET funciones = 'casilla' WHERE id = ?").run(planes.prueba);
+  casillas.fallar = true;
+  try {
+    const hecho = await alta(planes.prueba, 'gorras');
+    assert.equal(hecho.status, 302);
+    assert.equal(hecho.headers.get('location'), '/admin/inicio');
+    await esperar(() => casillas.recibidos.length > 0);
+  } finally {
+    casillas.fallar = false;
+  }
+  await new Promise((r) => setTimeout(r, 100));
+  const tienda = await db.prepare("SELECT id FROM tiendas WHERE slug = 'gorras'").get();
+  const guardada = await db.prepare('SELECT estado, error FROM casillas WHERE tienda_id = ?').get(tienda.id);
+  assert.equal(guardada.estado, 'error');
+  assert.match(guardada.error, /No pudimos avisarle al servicio de casillas/);
 });
 
 test('la prueba gratis va directo al formulario, sin Mercado Pago, y deja la tienda abierta 7 días', async () => {

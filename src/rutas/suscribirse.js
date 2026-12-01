@@ -7,7 +7,8 @@
 // El link con el token es lo que da permiso para crear la cuenta, y solo funciona si el pago está autorizado (ver suscripciones.js).
 import express from 'express';
 import { autenticar, LARGO_MINIMO_CLAVE } from '../tiendas.js';
-import { esAutoservicio, leerPlan } from '../plataforma.js';
+import { esAutoservicio, leerPlan, planDeDiseno } from '../plataforma.js';
+import { pedirAccion } from '../casillas.js';
 import { armarPlanes, precioDe } from '../landing.js';
 import { armarAvisoCuentaCreada } from '../notificaciones.js';
 import { crearCuentaDeSuscripcion, estadoDelEnlace, idDeToken, iniciarSuscripcion, leerSuscripcion, sincronizarSuscripcion } from '../suscripciones.js';
@@ -182,8 +183,19 @@ export function rutasSuscribirse({ servicios, config }) {
       precio: `${precio} ${unidad}`.trim(),
       urlPanel: `${urlBase(req)}/admin`,
     }));
+    // La casilla de mail propia, si el plan la incluye: se pide sin esperar. Si falla, el alta sigue y se la puede pedir después desde Cuenta.
+    void pedirCasillaDeAlta(req, tienda);
     res.redirect('/admin/inicio');
   });
+
+  async function pedirCasillaDeAlta(req, tienda) {
+    try {
+      if (!config.casillas || !servicios.avisarCasillas || !(await planDeDiseno(db, tienda.id)).puede.casilla) return;
+      await pedirAccion(db, { tienda, accion: 'crear', dominio: config.casillas.dominio, urlBase: urlBase(req), secreto: servicios.secreto, avisarCasillas: servicios.avisarCasillas });
+    } catch (error) {
+      console.error('No se pudo pedir la casilla de mail de la tienda nueva:', error);
+    }
+  }
 
   return router;
 }

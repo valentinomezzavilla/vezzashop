@@ -1,0 +1,485 @@
+{
+  "name": "VEZZA Shop · Casillas",
+  "nodes": [
+    {
+      "id": "c3f5a7b9-2d4e-4f6a-8b1c-000000000001",
+      "name": "Qué hace este flujo",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -360
+      ],
+      "parameters": {
+        "content": "## VEZZA Shop · Casillas\nLo llama VEZZA Shop para crear y cuidar la casilla de mail de cada tienda (por ejemplo camisetas@vezzadev.com) en Hostinger (evento `casilla_pedida`, ver `src/casillas.js` en el repo).\n\n1. **Pedido de VEZZA Shop**: recibe el pedido. El secreto lo valida el nodo (Header Auth).\n2. **Validar el pedido**: revisa todo. Acá se completa `ID_DEL_PEDIDO_DE_CORREO` (una sola vez).\n3. **Responder 202**: le contesta enseguida a la plataforma y el resto sigue por su cuenta.\n4. **Crear casilla** (acción `crear`) o **Cambiar la clave** (acciones `clave`, `suspender` y `reactivar`: suspender es dejarla con una clave que nadie conoce; reactivar, ponerle una provisoria). Si no se conoce el id de la casilla, **Buscar la casilla** lo averigua.\n5. **Armar la respuesta** y **Entregar el resultado**: le cuenta a la plataforma si salió bien, con el token de ese pedido. Si no llega, la plataforma da el pedido por fallido a los 15 minutos.\n\n**Este flujo no guarda sus ejecuciones** a propósito: el aviso lleva una contraseña. El token de Hostinger va en una credencial, nunca en un nodo.\nEl código de los tres nodos Code vive en el repo (`n8n/casillas-*.js`) y este flujo se arma con `node scripts/armar-flujo-casillas.js`.",
+        "height": 320,
+        "width": 1300
+      }
+    },
+    {
+      "id": "c3f5a7b9-2d4e-4f6a-8b1c-000000000002",
+      "name": "Pedido de VEZZA Shop",
+      "webhookId": "f4b6d8a1-3c5e-4a7b-9d2f-6a1e8c3b5d70",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        240
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vezza-shop-casillas",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "HrCioYqdRu6KDiM6",
+          "name": "VEZZA Shop · Secreto del webhook de cuentas"
+        }
+      }
+    },
+    {
+      "id": "c3f5a7b9-2d4e-4f6a-8b1c-000000000003",
+      "name": "Validar el pedido",
+      "notes": "Why Code: valida el pedido (ids, token, destino de la entrega, nombre y contraseña) con reglas que con nodos nativos serían más de cuatro. El código vive en el repo: n8n/casillas-pedido.js. Acá se completa ID_DEL_PEDIDO_DE_CORREO.",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        240
+      ],
+      "parameters": {
+        "jsCode": "// Nodo \"Validar el pedido\" del flujo de n8n \"VEZZA Shop · Casillas\" (crea y cuida las casillas de mail de las tiendas en Hostinger).\n// Valida el aviso que manda VEZZA Shop (evento casilla_pedida, ver src/casillas.js). El secreto ya lo validó el nodo Webhook (Header Auth).\n// Devuelve { valido, errores, pedido }. `pedido` es lo único que usan los nodos que siguen (incluida la contraseña, que NO se guarda en ningún lado:\n// el flujo no guarda sus ejecuciones).\nconst b = $input.first().json.body || {};\nconst obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});\nconst clean = (v, max) => String(v ?? '').replace(/[\\u0000-\\u001f\\u007f]/g, '').trim().slice(0, max);\n\n// ---- Completá esto (una sola vez) ----\n// El id del pedido de Hostinger Email donde se crean las casillas (en la API de Hostinger: GET /api/mail/v1/orders). Sin esto el flujo no puede crear nada.\nconst ID_DEL_PEDIDO_DE_CORREO = '';\n// Para que la entrega solo pueda ir a tu plataforma, escribí acá su dominio (por ejemplo 'tiendas.vezzadev.com'). Vacío: sirve cualquier dominio con https.\nconst DOMINIO_DE_LA_PLATAFORMA = '';\n// El dominio de las casillas (por ejemplo 'vezzadev.com'): el flujo no crea casillas en otro. Vacío: sirve el que mande la plataforma.\nconst DOMINIO_DE_LAS_CASILLAS = '';\n\nconst ACCIONES = ['crear', 'clave', 'suspender', 'reactivar'];\n// Lo que Hostinger acepta antes de la @: minúsculas, números, guiones y puntos entre medio, hasta 50.\nconst NOMBRE_VALIDO = /^(?=[a-z0-9])(?=.*[a-z0-9]$)[a-z0-9_-]+(?:\\.[a-z0-9_-]+)*$/;\n// De 8 a 50 caracteres visibles, con mayúscula, minúscula, número y símbolo (lo que exige Hostinger).\nconst claveValida = (c) => /^[\\x21-\\x7e]{8,50}$/.test(c) && /[a-z]/.test(c) && /[A-Z]/.test(c) && /\\d/.test(c) && /[^A-Za-z0-9]/.test(c);\n\nconst errores = [];\nif (b.evento !== 'casilla_pedida') errores.push('evento');\nconst accion = ACCIONES.includes(b.accion) ? b.accion : '';\nif (!accion) errores.push('accion');\n\nconst c = obj(b.casilla);\nconst id = Number(c.id);\nconst token = String(c.token ?? '');\nconst respuesta = String(c.respuesta ?? '');\nif (!Number.isInteger(id) || id < 1 || id > 2147483647) errores.push('casilla.id');\nif (!/^[A-Za-z0-9_-]{20,200}$/.test(token)) errores.push('casilla.token');\n// La entrega es un POST a esta dirección: tiene que ser la de la plataforma y el camino exacto de esta tienda.\nconst destino = /^https:\\/\\/((?:[a-z0-9-]+\\.)+[a-z]{2,})\\/webhooks\\/casillas\\/(\\d{1,9})$/i.exec(respuesta);\nif (!destino || Number(destino[2]) !== id || (DOMINIO_DE_LA_PLATAFORMA && destino[1].toLowerCase() !== DOMINIO_DE_LA_PLATAFORMA.toLowerCase())) errores.push('casilla.respuesta');\n\n// Nada se recorta: un nombre de más de 50 caracteres no se crea \"cortado\" (sería otra dirección que la que espera la plataforma), se rechaza.\nconst texto = (v) => (typeof v === 'string' ? v : '');\nconst usuario = texto(b.usuario);\nconst dominio = texto(b.dominio);\nconst clave = texto(b.clave);\nconst buzonId = texto(b.buzonId);\nif (usuario.length > 50 || !NOMBRE_VALIDO.test(usuario)) errores.push('usuario');\nif (dominio.length > 120 || !/^(?:[a-z0-9-]+\\.)+[a-z]{2,}$/.test(dominio) || (DOMINIO_DE_LAS_CASILLAS && dominio !== DOMINIO_DE_LAS_CASILLAS.toLowerCase())) errores.push('dominio');\nif (!claveValida(clave)) errores.push('clave');\nif (!/^[A-Za-z0-9_-]{0,100}$/.test(buzonId)) errores.push('buzonId');\nif (!ID_DEL_PEDIDO_DE_CORREO) errores.push('Falta completar ID_DEL_PEDIDO_DE_CORREO en el nodo \"Validar el pedido\"');\n\nconst pedido = { accion, id, token, respuesta, usuario, dominio, clave, buzonId, ordenId: clean(ID_DEL_PEDIDO_DE_CORREO, 100) };\nreturn [{ json: { valido: errores.length === 0, errores, pedido } }];\n"
+      }
+    },
+    {
+      "id": "c3f5a7b9-2d4e-4f6a-8b1c-000000000004",
+      "name": "¿Pedido válido?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        240
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.valido }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c3f5a7b9-2d4e-4f6a-8b1c-000000000005",
+      "name": "Responder 202",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        672,
+        140
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { recibido: true } }}",
+        "options": {
+          "responseCode": 202
+        }
+      }
+    },
+    {
+      "id": "c3f5a7b9-2d4e-4f6a-8b1c-000000000006",
+      "name": "Responder error 400",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        672,
+        420
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, errors: $json.errores } }}",
+        "options": {
+          "responseCode": 400
+        }
+      }
+    },
+    {
+      "id": "c3f5a7b9-2d4e-4f6a-8b1c-000000000007",
+      "name": "¿Hay que crearla?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        140
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c2",
+              "leftValue": "={{ $json.pedido.accion }}",
+              "rightValue": "crear",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c3f5a7b9-2d4e-4f6a-8b1c-000000000008",
+      "name": "Crear casilla",
+      "notes": "POST https://developers.hostinger.com/api/mail/v1/orders/{orderId}/mailboxes con local_part (lo de antes de la @) y password. Elegí acá la credencial \"Hostinger API\". El dominio sale del pedido de correo.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        40
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://developers.hostinger.com/api/mail/v1/orders/{{ $json.pedido.ordenId }}/mailboxes",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ local_part: $json.pedido.usuario, password: $json.pedido.clave }) }}",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "c3f5a7b9-2d4e-4f6a-8b1c-000000000009",
+      "name": "¿Ya tenemos el id?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        240
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c3",
+              "leftValue": "={{ $json.pedido.buzonId }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c3f5a7b9-2d4e-4f6a-8b1c-000000000010",
+      "name": "Buscar la casilla",
+      "notes": "GET https://developers.hostinger.com/api/mail/v1/orders/{orderId}/mailboxes: la lista de casillas, para averiguar el id de esta. Elegí acá la credencial \"Hostinger API\".",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1344,
+        340
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://developers.hostinger.com/api/mail/v1/orders/{{ $json.pedido.ordenId }}/mailboxes",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "c3f5a7b9-2d4e-4f6a-8b1c-000000000011",
+      "name": "Elegir la casilla",
+      "notes": "Why Code: busca la casilla por su nombre en una lista cuya forma puede variar. El código vive en el repo: n8n/casillas-elegir.js.",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        340
+      ],
+      "parameters": {
+        "jsCode": "// Nodo \"Elegir la casilla\" del flujo de n8n \"VEZZA Shop · Casillas\". Solo se usa cuando la plataforma no sabe el id de la casilla en Hostinger\n// (por ejemplo si la respuesta de la creación no lo traía): busca la casilla por su nombre en la lista de las casillas del pedido de correo.\n// Devuelve el mismo { pedido } con `buzonId` completo (o vacío si no la encontró: el cambio falla con un mensaje claro).\nconst pedido = $('Validar el pedido').first().json.pedido;\nconst respuesta = $input.first().json;\nconst cuerpo = respuesta.body ?? respuesta;\n// Hostinger puede devolver la lista sola o adentro de un campo: se busca en los lugares habituales.\nconst lista = [cuerpo, cuerpo?.data, cuerpo?.mailboxes, cuerpo?.items, cuerpo?.results].find(Array.isArray) ?? [];\nconst buscada = pedido.usuario.toLowerCase();\nconst casilla = lista.find((m) => {\n  const nombre = String(m?.local_part ?? m?.username ?? m?.email ?? m?.address ?? '').toLowerCase();\n  return nombre.split('@')[0] === buscada;\n});\nconst id = casilla ? String(casilla.id ?? casilla.mailbox_id ?? '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 100) : '';\nreturn [{ json: { pedido: { ...pedido, buzonId: id } } }];\n"
+      }
+    },
+    {
+      "id": "c3f5a7b9-2d4e-4f6a-8b1c-000000000012",
+      "name": "Cambiar la clave",
+      "notes": "PATCH https://developers.hostinger.com/api/mail/v1/mailboxes/{mailboxId}/password. Sirve para el olvido de clave (provisoria), para suspender (una clave que nadie conoce) y para reactivar. Elegí acá la credencial \"Hostinger API\".",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1792,
+        240
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://developers.hostinger.com/api/mail/v1/mailboxes/{{ $json.pedido.buzonId }}/password",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ password: $json.pedido.clave }) }}",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "c3f5a7b9-2d4e-4f6a-8b1c-000000000013",
+      "name": "Armar la respuesta",
+      "notes": "Why Code: convierte lo que contestó Hostinger en el resultado para la plataforma (sin la contraseña). El código vive en el repo: n8n/casillas-respuesta.js.",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        140
+      ],
+      "parameters": {
+        "jsCode": "// Nodo \"Armar la respuesta\" del flujo de n8n \"VEZZA Shop · Casillas\". Convierte lo que contestó Hostinger (crear la casilla o cambiarle la clave)\n// en lo que se le entrega a VEZZA Shop: { respuesta, token, ok, buzonId, error }. Nunca lleva la contraseña: si Hostinger la repitiera en un mensaje, se tapa.\nconst pedido = $('Validar el pedido').first().json.pedido;\nconst r = $input.first().json;\nconst codigo = Number(r.statusCode);\nconst cuerpo = r.body && typeof r.body === 'object' ? r.body : {};\nconst ok = codigo >= 200 && codigo < 300;\n\nconst soloId = (v) => String(v ?? '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 100);\n// Al crear, el id sale de la respuesta; en los demás casos se devuelve el que ya se conocía (o el que se buscó) para que la plataforma lo guarde.\nconst buzonId = ok && pedido.accion === 'crear' ? soloId(cuerpo.id ?? cuerpo.data?.id ?? cuerpo.mailbox?.id ?? cuerpo.mailbox_id ?? '') : pedido.buzonId;\n\nlet detalle = '';\nif (!ok) {\n  const texto = cuerpo.message ?? cuerpo.error ?? cuerpo.detail ?? (typeof r.body === 'string' ? r.body : '');\n  detalle = String(typeof texto === 'string' ? texto : JSON.stringify(texto ?? ''))\n    .split(pedido.clave).join('***')\n    .replace(/[\\u0000-\\u001f\\u007f]+/g, ' ')\n    .replace(/\\s+/g, ' ')\n    .trim()\n    .slice(0, 160);\n}\nconst sinId = !ok && pedido.accion !== 'crear' && !pedido.buzonId && codigo === 404;\nconst error = ok ? '' : sinId ? 'No encontramos la casilla en el servidor de mail.' : `Hostinger respondió ${Number.isFinite(codigo) ? codigo : 'con un error'}${detalle ? `: ${detalle}` : ''}.`;\nreturn [{ json: { respuesta: pedido.respuesta, token: pedido.token, ok, buzonId, error } }];\n"
+      }
+    },
+    {
+      "id": "c3f5a7b9-2d4e-4f6a-8b1c-000000000014",
+      "name": "Entregar el resultado",
+      "notes": "POST a la plataforma con el token de este pedido. Si falla tres veces, el flujo falla y avisa el flujo de errores; la plataforma da el pedido por fallido a los 15 minutos.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2240,
+        140
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.respuesta }}",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ token: $json.token, ok: $json.ok, buzonId: $json.buzonId, error: $json.error }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Pedido de VEZZA Shop": {
+      "main": [
+        [
+          {
+            "node": "Validar el pedido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar el pedido": {
+      "main": [
+        [
+          {
+            "node": "¿Pedido válido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Pedido válido?": {
+      "main": [
+        [
+          {
+            "node": "Responder 202",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder error 400",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder 202": {
+      "main": [
+        [
+          {
+            "node": "¿Hay que crearla?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay que crearla?": {
+      "main": [
+        [
+          {
+            "node": "Crear casilla",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Ya tenemos el id?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear casilla": {
+      "main": [
+        [
+          {
+            "node": "Armar la respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Ya tenemos el id?": {
+      "main": [
+        [
+          {
+            "node": "Cambiar la clave",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Buscar la casilla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar la casilla": {
+      "main": [
+        [
+          {
+            "node": "Elegir la casilla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Elegir la casilla": {
+      "main": [
+        [
+          {
+            "node": "Cambiar la clave",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cambiar la clave": {
+      "main": [
+        [
+          {
+            "node": "Armar la respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar la respuesta": {
+      "main": [
+        [
+          {
+            "node": "Entregar el resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "executionTimeout": 120,
+    "errorWorkflow": "uvPis6hStR8EmYoX",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  }
+}

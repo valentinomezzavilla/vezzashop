@@ -78,6 +78,12 @@ export const FUNCIONES = {
     ayuda: 'Sube su logo, sus fotos y sus colores y se arma una maqueta de cómo podría verse su tienda (con n8n).',
     ajustes: [],
   },
+  casilla: {
+    titulo: 'Casilla de mail propia',
+    corto: 'casilla de mail',
+    ayuda: 'Una casilla de mail con el nombre de su tienda (tutienda@tu-dominio.com), que se crea sola al suscribirse. Cada casilla puede sumar un costo en tu plan de Hostinger Email.',
+    ajustes: [],
+  },
 };
 export const CLAVES_DE_FUNCIONES = Object.keys(FUNCIONES);
 export const esFuncion = (valor) => typeof valor === 'string' && Object.hasOwn(FUNCIONES, valor);
@@ -102,7 +108,8 @@ export const PRESETS = {
     resumen: 'Más controles de diseño: colores, portada y tarjetas',
     funciones: ['colores', 'logo_cabecera', 'portada', 'tarjetas', 'pie', 'kit_de_marca'],
   },
-  a_medida: { titulo: 'A medida', lema: 'Tu tienda, 100 % personalizable', resumen: 'Diseño 100 % a medida y dominio propio', funciones: [...CLAVES_DE_FUNCIONES] },
+  // Lleva todo el diseño, pero no la casilla de mail: cada casilla puede sumar un costo en Hostinger, así que se tilda a propósito en cada plan.
+  a_medida: { titulo: 'A medida', lema: 'Tu tienda, 100 % personalizable', resumen: 'Diseño 100 % a medida y dominio propio', funciones: CLAVES_DE_FUNCIONES.filter((clave) => clave !== 'casilla') },
 };
 export const esPreset = (valor) => typeof valor === 'string' && Object.hasOwn(PRESETS, valor);
 export const funcionesDePreset = (clave) => [...(PRESETS[clave]?.funciones ?? [])];
@@ -129,7 +136,9 @@ const enLista = (partes) => (partes.length <= 1 ? partes.join('') : `${partes.sl
 export function resumenDeFunciones(funciones) {
   const tiene = normalizarFunciones(funciones);
   if (tiene.length === 0) return 'Lo básico';
-  if (tiene.length === CLAVES_DE_FUNCIONES.length) return 'Todo';
+  // Todo el diseño es "Todo"; si además tiene la casilla de mail (que suma un costo por tienda), se aclara.
+  const sinCasilla = tiene.filter((clave) => clave !== 'casilla');
+  if (sinCasilla.length === CLAVES_DE_FUNCIONES.length - 1) return tiene.includes('casilla') ? 'Todo, con casilla de mail' : 'Todo';
   return enLista(tiene.map((clave) => FUNCIONES[clave].corto));
 }
 

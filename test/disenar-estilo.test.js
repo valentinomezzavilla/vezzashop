@@ -135,7 +135,7 @@ test('la pantalla trae el estilo guardado de la tienda y qué parte de la págin
   assert.equal(datos.estilo.pieEstilo, 'oscuro');
   assert.equal(datos.estilo.instagram, 'https://www.instagram.com/mitienda');
   assert.equal(datos.estilo.logo, null);
-  assert.deepEqual(datos.plan.puede, { colores: false, logo_cabecera: false, portada: true, tarjetas: false, pie: true, fuentes: false, ancho: false, css: false, dominio: false, codigos: false, kit_de_marca: false });
+  assert.deepEqual(datos.plan.puede, { colores: false, logo_cabecera: false, portada: true, tarjetas: false, pie: true, fuentes: false, ancho: false, css: false, dominio: false, codigos: false, kit_de_marca: false, casilla: false });
   assert.ok(Array.isArray(datos.plan.incluyen.colores));
 });
 

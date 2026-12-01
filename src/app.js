@@ -89,6 +89,8 @@ export function crearApp({ db, config }) {
   const notificar = crearNotificador(config.n8n);
   // El pedido de maquetas web (función del plan) va a su propio flujo de n8n, con su propio webhook (N8N_MAQUETAS_URL).
   const notificarMaquetas = crearNotificador(config.maquetas);
+  // Las casillas de mail de las tiendas (función del plan) las crea otro flujo de n8n en Hostinger (N8N_CASILLAS_URL).
+  const notificarCasillas = crearNotificador(config.casillas);
 
   // Si el host es el subdominio de una tienda, responde su vidriera. Va antes de las sesiones:
   // la vidriera no las usa y así las visitas no crean sesiones.
@@ -135,7 +137,7 @@ export function crearApp({ db, config }) {
   // Suscripciones a los planes (Mercado Pago): sin MP_ACCESS_TOKEN quedan apagadas y la landing sigue mandando por WhatsApp.
   // Un servicio es lo que necesita src/suscripciones.js: la base, Mercado Pago, el aviso a n8n y el secreto que firma los links.
   const servicios = config.mercadopago
-    ? { db, mp: crearClienteMp(config.mercadopago), avisar: notificar, secreto: config.secretoSesion }
+    ? { db, mp: crearClienteMp(config.mercadopago), avisar: notificar, avisarCasillas: notificarCasillas, secreto: config.secretoSesion }
     : null;
   // Los avisos de Mercado Pago no son de ninguna tienda ni de ninguna sesión: van antes de todo eso. Los de las suscripciones a los planes
   // necesitan `servicios`; los de pago de cada tienda solo la base y el aviso por mail.
@@ -160,12 +162,12 @@ export function crearApp({ db, config }) {
     });
 
   // Tiendas: 8 horas desde que ingresan.
-  app.use('/admin', sesion({ name: 'sesion', path: '/', maxAge: OCHO_HORAS_MS }), rutasAdmin({ db, config, servicios, notificar, notificarMaquetas, vidriera }));
+  app.use('/admin', sesion({ name: 'sesion', path: '/', maxAge: OCHO_HORAS_MS }), rutasAdmin({ db, config, servicios, notificar, notificarMaquetas, notificarCasillas, vidriera }));
   // Alta de cuentas nuevas desde la landing. Usa la misma sesión que /admin: al completar el formulario, el cliente queda adentro del panel.
   if (servicios) app.use('/suscribirse', sesion({ name: 'sesion', path: '/', maxAge: OCHO_HORAS_MS }), rutasSuscribirse({ servicios, config }));
   else app.use('/suscribirse', (req, res) => res.redirect('/'));
   // Plataforma: 15 días, y cada uso los renueva: mientras se use, no hay que volver a ingresar.
-  app.use('/plataforma', sesion({ name: 'sesion-plataforma', path: '/plataforma', maxAge: QUINCE_DIAS_MS, rolling: true }), rutasPlataforma({ db, config, servicios, notificar }));
+  app.use('/plataforma', sesion({ name: 'sesion-plataforma', path: '/plataforma', maxAge: QUINCE_DIAS_MS, rolling: true }), rutasPlataforma({ db, config, servicios, notificar, notificarCasillas }));
   // El dominio principal muestra la página de presentación de la plataforma (vistas/landing.ejs, con los planes de la base); el panel
   // sigue en /admin. Sin sesión ni cookies.
   app.get('/', async (req, res) => res.render('landing', await datosLanding(db, { pagos: Boolean(servicios) })));

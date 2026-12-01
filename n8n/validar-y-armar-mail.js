@@ -1,6 +1,7 @@
 // Valida el aviso que manda VEZZA Shop (src/notificaciones.js) y arma el mail.
 // El secreto ya lo validó el nodo Webhook (Header Auth).
-// Eventos de la plataforma (salen como VEZZA Shop): cuenta_creada, pago_recibido, plan_modificado y suscripcion_cancelada.
+// Eventos de la plataforma (salen como VEZZA Shop): cuenta_creada, pago_recibido, plan_modificado, suscripcion_cancelada y casilla_clave_provisoria
+// (la contraseña provisoria de la casilla de mail de una tienda: es el único mail que lleva una contraseña, y va al mail con el que se suscribió).
 // Evento de una tienda (sale con el nombre de la tienda y responde a su contacto): pedido_actualizado.
 const b = $input.first().json.body || {};
 const clean = (v, max) => String(v ?? '').trim().slice(0, max);
@@ -12,7 +13,7 @@ const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const esLink = (v) => /^https:\/\/[^\s"'<>]{4,300}$/.test(v);
 const esEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
 
-const EVENTOS = ['cuenta_creada', 'pago_recibido', 'plan_modificado', 'suscripcion_cancelada', 'pedido_actualizado'];
+const EVENTOS = ['cuenta_creada', 'pago_recibido', 'plan_modificado', 'suscripcion_cancelada', 'casilla_clave_provisoria', 'pedido_actualizado'];
 const evento = clean(b.evento, 30);
 const destino = clean(b.email, 200).toLowerCase();
 const nombre = linea(b.nombre, 120);
@@ -196,6 +197,37 @@ if (evento === 'cuenta_creada') {
     cierre: 'Si cancelaste por error o necesitás ayuda, respondé este mail.',
   }));
   asunto = 'Cancelaste tu suscripción de VEZZA Shop';
+} else if (evento === 'casilla_clave_provisoria') {
+  const casilla = obj(b.casilla);
+  const direccion = clean(casilla.direccion, 200).toLowerCase();
+  // La contraseña va tal cual (sin recortar ni limpiar: si se tocara, dejaría de servir): solo se acepta lo que Hostinger aceptaría.
+  const clave = typeof b.clave === 'string' ? b.clave : '';
+  const urlWebmail = clean(b.urlWebmail, 300);
+  const reactivada = b.reactivada === true;
+  if (!esEmail(direccion)) errores.push('casilla.direccion');
+  if (!/^[\x21-\x7e]{8,50}$/.test(clave)) errores.push('clave');
+  if (!esLink(urlWebmail)) errores.push('urlWebmail');
+  const caja = `<tr><td style="padding:0 0 20px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFFFFF;border:1px solid #D9D6CE;border-radius:10px">
+      <tr><td style="padding:12px 16px;border-bottom:1px solid #EFECE4;font-size:14px;color:#514F5C">Tu casilla<br><strong style="font-size:16px;color:#15131C">${esc(direccion)}</strong></td></tr>
+      <tr><td style="padding:12px 16px;font-size:14px;color:#514F5C">Contraseña provisoria<br><strong style="font-family:Consolas,Menlo,monospace;font-size:18px;letter-spacing:.5px;color:#15131C">${esc(clave)}</strong></td></tr></table></td></tr>`;
+  ({ html, text } = mailVezza({
+    etiqueta: reactivada ? 'Casilla reactivada' : 'Contraseña de tu casilla',
+    titulo: saludo(reactivada ? 'tu casilla de mail volvió' : 'esta es la contraseña de tu casilla'),
+    tituloTexto: saludoTexto(reactivada ? 'tu casilla de mail volvió' : 'esta es la contraseña de tu casilla'),
+    parrafos: [
+      reactivada
+        ? `Reactivamos tu tienda${tiendaNombre ? ' ' + tiendaNombre : ''} y tu casilla de mail vuelve con todos tus mails. Entrá con esta contraseña provisoria.`
+        : `Pediste una contraseña nueva para tu casilla de mail${tiendaNombre ? ' de ' + tiendaNombre : ''}. Entrá con esta contraseña provisoria.`,
+    ],
+    extraHtml: caja,
+    extraTexto: ['Tu casilla: ' + direccion, 'Contraseña provisoria: ' + clave],
+    boton: 'Entrar a mi casilla',
+    url: urlWebmail,
+    notaHtml: '<tr><td style="padding:0 0 24px;font-size:14px;line-height:1.6;color:#514F5C">Cambiala apenas entres, desde la configuración de tu casilla. Borrá este mail después de cambiarla.</td></tr>',
+    notaTexto: ['Cambiala apenas entres, desde la configuración de tu casilla. Borrá este mail después de cambiarla.'],
+    cierre: 'Si no pediste esto, entrá a tu panel y revisá tu cuenta, o respondé este mail.',
+  }));
+  asunto = reactivada ? 'Tu casilla de mail volvió · VEZZA Shop' : 'La contraseña provisoria de tu casilla · VEZZA Shop';
 } else if (evento === 'pedido_actualizado') {
   const pedido = obj(b.pedido);
   const seg = b.seguimiento && typeof b.seguimiento === 'object' ? b.seguimiento : null;
