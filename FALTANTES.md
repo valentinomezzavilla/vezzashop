@@ -88,7 +88,7 @@ El secreto del webhook no está en el repo, así que tampoco llamé al flujo en 
 
 ### 7. Kit de marca y maqueta web (función del plan): ponerlo en marcha
 El panel, el pedido a n8n, la entrega y el flujo de n8n (`n8n/maqueta-web.json`) están hechos y probados (ver *Kit de marca y maquetas web* en el README). Falta lo que depende de tu n8n y tu Coolify:
-- [x] En n8n: el flujo **VEZZA Shop · Maquetas web** ya está creado (id `DCgxn1z2ELG90S0f`), **inactivo**, con tu credencial *VEZZA Shop · Secreto del webhook de cuentas* en el webhook, la de Google Gemini en *Redactar los textos*
+- [x] En n8n: el flujo **VEZZA Shop · Maquetas web** ya está creado (id `DCgxn1z2ELG90S0f`) y **activo**, con tu credencial *VEZZA Shop · Secreto del webhook de cuentas* en el webhook, la de Google Gemini en *Redactar los textos*
       (`models/gemini-3.5-flash-lite`) y *VEZZA · Alerta de errores* como flujo de errores. Lo probé activo, con un secreto temporal que ya borré (y borré también las ejecuciones de prueba): un pedido inválido
       responde 400 con sus errores; uno válido, 202 en menos de un segundo, y después Gemini redacta los textos (con tildes y ñ), la plantilla arma la maqueta y la entrega sale con el cuerpo que espera la plataforma.
       Lo único que no pude ver es la entrega exitosa, porque apunté a un dominio de prueba que no existe: eso se ve cuando la plataforma nueva esté en producción.
@@ -99,7 +99,8 @@ El panel, el pedido a n8n, la entrega y el flujo de n8n (`n8n/maqueta-web.json`)
 - [ ] En Coolify: `N8N_MAQUETAS_URL=https://<tu n8n>/webhook/vezza-shop-maquetas` (y `N8N_MAQUETAS_SECRET` si no querés usar el mismo secreto que los mails).
 - [ ] Probalo con una tienda cuyo plan incluya el kit de marca (por ejemplo, Acompañado): subí un logo y fotos, guardá los colores, "Armar mi maqueta" y esperá menos de un minuto. Si el resumen debajo de la vista previa dice "Textos de ejemplo" en vez de
       "Textos redactados con IA", Gemini no contestó (o contestó en otro formato): mirá esa ejecución en n8n y mandame lo que devolvió el nodo.
-- [ ] Mirá cómo queda: el diseño de la maqueta es la plantilla de `n8n/maqueta-armar.js` (hay cuatro estilos). Si querés otro look, se cambia ahí y se vuelve a armar el flujo.
+- [ ] Mirá cómo queda: el diseño de la maqueta es la plantilla de `n8n/maqueta-armar.js` (hay cuatro estilos, cada uno con su propio movimiento: ver README). Si querés otro look, se cambia ahí y se vuelve a armar el flujo.
+- [x] **Plantilla nueva en n8n** (movimiento y efectos): ya está pegada en el nodo *Armar la maqueta* del flujo en vivo (01/12/2026). Falta que **pidas una maqueta real** y la revises **con tus fotos reales** y en el celular: los efectos de hover (tarjetas, botones, mosaico) los probé solo leyendo el CSS, no con el mouse. Para volver atrás: historial de versiones del flujo en n8n.
 - [x] El cliente ya puede **usar la maqueta en su tienda** con un botón (color principal, logo, franja de anuncios, "Sobre la tienda" y un banner), eligiendo qué llevar, y **deshacerlo**.
 - [ ] Probalo de punta a punta cuando la plataforma nueva esté publicada: pedí una maqueta, abrí **Usar en mi tienda**, mirá que los textos que aparecen son los de la maqueta (si dice que no guardó los textos, la maqueta es de antes: pedí
       una nueva), aplicá, mirá la tienda y probá **Deshacer**. Si querés confirmar que n8n manda los textos, mirá la última ejecución de *VEZZA Shop · Maquetas web*: el nodo *Armar la maqueta* tiene que devolver `textos`.

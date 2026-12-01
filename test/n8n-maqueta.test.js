@@ -318,6 +318,28 @@ test('con poco material la maqueta se arma igual: sin logo, sin fotos, sin produ
   assert.equal(imagenes(12) - base, 8, 'las fotos extra se cortan en ocho (más un logo que no cuenta)');
 });
 
+test('la maqueta tiene movimiento y efectos, todo con CSS (la plataforma no deja pasar JavaScript), y respeta a quien pide menos movimiento', () => {
+  const fotos = (n) => Array.from({ length: n }, (_, i) => ({ tipo: 'foto', nombre: `f${i}`, url: `/subidas/3/f${i}.webp`, miniatura: `/subidas/3/f${i}-m.webp` }));
+  const { html } = correrArmar(validado({ archivos: fotos(5) }));
+  for (const animacion of ['sube', 'brillo', 'corre', 'flota', 'fluye', 'zoom', 'latido', 'gira', 'abre', 'rv', 'prog']) {
+    assert.ok(html.includes(`@keyframes ${animacion}{`), `animación ${animacion}`);
+  }
+  assert.ok(html.includes('@supports (animation-timeline:view())'), 'las apariciones al hacer scroll solo donde el navegador las entiende: en los demás la página se ve igual, sin esconder nada');
+  assert.ok(html.indexOf('animation:rv linear backwards') > html.indexOf('@supports'), 'lo que aparece al hacer scroll se aplica solo adentro del @supports');
+  assert.ok(html.includes('@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}'), 'sin animaciones para quien las desactivó');
+  assert.ok(html.includes('<div class="marq" aria-hidden="true">') && html.includes('<div class="prog" aria-hidden="true">'), 'la franja que corre y la barra de avance no estorban a los lectores de pantalla');
+  assert.ok(html.includes('<div class="insignia">') && html.includes('class="anillo"'), 'insignia flotante y anillo en la portada');
+  assert.ok(!/<script|javascript:|\son\w+=/i.test(html), 'ningún JavaScript');
+  assert.ok(!/scroll-behavior|@import|@font-face/.test(html), 'nada de lo que la limpieza de la plataforma rechazaría (descartaría todo el CSS)');
+  // Cada estilo tiene su propio movimiento.
+  const con = (estilo) => correrArmar(validado({ marca: { estilo } })).html;
+  assert.ok(con('moderno').includes('<body class="e-moderno">') && con('elegante').includes('<body class="e-elegante">') && con('calido').includes('<body class="e-calido">') && con('audaz').includes('<body class="e-audaz">'));
+  assert.ok(con('calido').includes('cubic-bezier(.34,1.56,.64,1)') && con('audaz').includes('cubic-bezier(.7,0,.2,1)'), 'cada uno con su curva de movimiento');
+  // La galería en mosaico solo con 3 o 6 fotos extra (con otra cantidad quedarían huecos).
+  const bento = (n) => correrArmar(validado({ archivos: fotos(n + 2) })).html.includes('class="galeria bento"');
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(bento), [false, false, true, false, false, true]);
+});
+
 test('el estilo elegido (o el que se deduce del rubro) define las tipografías, y el resumen lo cuenta', () => {
   const con = (marca) => correrArmar(validado({ marca }));
   const casos = [
