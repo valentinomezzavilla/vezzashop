@@ -11,6 +11,9 @@
 //  - suscripcion_cancelada: { evento, email, nombre, apellido, tienda: { nombre }, plan: { nombre }, accesoHasta, accesoHastaTexto, vencida, urlReactivar }
 //                    -> "Cancelaste tu suscripción": la tienda sigue activa hasta `accesoHastaTexto` ("25 de noviembre de 2026"; si `vencida`
 //                    es true ya no tiene días pagos y esos campos vienen vacíos) y se puede reactivar cuando quiera desde `urlReactivar`.
+//  - suscripcion_nueva: { evento, email, nombre, apellido, tienda: { nombre }, plan: { nombre, precio }, urlPlataforma }
+//                    -> Para el equipo, no para el cliente: el flujo lo manda a info@vezzadev.com ("Nueva suscripción") con Reply-To al `email` del cliente.
+//                    `tienda.nombre` viene vacío si todavía no creó la cuenta. Sale una sola vez por suscripción.
 
 const TIEMPO_MAXIMO_MS = 8_000;
 

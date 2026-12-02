@@ -66,6 +66,7 @@ La plataforma **no** avisa por mail cuando un cliente pide o verifica su dominio
 ### 4. n8n: probar los mails nuevos (no mandé ninguno de prueba, como pediste)
 El secreto del webhook no está en el repo, así que tampoco llamé al flujo en vivo. Probá con un email tuyo, uno de cada tipo:
 - [ ] **Cambio de plan** (`plan_modificado`): en `/plataforma`, cambiá el precio, un tope o las funciones de diseño de un plan que tenga un cliente de prueba, y dejá tildado "Avisarles por mail".
+- [ ] **Suscripción nueva** (`suscripcion_nueva`): después de pegar `n8n/validar-y-armar-mail.js` en el nodo del flujo, suscribite a un plan (o empezá una prueba gratis) y fijate que llegue a info@vezzadev.com un mail "Nueva suscripción" con el cliente, el plan y el botón a la plataforma, y que al responderlo le escriba al cliente.
 - [ ] **Baja** (`suscripcion_cancelada`): cancelá la suscripción de un cliente de prueba y fijate que el mail diga hasta cuándo sigue la tienda y traiga el botón para reactivar.
 - [ ] **Pedido** (`pedido_actualizado`): en una tienda de prueba, un pedido con tu email; pasalo a "Despachado" con "Avisarle por email" tildado. Tiene que salir con **el nombre de la tienda** como remitente y responder al email de contacto de la tienda.
 - [ ] Si algo sale mal, se vuelve atrás: en n8n, historial de versiones del flujo (versión `1009cd1c`), o el respaldo local `17863`. El código nuevo del nodo está también en `n8n/validar-y-armar-mail.js`.

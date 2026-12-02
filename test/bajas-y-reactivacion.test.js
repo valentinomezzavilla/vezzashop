@@ -184,7 +184,7 @@ test('sin n8n configurado, cancelar anda igual y el mail simplemente no sale', a
   const sinN8n = { ...servicios, avisar: crearNotificador(null) };
   const r = await cancelarSuscripcionDeTienda(sinN8n, tienda.id, { urlBase: `http://localhost:${puerto}` });
   assert.ok(r.suscripcion);
-  assert.equal(n8n.recibidos.length, 0);
+  assert.equal(n8n.recibidos.filter((a) => a.cuerpo.evento === 'suscripcion_cancelada').length, 0);
 });
 
 test('reactivar con días pagos: el primer cobro es el día del vencimiento (no se cobra de más)', async () => {

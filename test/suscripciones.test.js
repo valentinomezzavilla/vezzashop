@@ -192,7 +192,7 @@ test('mientras Mercado Pago no autorice, el formulario de cuenta sigue cerrado',
 test('al autorizarse se manda por n8n el link para crear la cuenta, una sola vez', async () => {
   const s = await suscripcionPaga();
   await sincronizarSuscripcion(servicios, s.mpId, { urlBase: URL_BASE }); // un segundo aviso de lo mismo
-  assert.equal(n8n.recibidos.length, 1);
+  assert.deepEqual(n8n.recibidos.map((a) => a.cuerpo.evento), ['pago_recibido', 'suscripcion_nueva'], 'cada mail sale una sola vez');
   const { cuerpo, secreto } = n8n.recibidos[0];
   assert.equal(secreto, SECRETO_N8N);
   assert.deepEqual(cuerpo, {
@@ -345,6 +345,20 @@ async function clienteConSuscripcion() {
 test('un cliente que ya existe pasa al plan al autorizarse, sin mail de "creá tu cuenta"', async () => {
   const { tienda } = await clienteConSuscripcion();
   assert.equal((await db.prepare('SELECT plan_id AS "planId" FROM tiendas WHERE id = ?').get(tienda.id)).planId, planes.esencial);
+  assert.deepEqual(n8n.recibidos.map((a) => a.cuerpo.evento), ['suscripcion_nueva'], 'solo se le avisa al equipo');
+  assert.equal(n8n.recibidos[0].cuerpo.tienda.nombre, 'Taller Luz');
+  assert.equal(n8n.recibidos[0].cuerpo.urlPlataforma, `${URL_BASE}/plataforma/clientes/${tienda.id}`);
+});
+
+test('el aviso al equipo no sale si n8n no está o si no hay a dónde mandar el link, y no se rompe nada', async () => {
+  const s = await suscripcionPaga();
+  n8n.recibidos.length = 0;
+  await db.prepare('UPDATE suscripciones SET aviso_alta_enviado_en = NULL WHERE id = ?').run(s.id);
+  await sincronizarSuscripcion(servicios, s.mpId); // sin urlBase: no se manda ni se marca como enviado
+  assert.equal(n8n.recibidos.length, 0);
+  assert.equal((await leerSuscripcion(db, s.id)).estado, 'autorizada');
+  assert.equal((await db.prepare('SELECT aviso_alta_enviado_en AS aviso FROM suscripciones WHERE id = ?').get(s.id)).aviso, null);
+  await sincronizarSuscripcion({ ...servicios, avisar: crearNotificador(null) }, s.mpId, { urlBase: URL_BASE }); // sin n8n: se anota igual y sigue todo
   assert.equal(n8n.recibidos.length, 0);
 });
 
@@ -421,7 +435,7 @@ test('el webhook valida la firma, no se cree lo que dice el cuerpo y responde bi
     mp.autorizar(s.mpId);
     assert.equal((await avisar(s.mpId, { cabeceras: firmado(s.mpId) })).status, 200);
     assert.equal((await leerSuscripcion(db, s.id)).estado, 'autorizada');
-    assert.equal(n8n.recibidos.length, 1);
+    assert.deepEqual(n8n.recibidos.map((a) => a.cuerpo.evento), ['pago_recibido', 'suscripcion_nueva']);
     assert.match(n8n.recibidos[0].cuerpo.urlCuenta, new RegExp(`^http://localhost:${servidor.address().port}/suscribirse/cuenta\\?t=`));
 
     // Un cobro por el aviso de cobros.

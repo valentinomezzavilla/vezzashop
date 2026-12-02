@@ -166,7 +166,10 @@ export async function sincronizarSuscripcion(servicios, mpId, { urlBase = null }
   const montoCentavos = remota.montoCentavos ?? suscripcion.montoCentavos;
   await db.prepare('UPDATE suscripciones SET estado = ?, proximo_cobro = ?, monto_centavos = ?, actualizada_en = ahora() WHERE id = ?').run(nuevo, proximoCobro, montoCentavos, suscripcion.id);
   const actual = { ...suscripcion, estado: nuevo, proximoCobro, montoCentavos };
-  if (nuevo === 'autorizada') await alEstarAutorizada(servicios, actual, urlBase);
+  if (nuevo === 'autorizada') {
+    await alEstarAutorizada(servicios, actual, urlBase);
+    await avisarSuscripcionNueva(servicios, actual, urlBase);
+  }
   // Se dio de baja por fuera de nuestro panel (por ejemplo, desde su cuenta de Mercado Pago): también se le avisa hasta cuándo tiene la tienda.
   // Las que nunca llegaron a autorizarse no cuentan: no hubo nada que cancelar.
   if (nuevo === 'cancelada' && (suscripcion.estado === 'autorizada' || suscripcion.estado === 'pausada')) await avisarBaja(servicios, actual, { urlBase });
@@ -263,12 +266,7 @@ async function avisarBaja(servicios, suscripcion, { urlBase }) {
   if (!suscripcion.tiendaId || !urlBase) return false;
   const { rows } = await db.prepare('UPDATE suscripciones SET aviso_baja_enviado_en = ahora() WHERE id = ? AND aviso_baja_enviado_en IS NULL RETURNING id').run(suscripcion.id);
   if (rows.length === 0) return false;
-  const titular = await db
-    .prepare(
-      `SELECT u.email, u.nombre, u.apellido, t.nombre AS "tiendaNombre", t.vence_en AS "venceEn"
-       FROM tiendas t LEFT JOIN usuarios u ON u.tienda_id = t.id WHERE t.id = ? ORDER BY u.id LIMIT 1`,
-    )
-    .get(suscripcion.tiendaId);
+  const titular = await titularDeTienda(db, suscripcion.tiendaId);
   const vigente = Boolean(titular?.venceEn) && titular.venceEn >= hoy();
   return avisar('suscripcion_cancelada', {
     email: titular?.email ?? suscripcion.emailPagador,
@@ -281,6 +279,33 @@ async function avisarBaja(servicios, suscripcion, { urlBase }) {
     accesoHastaTexto: vigente ? formatearDiaLargo(titular.venceEn) : '',
     vencida: !vigente,
     urlReactivar: `${urlBase}/admin/suscripcion`,
+  });
+}
+
+// El titular de la cuenta (el primer usuario de la tienda), con el vencimiento ya pago.
+const titularDeTienda = (db, tiendaId) =>
+  db
+    .prepare(
+      `SELECT u.email, u.nombre, u.apellido, t.nombre AS "tiendaNombre", t.vence_en AS "venceEn"
+       FROM tiendas t LEFT JOIN usuarios u ON u.tienda_id = t.id WHERE t.id = ? ORDER BY u.id LIMIT 1`,
+    )
+    .get(tiendaId);
+
+// Le avisa al equipo (n8n manda el mail a info@vezzadev.com) que alguien se suscribió a un plan: una cuenta nueva que pagó, un cliente que
+// cambia de plan o reactiva, o una prueba gratis. Se manda una sola vez por suscripción. Sin `urlBase` no se manda (el mail lleva el link a la ficha).
+export async function avisarSuscripcionNueva(servicios, suscripcion, urlBase) {
+  const { db, avisar } = servicios;
+  if (!urlBase) return false;
+  const { rows } = await db.prepare('UPDATE suscripciones SET aviso_alta_enviado_en = ahora() WHERE id = ? AND aviso_alta_enviado_en IS NULL RETURNING id').run(suscripcion.id);
+  if (rows.length === 0) return false;
+  const titular = suscripcion.tiendaId ? await titularDeTienda(db, suscripcion.tiendaId) : null;
+  return avisar('suscripcion_nueva', {
+    email: titular?.email ?? suscripcion.emailPagador,
+    nombre: titular?.nombre ?? '',
+    apellido: titular?.apellido ?? '',
+    tienda: { nombre: titular?.tiendaNombre ?? '' },
+    plan: { nombre: suscripcion.planNombre, precio: precioTexto(suscripcion.montoCentavos) },
+    urlPlataforma: `${urlBase}/plataforma/clientes${suscripcion.tiendaId ? `/${suscripcion.tiendaId}` : ''}`,
   });
 }
 

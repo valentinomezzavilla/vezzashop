@@ -294,9 +294,14 @@ test('la prueba gratis va directo al formulario, sin Mercado Pago, y deja la tie
   assert.equal(alta.status, 302);
   const { venceEn } = await db.prepare("SELECT vence_en AS \"venceEn\" FROM tiendas WHERE slug = 'casa-ana'").get();
   assert.equal(venceEn, sumarDias(hoy(), 7));
-  await esperar(() => n8n.recibidos.length > 0);
-  assert.equal(n8n.recibidos[0].cuerpo.evento, 'cuenta_creada');
-  assert.equal(n8n.recibidos[0].cuerpo.plan.precio, 'Gratis 7 días');
+  await esperar(() => n8n.recibidos.length > 1);
+  const aviso = (evento) => n8n.recibidos.find((a) => a.cuerpo.evento === evento).cuerpo;
+  assert.equal(aviso('cuenta_creada').plan.precio, 'Gratis 7 días');
+  // También se le avisa al equipo: la prueba no pasa por Mercado Pago, así que sale al crear la cuenta, ya con la tienda.
+  assert.equal(aviso('suscripcion_nueva').email, 'ana@correo.com');
+  assert.equal(aviso('suscripcion_nueva').tienda.nombre, 'Casa Ana');
+  assert.equal(aviso('suscripcion_nueva').plan.nombre, 'Prueba');
+  assert.equal(n8n.recibidos.length, 2);
 });
 
 test('un link inventado o de un pago sin confirmar no abre el formulario ni crea nada', async () => {
@@ -326,9 +331,14 @@ test('pagar y no completar el formulario manda por n8n el link para crear la cue
   const token = await pagar();
   await navegador.pedir(`/suscribirse/volver?t=${token}`); // confirma el pago, pero no completa nada
   await esperar(() => n8n.recibidos.length > 0);
-  assert.equal(n8n.recibidos.length, 1);
-  assert.equal(n8n.recibidos[0].cuerpo.evento, 'pago_recibido');
+  assert.deepEqual(n8n.recibidos.map((a) => a.cuerpo.evento), ['pago_recibido', 'suscripcion_nueva']);
   assert.equal(n8n.recibidos[0].cuerpo.urlCuenta, `http://localhost:${puerto}/suscribirse/cuenta?t=${token}`);
+  // Al equipo se le avisa apenas se paga, sin esperar a que cree la cuenta (todavía no hay tienda).
+  const { cuerpo } = n8n.recibidos[1];
+  assert.equal(cuerpo.email, 'ana@correo.com');
+  assert.equal(cuerpo.tienda.nombre, '');
+  assert.equal(cuerpo.plan.nombre, 'Esencial');
+  assert.equal(cuerpo.urlPlataforma, `http://localhost:${puerto}/plataforma/clientes`);
   // Y ese link, abierto en otro navegador, anda.
   const otroNavegador = crearNavegador(`http://127.0.0.1:${puerto}`);
   assert.match(await (await otroNavegador.pedir(`/suscribirse/cuenta?t=${token}`)).text(), /Pago confirmado/);

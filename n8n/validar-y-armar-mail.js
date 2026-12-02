@@ -2,6 +2,7 @@
 // El secreto ya lo validó el nodo Webhook (Header Auth).
 // Eventos de la plataforma (salen como VEZZA Shop): cuenta_creada, pago_recibido, plan_modificado, suscripcion_cancelada y casilla_clave_provisoria
 // (la contraseña provisoria de la casilla de mail de una tienda: es el único mail que lleva una contraseña, y va al mail con el que se suscribió).
+// Evento para el equipo: suscripcion_nueva (alguien se suscribió a un plan; va a info@vezzadev.com y el "responder" le escribe al cliente).
 // Eventos para la tienda (salen como VEZZA Shop, van a la casilla de la tienda o al email con el que se suscribió): aviso_tienda (qué pasó en su negocio:
 // pedido nuevo, pedido pagado, cambio de estado) y clave_restablecer (el link para elegir una clave nueva del panel).
 // Evento de una tienda (sale con el nombre de la tienda y responde a su contacto): pedido_actualizado.
@@ -15,10 +16,10 @@ const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const esLink = (v) => /^https:\/\/[^\s"'<>]{4,300}$/.test(v);
 const esEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
 
-const EVENTOS = ['cuenta_creada', 'pago_recibido', 'plan_modificado', 'suscripcion_cancelada', 'casilla_clave_provisoria', 'aviso_tienda', 'clave_restablecer', 'pedido_actualizado'];
+const EVENTOS = ['cuenta_creada', 'pago_recibido', 'plan_modificado', 'suscripcion_cancelada', 'suscripcion_nueva', 'casilla_clave_provisoria', 'aviso_tienda', 'clave_restablecer', 'pedido_actualizado'];
 const TIPOS_DE_AVISO = ['pedido_nuevo', 'pedido_pagado', 'pedido_estado'];
 const evento = clean(b.evento, 30);
-const destino = clean(b.email, 200).toLowerCase();
+let destino = clean(b.email, 200).toLowerCase(); // el de quien corresponde el aviso; en suscripcion_nueva pasa a ser el del equipo
 const nombre = linea(b.nombre, 120);
 const plan = obj(b.plan);
 const tienda = obj(b.tienda);
@@ -200,6 +201,35 @@ if (evento === 'cuenta_creada') {
     cierre: 'Si cancelaste por error o necesitás ayuda, respondé este mail.',
   }));
   asunto = 'Cancelaste tu suscripción de VEZZA Shop';
+} else if (evento === 'suscripcion_nueva') {
+  // Para el equipo, no para quien se suscribió: `email` es el del cliente y es a quien responde el "responder".
+  const urlPlataforma = clean(b.urlPlataforma, 300);
+  if (!esLink(urlPlataforma)) errores.push('urlPlataforma');
+  const emailCliente = destino;
+  const filas = [
+    ['Cliente', [nombre, linea(b.apellido, 120)].filter(Boolean).join(' ')],
+    ['Email', emailCliente],
+    ['Tienda', tiendaNombre || 'Todavía no creó la cuenta'],
+    ['Plan', planNombre],
+    ['Precio', planPrecio],
+  ].filter(([, valor]) => valor);
+  const cuadro = `<tr><td style="padding:0 0 20px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFFFFF;border:1px solid #D9D6CE;border-radius:10px">${filas
+    .map(([k, v]) => `<tr><td style="padding:10px 16px;border-bottom:1px solid #EFECE4;font-size:13px;color:#514F5C;width:38%">${esc(k)}</td><td style="padding:10px 16px;border-bottom:1px solid #EFECE4;font-size:15px;font-weight:bold;color:#15131C">${esc(v)}</td></tr>`)
+    .join('')}</table></td></tr>`;
+  ({ html, text } = mailVezza({
+    etiqueta: 'Nueva suscripción',
+    titulo: 'Nueva<br>suscripción',
+    tituloTexto: 'Nueva suscripción.',
+    parrafos: [`Alguien se suscribió al ${detallePlan}.`],
+    extraHtml: cuadro,
+    extraTexto: filas.map(([k, v]) => `${k}: ${v}`),
+    boton: 'Ver en la plataforma',
+    url: urlPlataforma,
+    cierre: 'Aviso automático de VEZZA Shop. Si respondés este mail, le escribís directo al cliente.',
+  }));
+  asunto = `Nueva suscripción: ${planNombre || 'plan'} · ${tiendaNombre || emailCliente}`.slice(0, 200);
+  destino = CORREO;
+  responderA = emailCliente;
 } else if (evento === 'casilla_clave_provisoria') {
   const casilla = obj(b.casilla);
   const direccion = clean(casilla.direccion, 200).toLowerCase();

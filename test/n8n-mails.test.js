@@ -105,6 +105,33 @@ const TIENDA = {
   whatsappTienda: 'https://wa.me/5493511234567', urlPedido: 'https://nube.vezzadev.com/pedido/abc123', direccionTienda: 'Av. Colón 1234',
 };
 
+test('suscripcion_nueva va al equipo (no a quien se suscribió), responde al cliente y lleva todo escapado', () => {
+  const base = {
+    email: 'Ana@Correo.com', nombre: 'Ana', apellido: 'Pérez', tienda: { nombre: 'Casa <Ana>' },
+    plan: { nombre: 'Esencial', precio: '$ 12.900 / mes' }, urlPlataforma: 'https://tiendas.vezzadev.com/plataforma/clientes/7',
+  };
+  const r = correr(aviso('suscripcion_nueva', base));
+  assert.equal(r.valido, true, JSON.stringify(r.errores));
+  assert.equal(r.destino, 'info@vezzadev.com');
+  assert.equal(r.responderA, 'ana@correo.com');
+  assert.equal(r.desde, 'VEZZA Shop <info@vezzadev.com>');
+  assert.equal(r.asunto, 'Nueva suscripción: Esencial · Casa <Ana>');
+  assert.ok(r.html.includes('Casa &lt;Ana&gt;') && !r.html.includes('Casa <Ana>'), 'escapa el HTML del nombre de la tienda');
+  assert.ok(r.html.includes('Ana Pérez') && r.html.includes('ana@correo.com'));
+  assert.ok(r.html.includes('href="https://tiendas.vezzadev.com/plataforma/clientes/7"'));
+  assert.ok(sinNbsp(r.text).includes('Plan: Esencial') && sinNbsp(r.text).includes('Precio: $ 12.900 / mes') && !r.text.includes('<br>'));
+  sinBasura(r, 'suscripcion_nueva');
+  // Una cuenta que todavía no existe (pagó y no completó el formulario).
+  const sinCuenta = correr(aviso('suscripcion_nueva', { ...base, nombre: '', apellido: '', tienda: { nombre: '' } }));
+  assert.equal(sinCuenta.valido, true);
+  assert.ok(sinCuenta.html.includes('Todavía no creó la cuenta') && !sinCuenta.html.includes('Cliente'));
+  assert.equal(sinCuenta.asunto, 'Nueva suscripción: Esencial · ana@correo.com');
+  // Lo incompleto no sale, y un asunto no puede traer saltos de línea.
+  assert.equal(correr(aviso('suscripcion_nueva', { ...base, email: 'no-es-un-mail' })).valido, false);
+  assert.equal(correr(aviso('suscripcion_nueva', { ...base, urlPlataforma: 'http://inseguro.com' })).valido, false, 'solo links https');
+  assert.doesNotMatch(correr(aviso('suscripcion_nueva', { ...base, plan: { nombre: 'Es\r\nBcc: x@y.com' } })).asunto, /[\r\n]/);
+});
+
 test('pedido_actualizado sale con el nombre de la tienda, responde a su contacto y lleva el seguimiento', () => {
   const r = correr(aviso('pedido_actualizado', avisoDePedido(PEDIDO, TIENDA)));
   assert.equal(r.valido, true, JSON.stringify(r.errores));

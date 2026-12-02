@@ -116,7 +116,13 @@ test('contratar un plan lleva a Mercado Pago y, al volver autorizado, queda en e
   assert.ok(plano.includes('Esencial · $ 12.900,00 por mes'), 'muestra el plan y lo que se cobra');
   assert.ok(plano.includes('próximo cobro el 15/1/2030'));
   assert.equal((await db.prepare('SELECT plan_id AS "planId" FROM tiendas WHERE id = ?').get(tienda.id)).planId, planes.esencial);
-  assert.equal(n8n.recibidos.length, 0, 'un cliente que ya existe no recibe el mail de "creá tu cuenta"');
+  // No recibe el mail de "creá tu cuenta": solo se le avisa al equipo, una vez (aunque la pantalla se vuelva a abrir).
+  assert.deepEqual(n8n.recibidos.map((a) => a.cuerpo.evento), ['suscripcion_nueva']);
+  const { cuerpo } = n8n.recibidos[0];
+  assert.equal(cuerpo.email, 'luz@taller.com');
+  assert.equal(cuerpo.tienda.nombre, tienda.nombre);
+  assert.equal(cuerpo.plan.nombre, 'Esencial');
+  assert.equal(cuerpo.urlPlataforma, `http://localhost:${puerto}/plataforma/clientes/${tienda.id}`);
 });
 
 test('cada cobro aprobado se ve en la lista de pagos y extiende el vencimiento', async () => {

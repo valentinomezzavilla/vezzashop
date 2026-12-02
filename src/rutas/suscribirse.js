@@ -11,7 +11,7 @@ import { esAutoservicio, leerPlan, planDeDiseno } from '../plataforma.js';
 import { pedirAccion } from '../casillas.js';
 import { armarPlanes, precioDe } from '../landing.js';
 import { armarAvisoCuentaCreada } from '../notificaciones.js';
-import { crearCuentaDeSuscripcion, estadoDelEnlace, idDeToken, iniciarSuscripcion, leerSuscripcion, sincronizarSuscripcion } from '../suscripciones.js';
+import { avisarSuscripcionNueva, crearCuentaDeSuscripcion, estadoDelEnlace, idDeToken, iniciarSuscripcion, leerSuscripcion, sincronizarSuscripcion } from '../suscripciones.js';
 import { tokenCsrf, verificarCsrf } from '../csrf.js';
 import { crearLimite } from '../util/limite.js';
 import { dominioDeTiendas, urlPanel, urlTienda } from '../util/dominios.js';
@@ -183,6 +183,8 @@ export function rutasSuscribirse({ servicios, config }) {
       precio: `${precio} ${unidad}`.trim(),
       urlPanel: `${urlBase(req)}/admin`,
     }));
+    // La prueba gratis no pasa por Mercado Pago: su aviso al equipo sale acá, con la cuenta ya creada (el pago, al autorizarse).
+    if (suscripcion.estado === 'prueba') void avisarSuscripcionNueva(servicios, { ...suscripcion, tiendaId: tienda.id }, urlBase(req));
     // La casilla de mail propia, si el plan la incluye: se pide sin esperar. Si falla, el alta sigue y se la puede pedir después desde Cuenta.
     void pedirCasillaDeAlta(req, tienda);
     res.redirect('/admin/inicio');
