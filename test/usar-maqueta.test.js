@@ -4,7 +4,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { once } from 'node:events';
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { abrirBase } from '../src/db.js';
@@ -15,7 +15,8 @@ import { actualizarAjustes, agregarBanner, borrarBanner, leerAjustes, listarBann
 import { borrarImagen, guardarImagen } from '../src/imagenes.js';
 import { funcionesDePreset } from '../src/diseno-por-plan.js';
 import { borrarArchivo, listarArchivos } from '../src/marca.js';
-import { borrarMaqueta, datosParaUsar, entregarMaqueta, pedirMaqueta } from '../src/maquetas.js';
+import { borrarMaqueta, datosParaUsar, entregarMaqueta, inferirEstilo, pedirMaqueta } from '../src/maquetas.js';
+import { leerBloques } from '../src/portada.js';
 import { CLAVES_DE_ITEMS, deshacerUso, leerUso, proponerUso, usarMaqueta } from '../src/usar-maqueta.js';
 import { crearNavegador, pedirConHost, PNG, otraFoto } from './ayudantes.js';
 
@@ -74,7 +75,9 @@ const TEXTOS = {
   valores: [{ titulo: 'Uno', texto: 'Uno bien' }, { titulo: 'Dos', texto: 'Dos bien' }, { titulo: 'Tres', texto: 'Tres bien' }],
   cierre: 'Gracias por visitarnos',
 };
+// Los cinco cambios de siempre (los que usan casi todos los tests) y la lista completa, en el orden en que se muestran.
 const TODOS = ['colorPrincipal', 'logo', 'franjaTexto', 'descripcion', 'banner'];
+const ORDEN = ['colorPrincipal', 'estilo', 'logo', 'franjaTexto', 'descripcion', 'portada', 'banner'];
 
 // Una tienda con la sesión iniciada, en un plan con las funciones del punto de partida dado (o de una lista) y, si se pide, con tope de banners.
 async function tienda({ nivel = 'acompanado', maxBanners = null } = {}) {
@@ -177,7 +180,7 @@ test('la propuesta: cada cambio con lo que hay ahora y lo que quedaría, y por q
   await conKit(t, { color: '#aa3300', logo: true, fotos: 2 });
   const id = await maquetaLista(t);
   const propuesta = await propuestaDe(t, id);
-  assert.deepEqual(propuesta.items.map((i) => i.clave), TODOS, 'en el orden de siempre');
+  assert.deepEqual(propuesta.items.map((i) => i.clave), ORDEN, 'en el orden en que se muestran');
   assert.ok(propuesta.hayAplicables && propuesta.items.every((i) => i.aplicable && i.motivo === null));
 
   const color = itemDe(propuesta, 'colorPrincipal');
@@ -277,7 +280,9 @@ test('la pantalla de confirmación muestra cada cambio con su casilla y no cambi
   const antes = await leerAjustes(db, t.tiendaId);
   const html = await pagina(t, `/admin/marca/maqueta/${id}/usar`);
   assert.ok(html.includes('Usar esta maqueta en tu tienda') && html.includes('Todavía no se cambió nada'));
-  for (const clave of TODOS) assert.match(html, new RegExp(`<input type="checkbox" name="items" value="${clave}" checked>`), clave);
+  for (const clave of ORDEN.filter((c) => c !== 'banner')) assert.match(html, new RegExp(`<input type="checkbox" name="items" value="${clave}" checked>`), clave);
+  // El banner usa la misma foto que la presentación de la portada: se puede tildar, pero no viene tildado.
+  assert.ok(html.includes('<input type="checkbox" name="items" value="banner">'));
   assert.ok(html.includes('#aa3300') && html.includes('#1a1a1a'), 'el color de ahora y el nuevo');
   assert.ok(html.includes(TEXTOS.anuncio) && html.includes(TEXTOS.sobreTexto), 'los textos nuevos');
   assert.ok(html.includes('Un anuncio &lt;de&gt; hoy'), 'lo de ahora, escapado');
@@ -591,6 +596,131 @@ test('"usar" y "deshacer" son cosa de cada tienda: lo que una hace no toca a la 
   assert.ok(await leerUso(db, b.tiendaId));
 });
 
-test('las claves de lo que se puede llevar son las cinco de siempre', () => {
-  assert.deepEqual(CLAVES_DE_ITEMS, TODOS);
+test('las claves de lo que se puede llevar son las de la pantalla, en su orden', () => {
+  assert.deepEqual(CLAVES_DE_ITEMS, ORDEN);
+});
+
+// ---------- El estilo y el diseño de la portada ----------
+
+const bloquesDe = async (t) => leerBloques((await leerAjustes(db, t.tiendaId)).portadaBloques);
+const guardarEstilo = (t, estilo, color = '#aa3300') => t.nav.enviar('/admin/marca', { colorPrincipal: color, estilo }, { desde: '/admin/marca' });
+
+test('la propuesta de estilo y de portada: lo que hay ahora, lo que quedaría y por qué no se puede', async () => {
+  const t = await tienda();
+  await conKit(t, { fotos: 1 });
+  assert.equal((await guardarEstilo(t, 'elegante')).status, 302);
+  const id = await maquetaLista(t);
+  const propuesta = await propuestaDe(t, id);
+
+  const estilo = itemDe(propuesta, 'estilo');
+  assert.deepEqual([estilo.aplicable, estilo.ahora, estilo.nuevo, estilo.valor], [true, 'Del sistema · esquinas redondeadas', 'Elegante · esquinas rectas', { fuente: 'elegante', esquinas: 'rectas' }]);
+  const portada = itemDe(propuesta, 'portada');
+  assert.equal(portada.aplicable, true);
+  assert.deepEqual(portada.ahora.nombres, ['Banners de bienvenida', 'Productos destacados', 'Catálogo de productos'], 'la portada de siempre');
+  assert.deepEqual(portada.nuevo.nombres, ['Banners de bienvenida', 'Presentación', 'Productos destacados', 'Catálogo de productos', 'Tres puntos fuertes', 'Sobre la tienda']);
+  assert.equal(portada.nuevo.conFoto, true);
+
+  // Tu tienda ya lo tiene así.
+  await usar(t, id, ['estilo']);
+  assert.equal(itemDe(await propuestaDe(t, id), 'estilo').motivo, 'Tu tienda ya tiene este estilo.');
+  // Sin plan con portada personalizable, esa no (el estilo sí: es de todos los planes).
+  const sinPortada = await tienda({ nivel: ['kit_de_marca'] });
+  await conKit(sinPortada);
+  const propuestaSin = await propuestaDe(sinPortada, await maquetaLista(sinPortada));
+  assert.deepEqual([itemDe(propuestaSin, 'portada').aplicable, itemDe(propuestaSin, 'portada').motivo], [false, 'Tu plan no incluye la portada personalizable.']);
+  assert.equal(itemDe(propuestaSin, 'estilo').aplicable, true);
+  // Sin textos no hay portada que armar.
+  const sinTextos = await tienda();
+  await conKit(sinTextos);
+  const propuestaSinTextos = await propuestaDe(sinTextos, await maquetaLista(sinTextos, null));
+  assert.equal(itemDe(propuestaSinTextos, 'portada').aplicable, false);
+});
+
+test('sin estilo elegido se deduce del rubro, y una maqueta anterior (sin kit) usa el de hoy', async () => {
+  const t = await tienda();
+  await conKit(t);
+  await t.nav.enviar('/admin/marca', { colorPrincipal: '#aa3300', rubro: 'Zapatillas y deportes' }, { desde: '/admin/marca' });
+  const propuesta = await propuestaDe(t, await maquetaLista(t));
+  assert.equal(itemDe(propuesta, 'estilo').valor.fuente, 'geometrica', 'un rubro deportivo es "audaz"');
+  // La cuenta es la misma que hace el flujo de n8n: si una cambia, la otra tiene que cambiar.
+  const lineas = (texto) => texto.split('\n').filter((l) => l.includes('.test(r)')).map((l) => l.trim());
+  assert.deepEqual(lineas(inferirEstilo.toString()), lineas(readFileSync(new URL('../n8n/maqueta-armar.js', import.meta.url), 'utf8')));
+});
+
+test('usar el diseño de la portada arma los bloques como la maqueta, con la foto del kit, y la tienda los muestra', async () => {
+  const t = await tienda();
+  await conKit(t, { fotos: 1 });
+  await guardarEstilo(t, 'audaz');
+  const id = await maquetaLista(t);
+  const kit = await listarArchivos(db, t.tiendaId);
+  assert.equal((await usar(t, id, ['estilo', 'portada'])).status, 302);
+
+  const ajustes = await leerAjustes(db, t.tiendaId);
+  assert.deepEqual([ajustes.fuente, ajustes.esquinas], ['geometrica', 'suaves']);
+  const bloques = await bloquesDe(t);
+  assert.deepEqual(bloques.map((b) => b.id), ['banners', 'presentacion', 'destacados', 'catalogo', 'valores', 'sobre']);
+  const presentacion = bloques.find((b) => b.id === 'presentacion');
+  assert.equal(presentacion.tipo, 'imagen_texto');
+  assert.deepEqual([presentacion.props.titulo, presentacion.props.texto, presentacion.props.botonTexto, presentacion.props.botonEnlace, presentacion.props.colorFondo],
+    [TEXTOS.eslogan, TEXTOS.bajada, TEXTOS.boton, '/#catalogo', 'marca']);
+  // La foto es una copia propia de la tienda, anotada como imagen del editor.
+  assert.ok(hayArchivo(t, presentacion.props.imagen) && !kit.some((a) => a.archivo === presentacion.props.imagen));
+  assert.ok(await db.prepare('SELECT 1 FROM portada_imagenes WHERE tienda_id = ? AND archivo = ?').get(t.tiendaId, presentacion.props.imagen));
+  assert.deepEqual(bloques.find((b) => b.id === 'valores').props.titulo2, 'Dos');
+  assert.equal(bloques.find((b) => b.id === 'sobre').props.titulo, TEXTOS.sobreTitulo);
+
+  // La vidriera la dibuja, con el botón que baja al catálogo.
+  const html = await vidriera(t);
+  for (const texto of [TEXTOS.eslogan, TEXTOS.bajada, 'Tres puntos fuertes'.length ? 'Uno bien' : '', TEXTOS.sobreTexto, 'id="catalogo"', 'href="/#catalogo"', `/subidas/${t.tiendaId}/`]) assert.ok(html.includes(texto), `falta ${texto}`);
+  // Y la pantalla dice qué se llevó.
+  const pantalla = await pagina(t, '/admin/marca/maqueta');
+  assert.ok(pantalla.includes('Tipografía y esquinas') && pantalla.includes('Presentación, Productos destacados'));
+});
+
+test('sin fotos en el kit, la presentación es un bloque de texto centrado, sin imagen', async () => {
+  const t = await tienda();
+  await conKit(t, { fotos: 0 });
+  const id = await maquetaLista(t);
+  assert.equal(itemDe(await propuestaDe(t, id), 'portada').nuevo.conFoto, false);
+  await usar(t, id, ['portada']);
+  const presentacion = (await bloquesDe(t)).find((b) => b.id === 'presentacion');
+  assert.deepEqual([presentacion.tipo, presentacion.props.alineacion], ['texto', 'centro']);
+});
+
+test('deshacer devuelve la portada y el estilo de antes, y borra la foto que se copió', async () => {
+  const t = await tienda();
+  await conKit(t, { fotos: 1 });
+  const propia = [{ id: 'mio', tipo: 'texto', props: { titulo: 'Mi bloque' } }, { id: 'catalogo', tipo: 'catalogo', props: {} }];
+  await actualizarAjustes(db, t.tiendaId, { portadaBloques: JSON.stringify(propia), fuente: 'suave', esquinas: 'rectas' });
+  const id = await maquetaLista(t);
+  const antes = await leerAjustes(db, t.tiendaId);
+  const archivosAntes = archivosDe(t);
+
+  await usar(t, id, ['estilo', 'portada']);
+  const foto = (await bloquesDe(t)).find((b) => b.id === 'presentacion').props.imagen;
+  assert.ok(hayArchivo(t, foto));
+  assert.equal((await deshacer(t)).status, 302);
+  assert.deepEqual(await leerAjustes(db, t.tiendaId), antes, 'portada y estilo como estaban');
+  assert.deepEqual((await bloquesDe(t)).map((b) => b.id), ['mio', 'catalogo']);
+  assert.ok(!hayArchivo(t, foto) && !(await db.prepare('SELECT 1 FROM portada_imagenes WHERE tienda_id = ? AND archivo = ?').get(t.tiendaId, foto)));
+  assert.deepEqual(archivosDe(t), archivosAntes, 'ni un archivo de más');
+});
+
+test('deshacer no pisa la portada ni el estilo que el cliente cambió después', async () => {
+  const t = await tienda();
+  await conKit(t, { fotos: 0 });
+  await guardarEstilo(t, 'elegante');
+  const id = await maquetaLista(t);
+  await usar(t, id, ['estilo', 'portada']);
+  // Después de usar la maqueta, el cliente cambia la letra y mueve un bloque.
+  await actualizarAjustes(db, t.tiendaId, { fuente: 'moderna' });
+  const editada = (await bloquesDe(t)).filter((b) => b.id !== 'sobre');
+  await actualizarAjustes(db, t.tiendaId, { portadaBloques: JSON.stringify(editada) });
+
+  await deshacer(t);
+  const ajustes = await leerAjustes(db, t.tiendaId);
+  assert.equal(ajustes.fuente, 'moderna', 'la letra que eligió después se queda');
+  assert.equal(ajustes.esquinas, 'redondeadas', 'las esquinas, que no tocó, vuelven');
+  assert.ok(!(await bloquesDe(t)).some((b) => b.id === 'sobre') && (await bloquesDe(t)).some((b) => b.id === 'presentacion'), 'la portada que armó después no se toca');
+  assert.ok((await pagina(t, '/admin/marca/maqueta')).includes('No tocamos diseño de la portada porque lo cambiaste después.'));
 });

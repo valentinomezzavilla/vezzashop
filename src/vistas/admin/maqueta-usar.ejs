@@ -17,7 +17,7 @@
       <% for (const item of propuesta.items) { %>
         <li class="usar-item<%= item.aplicable ? '' : ' usar-item-no' %>">
           <label class="casilla usar-casilla">
-            <input type="checkbox" name="items" value="<%= item.clave %>"<%= item.aplicable ? ' checked' : ' disabled' %>>
+            <input type="checkbox" name="items" value="<%= item.clave %>"<%= item.aplicable ? (item.sugerido ? ' checked' : '') : ' disabled' %>>
             <strong><%= item.titulo %></strong>
           </label>
           <p class="ayuda"><%= item.ayuda %></p>

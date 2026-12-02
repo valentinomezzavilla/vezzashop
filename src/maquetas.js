@@ -10,6 +10,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { arbolCategorias } from './vidriera.js';
 import { urlMiniatura } from './imagenes.js';
+import { esEstilo } from './marca.js';
 import { formatearPesos } from './util/formato.js';
 
 export const MAX_POR_DIA = 3;
@@ -85,7 +86,18 @@ export function instantaneaDelKit({ marca, archivos }) {
     colorPrincipal: marca.colorPrincipal || '',
     logo: archivos.find((a) => a.tipo === 'logo')?.archivo ?? null,
     foto: archivos.find((a) => a.tipo === 'foto')?.archivo ?? null,
+    estilo: esEstilo(marca.estilo) ? marca.estilo : inferirEstilo(marca.rubro),
   };
+}
+
+// Si el cliente no eligió un estilo, se deduce del rubro. Es la misma cuenta que hace el flujo de n8n (n8n/maqueta-armar.js, inferirEstilo): así el estilo que se
+// guarda con el pedido es el que se ve en la maqueta, y se puede llevar a la tienda. Si cambiás una, cambiá la otra.
+export function inferirEstilo(rubro) {
+  const r = String(rubro ?? '').toLowerCase();
+  if (/joy|perfum|vino|bodega|deco|arte|libr|galer|antigu|cuero/.test(r)) return 'elegante';
+  if (/ni[ñn]o|beb[eé]|mascota|jugue|pan\b|dulce|torta|artesan|vela|jab[oó]n|natural|planta|c[aá]lid/.test(r)) return 'calido';
+  if (/deport|gym|moto|bici|gamer|tecno|skate|surf|urban|calzado|zapatill/.test(r)) return 'audaz';
+  return 'moderno';
 }
 const ARCHIVO_DEL_KIT = /^[\w-]{1,80}\.webp$/;
 function kitGuardado(texto) {
@@ -97,7 +109,7 @@ function kitGuardado(texto) {
   }
   if (!crudo || typeof crudo !== 'object') return null;
   const archivo = (valor) => (typeof valor === 'string' && ARCHIVO_DEL_KIT.test(valor) ? valor : null);
-  return { colorPrincipal: /^#[0-9a-f]{6}$/.test(String(crudo.colorPrincipal)) ? crudo.colorPrincipal : '', logo: archivo(crudo.logo), foto: archivo(crudo.foto) };
+  return { colorPrincipal: /^#[0-9a-f]{6}$/.test(String(crudo.colorPrincipal)) ? crudo.colorPrincipal : '', logo: archivo(crudo.logo), foto: archivo(crudo.foto), estilo: esEstilo(crudo.estilo) ? crudo.estilo : '' };
 }
 
 // Lo que hace falta para llevar una maqueta lista a la tienda: sus textos y el kit de cuando se pidió (null si no se guardaron).

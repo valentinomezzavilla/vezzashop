@@ -4,6 +4,6 @@
   en su orden, con el catálogo en el lugar que le dio (ver src/portada.js). En las demás páginas, solo el catálogo. Recibe `bloques` (sin él, solo el catálogo).
 %>
 <% for (const [indice, bloque] of (locals.bloques ?? [{ id: 'catalogo', tipo: 'catalogo', props: {} }]).entries()) { %>
-  <% if (bloque.tipo === 'catalogo') { %><div class="bloque-catalogo"><%- include('catalogo-listado') %></div><% } else { %><%- include(`portada-${bloque.tipo}`, { bloque, esPrimero: indice === 0 }) %><% } %>
+  <% if (bloque.tipo === 'catalogo') { %><div class="bloque-catalogo" id="catalogo"><%- include('catalogo-listado') %></div><% } else { %><%- include(`portada-${bloque.tipo}`, { bloque, esPrimero: indice === 0 }) %><% } %>
 <% } %>
 <%- include('pie') %>

@@ -622,11 +622,14 @@ bloqueada (explica qué es y qué planes la incluyen) y nada se guarda ni se pid
 - **Maqueta web.** Piden "Armar mi maqueta", esperan unos segundos (la página se actualiza sola) y la ven en una vista previa, en tamaño de computadora o de celular, o en pantalla completa.
   Estados: *generando*, *lista* y *con problemas* (con el motivo, para pedir otra). Se guardan las últimas 5 y se pueden ver o borrar. Es una **maqueta**: no cambia la tienda real hasta que el cliente toca *Usar en mi tienda*.
 - **Usar en mi tienda.** Con una maqueta lista, el botón lleva a una pantalla que muestra cada cambio como **ahora → nuevo**, con una casilla por cada uno (todo tildado de entrada), y recién al confirmar se hace.
-  Se puede llevar: el **color principal** del kit, el **logo** del kit (se copia como el logo de la tienda), el texto de la **franja de anuncios**, el **Sobre la tienda** (la descripción) y un **banner de bienvenida** con la
-  primera foto del kit (se suma a los que ya hay: no reemplaza ninguno, y solo si el plan deja lugar). Los textos son los que escribió la IA, así que la pantalla pide leerlos antes.
-  Lo que no se puede (la maqueta no guardó sus textos, el kit no tiene logo, el plan no tiene lugar para otro banner...) sale sin casilla y con el motivo. No toca nada más del diseño: ni colores de fondo, ni portada, ni CSS.
+  Se puede llevar: el **color principal** del kit, la **tipografía y las esquinas** (el estilo de la maqueta: el que el cliente eligió en su kit o, si no eligió, el que se deduce del rubro), el **logo** del kit (se copia como el
+  logo de la tienda), el texto de la **franja de anuncios**, el **Sobre la tienda** (la descripción), el **diseño de la portada** y un **banner de bienvenida** con la primera foto del kit (se suma a los que ya hay: no reemplaza
+  ninguno, y solo si el plan deja lugar). El **diseño de la portada** arma los bloques de Diseñar como la maqueta —banners, presentación (con la primera foto del kit, o solo texto si no hay), destacados, catálogo, tres puntos
+  fuertes y sobre la tienda— y **reemplaza los bloques que había** (los banners cargados se mantienen); después se ajusta desde Diseñar. Como la presentación ya lleva la foto, el banner no viene tildado (se puede tildar igual).
+  Los textos son los que escribió la IA, así que la pantalla pide leerlos antes. Lo que no se puede (la maqueta no guardó sus textos ni su estilo, el kit no tiene logo, el plan no incluye la portada personalizable, no hay lugar
+  para otro banner...) sale sin casilla y con el motivo. No toca nada más del diseño: ni colores de fondo, ni cabecera, ni pie, ni CSS.
 - **Deshacer.** Después de usar una maqueta, la página de la maqueta muestra qué se llevó y un botón **Deshacer** que vuelve a lo de antes. No pisa lo que el cliente cambió después (si cambió la franja desde Diseño,
-  la franja se queda como está y se lo avisa), saca el banner que se sumó y se queda con el logo de antes. Solo se deshace **lo último**: usar otra maqueta reemplaza a la anterior (lo ya puesto queda puesto).
+  la franja se queda como está y se lo avisa; la letra y las esquinas se vuelven atrás por separado; la portada, solo si sigue como la dejó la maqueta), saca el banner y la foto de la presentación que se sumaron y se queda con el logo de antes. Solo se deshace **lo último**: usar otra maqueta reemplaza a la anterior (lo ya puesto queda puesto).
 
 Límites: una maqueta en camino por tienda (la base rechaza el segundo pedido aunque lleguen a la vez), **3 cada 24 horas** (cuentan las que llegaron a n8n; las que no pudo recibir, no),
 y una que n8n nunca entrega pasa a *con problemas* a los 15 minutos. Hace falta al menos un logo o una foto en el kit (o el logo que ya tiene la tienda en Diseño).
@@ -668,7 +671,7 @@ Responde `200 { ok: true }` (con `repetida: true` si es el mismo resultado otra 
 averiguar cuáles existen), `409` si la maqueta ya estaba resuelta con otro estado, `413` si pesa más de 1 MB, `422` si el HTML no sirve (la maqueta pasa a *con problemas*) y `429` por demasiados intentos.
 
 Lo que se lleva a la tienda (`src/usar-maqueta.js`) sale siempre de lo que la plataforma ya sabe de esa maqueta (el kit de cuando se pidió, guardado con el pedido, y sus textos), nunca de lo que mande el navegador: el formulario
-solo dice cuáles de los cinco cambios quiere, y se ignora lo que no es uno de ellos o no se puede. Todo se aplica junto, en una transacción y con la tienda bloqueada; las imágenes se copian antes (si una falla, no se cambió nada) y
+solo dice cuáles de los siete cambios quiere, y se ignora lo que no es uno de ellos o no se puede. Todo se aplica junto, en una transacción y con la tienda bloqueada; las imágenes se copian antes (si una falla, no se cambió nada) y
 lo de antes queda anotado (`maqueta_usada`, una fila por tienda) para poder deshacerlo.
 
 Cómo se cuida (`src/maquetas.js`):
@@ -913,7 +916,7 @@ src/
   notificaciones.js      avisos a n8n (el flujo que manda los mails de alta)
   marca.js               kit de marca (función del plan): colores y datos de la marca, y los logos y fotos que sube el cliente
   maquetas.js            maquetas web: pedido a n8n con su token, entrega (el HTML y los textos de la IA), límites, y la limpieza del HTML que entrega n8n
-  usar-maqueta.js        llevar una maqueta a la tienda real (color, logo, franja, sobre la tienda, banner) y deshacerlo
+  usar-maqueta.js        llevar una maqueta a la tienda real (color, estilo, logo, franja, sobre la tienda, portada, banner) y deshacerlo
   plataforma.js          superadmin: cuentas, planes y clientes (alta, cobro, suspensión)
   estado.js              si una tienda está abierta o cerrada (suspensión a mano o cierre al vencer)
   limites.js             topes del plan de cada tienda, uso y estado de cobro
