@@ -31,7 +31,13 @@
     </div>
   </div>
 <% } else if (hayErrores) { %>
-  <p class="checkout-aviso" role="alert"><%- icono('alerta', { tamano: 20 }) %><span>Revisá los campos marcados para terminar tu pedido.</span></p>
+  <div class="checkout-aviso" role="alert">
+    <%- icono('alerta', { tamano: 20 }) %>
+    <div>
+      <strong>Revisá <%= Object.keys(errores).length === 1 ? 'este dato' : 'estos datos' %> para terminar tu pedido</strong>
+      <ul><% for (const [campo, mensaje] of Object.entries(errores)) { %><li><a href="#<%= campo === 'entrega' || campo === 'pago' ? `paso-${campo}` : campo %>"><%= mensaje %></a></li><% } %></ul>
+    </div>
+  </div>
 <% } %>
 
 <form class="checkout" method="post" action="/checkout" data-checkout-formulario novalidate>

@@ -25,6 +25,7 @@
   --ok-fondo: #ecfdf3;
   --aviso: #a15c07;
   --aviso-fondo: #fffbeb;
+  --oferta-fondo: #fff1e6;
   --error: #b91c1c;
   /* Verdes de WhatsApp oscurecidos para que el blanco encima cumpla contraste (3:1 ícono, 4.5:1 texto). */
   --whatsapp: #1faa53;
@@ -34,6 +35,10 @@
   --fuente-titulos: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, "Segoe UI", Roboto, sans-serif;
   --fuente-texto: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, "Segoe UI", Roboto, sans-serif;
 
+  /* Escala compartida con el panel (admin.css): espaciado de 4/8px, letra y mínimo para tocar con el dedo. */
+  --e1: 4px; --e2: 8px; --e3: 12px; --e4: 16px; --e5: 24px; --e6: 32px; --e7: 48px;
+  --t-xs: .75rem; --t-sm: .875rem; --t-base: 1rem; --t-lg: 1.25rem; --t-xl: 1.75rem;
+  --toque: 44px;
   --radio-chico: 10px;
   --radio: 14px;
   --radio-grande: 20px;
@@ -112,6 +117,8 @@ h2 { font-size: 1.15rem; }
 p { margin: 0; }
 
 :focus-visible { outline: 2px solid var(--anillo); outline-offset: 3px; }
+/* Un halo claro alrededor del anillo: sin él, el azul se pierde sobre un fondo o un acento azul. Los botones llevan su propio box-shadow, por eso quedan afuera. */
+:focus-visible:not(.boton, .campo *, .ordenar select) { box-shadow: 0 0 0 5px rgb(255 255 255 / .55); }
 
 .icono { flex-shrink: 0; }
 
@@ -140,7 +147,7 @@ p { margin: 0; }
 }
 .boton:hover { filter: brightness(.92); }
 .boton:active:not(:disabled) { transform: scale(.98); }
-.boton-chico { min-height: 40px; padding: 0 1.1rem; font-size: .875rem; }
+.boton-chico { min-height: var(--toque); padding: 0 1.1rem; font-size: .875rem; }
 .boton-grande { min-height: 54px; font-size: 1rem; }
 .boton-bloque { width: 100%; }
 .boton-contorno { background: var(--fondo); color: var(--texto); box-shadow: inset 0 0 0 1px var(--borde-fuerte); }
@@ -167,7 +174,7 @@ p { margin: 0; }
 .enlace { background: none; border: 0; padding: 0; color: var(--texto-suave); font: inherit; font-size: .875rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; transition: color var(--rapido); }
 .enlace:hover { color: var(--texto); }
 
-.casilla { display: flex; gap: .6rem; align-items: center; min-height: 40px; cursor: pointer; }
+.casilla { display: flex; gap: .6rem; align-items: center; min-height: var(--toque); cursor: pointer; }
 .casilla input { flex-shrink: 0; width: 18px; height: 18px; margin: 0; accent-color: var(--acento); }
 
 /* ---------- Franja y cabecera ---------- */
@@ -365,7 +372,7 @@ p { margin: 0; }
 .ordenar { display: flex; gap: .5rem; align-items: center; }
 .ordenar label { display: inline-flex; gap: .4rem; align-items: center; color: var(--texto-suave); font-size: .875rem; white-space: nowrap; }
 .ordenar select {
-  min-height: 40px;
+  min-height: var(--toque);
   padding: 0 2.3rem 0 1rem;
   border: 0;
   border-radius: 99px;
@@ -384,7 +391,7 @@ p { margin: 0; }
 .chips { display: flex; gap: .5rem; flex-wrap: wrap; margin: 0 0 2rem; }
 .chip {
   display: inline-flex; align-items: center; gap: .35rem;
-  min-height: 38px;
+  min-height: var(--toque);
   padding: 0 1rem;
   border: 0;
   border-radius: 99px;
@@ -448,14 +455,16 @@ p { margin: 0; }
 .etiquetas { position: absolute; top: .65rem; left: .65rem; z-index: 1; display: flex; gap: .3rem; }
 .etiqueta { display: inline-flex; align-items: center; padding: .2rem .5rem; border-radius: 6px; font: 600 .75rem/1.25 var(--fuente-texto); letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .etiqueta-oferta { background: var(--oferta); color: #fff; }
+.etiqueta-pocas { background: var(--aviso-fondo); color: var(--aviso); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--aviso) 30%, transparent); }
 .etiqueta-sin-stock { background: rgb(24 24 27 / .82); color: #fff; }
 
 .datos { display: grid; gap: .2rem; padding: 0 .1rem; }
-.marca-producto { font-size: .6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--texto-tenue); }
+.marca-producto { font-size: var(--t-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--texto-tenue); }
 .nombre { font-size: .9375rem; font-weight: 500; line-height: 1.4; text-underline-offset: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.precio { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .45rem; margin-top: .1rem; font-family: var(--fuente-titulos); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.015em; }
+.precio { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .45rem; margin-top: .1rem; font-family: var(--fuente-titulos); font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.015em; }
 .precio small { font: 500 .8125rem var(--fuente-texto); color: var(--texto-tenue); }
 .precio s { font: 400 .8125rem var(--fuente-texto); color: var(--texto-tenue); }
+.precio-cuota { font-size: var(--t-xs); color: var(--texto-suave); line-height: 1.35; }
 .precio-transferencia { font-size: .8125rem; color: var(--ok); font-weight: 500; }
 @media (max-width: 480px) { .nombre { font-size: .875rem; } .precio { font-size: .9375rem; } }
 
@@ -655,7 +664,7 @@ body:has(.bloque-completo) { overflow-x: clip; }
 /* min-width: 0 para que un email largo se corte con puntos suspensivos en vez de ensanchar la página. */
 .pie-categorias { flex: 3 1 340px; min-width: 0; }
 .pie-contacto { flex: 1.4 1 220px; min-width: 0; }
-.pie-titulo { margin: 0 0 .65rem; color: var(--texto); font-size: .6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; }
+.pie-titulo { margin: 0 0 .65rem; color: var(--texto); font-size: var(--t-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; }
 .pie-dato { display: flex; gap: .5rem; align-items: flex-start; margin: 0; color: var(--texto-suave); }
 .pie-dato .icono { margin-top: .1rem; flex-shrink: 0; color: var(--texto-tenue); }
 .pie-dato a { color: var(--texto); text-underline-offset: .2em; }
@@ -714,7 +723,7 @@ body:has(.bloque-completo) { overflow-x: clip; }
 
 /* Firma de Vezza: conserva los colores de la marca, sean cuales sean los de la tienda (ver src/util/vezza.js). */
 .vezza-firma { --vezza-tinta: #13121a; --vezza-acento: #3b2ee4; display: inline-grid; justify-items: center; gap: .5rem; }
-.vezza-etiqueta { font-size: .6875rem; line-height: 1; letter-spacing: .01em; color: var(--texto-tenue); }
+.vezza-etiqueta { font-size: var(--t-xs); line-height: 1; letter-spacing: .01em; color: var(--texto-tenue); }
 .vezza-logo { display: block; width: 50px; height: auto; color: var(--vezza-tinta); overflow: visible; }
 polygon.vz-a, path.vz-a { fill: var(--vezza-acento); }
 .pie-copyright .vezza-firma { display: inline-flex; align-items: center; gap: .6rem; }
@@ -828,7 +837,8 @@ dialog::backdrop { background: rgb(9 9 11 / .38); -webkit-backdrop-filter: blur(
 .carrito-cabecera { display: flex; justify-content: space-between; align-items: center; padding: .75rem .75rem .75rem 1.35rem; border-bottom: 1px solid var(--borde); }
 .carrito-cabecera h2 { font-size: 1.1875rem; }
 .carrito-cuerpo { flex: 1; overflow-y: auto; padding: 1.1rem 1.35rem; overscroll-behavior: contain; }
-.carrito-cuerpo[aria-busy] { opacity: .55; }
+.carrito-cuerpo[aria-busy] { cursor: progress; }
+.carrito-cuerpo[aria-busy]:not(:has(.esqueleto)) { opacity: .55; }
 .carrito-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.1rem; }
 .carrito-linea { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: .9rem; align-items: start; padding-bottom: 1.1rem; border-bottom: 1px solid var(--borde); animation: linea-entrar 280ms var(--suave) backwards; }
 .carrito-linea:last-child { padding-bottom: 0; border-bottom: 0; }
@@ -919,7 +929,7 @@ dialog::backdrop { background: rgb(9 9 11 / .38); -webkit-backdrop-filter: blur(
 .filtros summary { list-style: none; }
 .filtros summary::-webkit-details-marker { display: none; }
 .filtros[open] summary { background: var(--superficie); }
-.filtros-cuenta { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: var(--acento); color: var(--acento-texto); font-size: .6875rem; font-variant-numeric: tabular-nums; }
+.filtros-cuenta { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: var(--acento); color: var(--acento-texto); font-size: var(--t-xs); font-variant-numeric: tabular-nums; }
 .filtros-panel {
   position: absolute; z-index: 5; top: calc(100% + 8px); right: 0;
   width: min(320px, calc(100vw - 2 * var(--margen)));
@@ -933,7 +943,7 @@ dialog::backdrop { background: rgb(9 9 11 / .38); -webkit-backdrop-filter: blur(
   animation: menu-abrir 200ms var(--suave);
 }
 .filtros-panel fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: .1rem; }
-.filtros-panel legend { padding: 0; margin-bottom: .35rem; font-size: .6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--texto-tenue); }
+.filtros-panel legend { padding: 0; margin-bottom: .35rem; font-size: var(--t-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--texto-tenue); }
 .rango-precio { display: flex; align-items: center; gap: .5rem; }
 .rango-precio label { flex: 1; min-width: 0; }
 .campo-pesos { display: flex; align-items: center; gap: .2rem; min-height: 44px; padding: 0 .75rem; border-radius: var(--radio-chico); background: var(--fondo); color: var(--texto-tenue); box-shadow: inset 0 0 0 1px var(--borde-campo); transition: box-shadow var(--rapido); }
@@ -1149,6 +1159,33 @@ dialog::backdrop { background: rgb(9 9 11 / .38); -webkit-backdrop-filter: blur(
   }
 }
 @keyframes revelar { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Estados de carga ---------- */
+
+/* Esqueleto: una caja gris con un brillo que cruza (solo transform: sin movimiento queda quieta). */
+.esqueleto { position: relative; display: block; overflow: hidden; border-radius: var(--radio-chico); background: var(--superficie-hover); }
+.esqueleto-linea { height: .9rem; }
+.esqueleto-foto { aspect-ratio: 1; border-radius: var(--radio-foto); }
+.esqueleto::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .55), transparent); transform: translateX(-100%); }
+.esqueleto-corto { width: 55%; }
+.sugerencias-cargando { display: grid; gap: .75rem; padding: 1rem .6rem .4rem; }
+.carrito-esqueleto { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: .9rem; padding-bottom: 1.1rem; }
+.carrito-esqueleto > div { display: grid; gap: .55rem; align-content: center; }
+.carrito-esqueleto .esqueleto-foto { width: 72px; aspect-ratio: 4 / 5; }
+/* Botón ocupado: un aro que gira delante del texto. */
+.boton[aria-busy="true"]::before { content: ""; flex-shrink: 0; width: 1rem; height: 1rem; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; }
+.boton[aria-busy="true"] { pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .esqueleto::after { animation: brillo 1.4s var(--suave) infinite; }
+  .boton[aria-busy="true"]::before { animation: girar 700ms linear infinite; }
+}
+@keyframes brillo { to { transform: translateX(100%); } }
+@keyframes girar { to { transform: rotate(360deg); } }
+
+/* En pantallas táctiles, todo lo que se toca mide al menos 44 px. */
+@media (pointer: coarse) {
+  .navegacion-item > :is(a, button), .pie-enlaces a, .pie-mas > summary { min-height: var(--toque); }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; animation-delay: 0s !important; scroll-behavior: auto !important; }

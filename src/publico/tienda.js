@@ -118,6 +118,13 @@ function panelCarrito() {
     const items = carrito.items();
     if (items.length === 0) return vacio();
     lista.setAttribute('aria-busy', 'true');
+    // La primera vez, esqueletos con la forma de las líneas; al cambiar una cantidad no, para que no parpadee.
+    if (!lista.querySelector('.carrito-linea')) {
+      lista.replaceChildren(...items.slice(0, 3).map(() =>
+        el('div', { class: 'carrito-esqueleto', 'aria-hidden': 'true' },
+          el('span', { class: 'esqueleto esqueleto-foto' }),
+          el('div', {}, el('span', { class: 'esqueleto esqueleto-linea' }), el('span', { class: 'esqueleto esqueleto-linea esqueleto-corto' })))));
+    }
     let variantes = [];
     try {
       const respuesta = await fetch(`/api/carrito?skus=${encodeURIComponent(items.map((i) => i.sku).join(','))}`);
@@ -538,6 +545,7 @@ function buscador() {
     espera = setTimeout(async () => {
       pedido?.abort();
       pedido = new AbortController();
+      if (!sugerencias.firstChild) sugerencias.replaceChildren(el('div', { class: 'sugerencias-cargando', 'aria-hidden': 'true' }, el('span', { class: 'esqueleto esqueleto-linea' }), el('span', { class: 'esqueleto esqueleto-linea esqueleto-corto' })));
       try {
         const respuesta = await fetch(`/api/buscar?q=${encodeURIComponent(texto)}`, { signal: pedido.signal });
         mostrarSugerencias(texto, await respuesta.json());

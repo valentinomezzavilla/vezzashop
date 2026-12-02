@@ -15,7 +15,10 @@
     </div>
     <div class="etiquetas">
       <% if (p.stock === 0) { %><span class="etiqueta etiqueta-sin-stock">Sin stock</span>
-      <% } else if (off) { %><span class="etiqueta etiqueta-oferta">-<%= off %>%</span><% } %>
+      <% } else { %>
+        <% if (off) { %><span class="etiqueta etiqueta-oferta">-<%= off %>%</span><% } %>
+        <% if (estadoStock(p.stock).clase === 'pocas') { %><span class="etiqueta etiqueta-pocas">¡Últimas!</span><% } %>
+      <% } %>
     </div>
     <div class="datos">
       <% if (p.marca) { %><span class="marca-producto"><%= p.marca %></span><% } %>
@@ -25,6 +28,7 @@
         <%= formatearPrecio(p.precioDesde) %>
         <% if (off) { %><s><%= formatearPrecio(p.precioLista) %></s><% } %>
       </span>
+      <% if (extra.cuota) { %><span class="precio-cuota"><%= ajustes.cuotasSinInteres %> cuotas sin interés de <%= extra.cuota %></span><% } %>
       <% if (extra.transferencia) { %><span class="precio-transferencia"><%= extra.transferencia %> con transferencia</span><% } %>
     </div>
   </a>

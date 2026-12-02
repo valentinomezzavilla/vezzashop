@@ -156,8 +156,10 @@ export function tarjetaDeBloque(bloque, indice, ctx) {
     title: 'Arrastrá para mover',
   }, icono('mover'));
   // El boceto es solo para mirar (aria-hidden): lo que lee un lector de pantalla es el resumen.
+  // El tipo va arriba, junto al asa y los botones; dentro del botón queda oculto para que el lector de pantalla lo diga igual.
+  const tipo = el('span', { clase: 'bloque-tipo', 'data-seleccionar': true, texto: def.titulo });
   const cuerpo = el('button', { type: 'button', clase: 'bloque-cuerpo', 'data-seleccionar': true, 'aria-pressed': elegido ? 'true' : 'false' },
-    el('span', { clase: 'bloque-tipo', texto: def.titulo }),
+    el('span', { clase: 'visualmente-oculto', texto: `${def.titulo}. ` }),
     el('span', { 'aria-hidden': 'true', clase: 'boceto-caja' }, bocetoDeBloque(bloque, ctx)),
     el('span', { clase: `bloque-resumen${dicho ? '' : ' bloque-sin-contenido'}`, texto: dicho ?? 'Sin contenido todavía: completalo para que se vea en tu tienda' }),
     conErrores ? el('span', { clase: 'bloque-error', texto: 'Hay campos para revisar' }) : null,
@@ -167,6 +169,6 @@ export function tarjetaDeBloque(bloque, indice, ctx) {
     el('button', { type: 'button', clase: 'boton-icono boton-icono-chico', 'data-bajar': true, 'aria-label': `Bajar «${def.titulo}»`, title: 'Bajar', disabled: indice === bloques.length - 1 }, icono('abajo')),
     def.obligatorio ? null : el('button', { type: 'button', clase: 'boton-icono boton-icono-chico boton-icono-peligro', 'data-quitar': true, 'aria-label': `Quitar «${def.titulo}»`, title: 'Quitar este bloque' }, icono('cerrar')),
   );
-  li.append(asa, cuerpo, acciones);
+  li.append(asa, tipo, acciones, cuerpo);
   return li;
 }

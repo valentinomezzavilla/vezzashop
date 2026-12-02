@@ -367,6 +367,7 @@ function iniciar(raiz, datos) {
     campoBloques.value = JSON.stringify(bloques);
     campoEstilo.value = JSON.stringify(estilo);
     raiz.dataset.guardando = '1';
+    estadoEl.textContent = 'Guardando…';
   });
   window.addEventListener('beforeunload', (evento) => {
     if (raiz.dataset.sucio === '1' && !raiz.dataset.guardando) {

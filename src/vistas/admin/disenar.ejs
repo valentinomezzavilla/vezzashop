@@ -7,12 +7,12 @@
 <%- include('../parciales/cabecera', { titulo: 'Diseñar', extraModulo: '/disenar/editor.js' }) %>
 <header class="encabezado">
   <div>
-    <h1>Diseñar tu tienda</h1>
-    <p class="texto-suave">Armá la página de inicio con bloques y elegí sus colores, la letra, la cabecera y el pie, todo desde acá. Arrastrá los bloques para ordenarlos: la cabecera va siempre arriba y el pie siempre abajo.</p>
+    <h1>Diseñar tu portada</h1>
+    <p class="texto-suave">Armá tu página de inicio con bloques y elegí colores, letra, cabecera y pie. Arrastrá los bloques para ordenarlos: la cabecera va siempre arriba y el pie siempre abajo.</p>
   </div>
   <div class="acciones">
-    <% if (locals.urlMiTienda) { %><a class="boton boton-secundario" href="<%= urlMiTienda %>" target="_blank" rel="noopener"><%- icono('externo', { tamano: 16 }) %> Ver mi tienda</a><% } %>
-    <a class="boton boton-secundario" href="/admin/diseno"><%- icono('izquierda', { tamano: 16 }) %> Volver a Diseño</a>
+    <% if (locals.urlMiTienda) { %><a class="boton boton-secundario boton-chico" href="<%= urlMiTienda %>" target="_blank" rel="noopener"><%- icono('externo', { tamano: 16 }) %> Ver mi tienda</a><% } %>
+    <a class="boton boton-secundario boton-chico" href="/admin/diseno"><%- icono('izquierda', { tamano: 16 }) %> Volver a Diseño</a>
   </div>
 </header>
 
@@ -78,7 +78,7 @@
 
       <aside class="disenar-panel" aria-labelledby="panel-titulo" data-panel>
         <h2 id="panel-titulo">Propiedades</h2>
-        <p class="ayuda" data-panel-vacio>Elegí un bloque de tu portada para completarlo.</p>
+        <div class="panel-vacio" data-panel-vacio><%- icono('paleta', { tamano: 28 }) %><strong>Nada elegido todavía</strong><p class="ayuda">Tocá un bloque de tu portada, la cabecera o el pie para cambiar cómo se ven.</p></div>
         <div data-panel-campos></div>
       </aside>
     </div>
