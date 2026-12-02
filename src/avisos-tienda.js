@@ -2,7 +2,7 @@
 // Salen por el mismo flujo de n8n que el resto de los mails (ver notificaciones.js), con los eventos:
 //  - aviso_tienda:    { evento, email, tienda: { nombre }, tipo, titulo, mensaje, filas: [[etiqueta, valor]], items: [texto], boton, url, responderA }
 //                     tipo: 'pedido_nuevo' | 'pedido_pagado' | 'pedido_estado'. Va a todas las tiendas con un plan que incluye la casilla de mail.
-//  - clave_restablecer: { evento, email, nombre, tienda: { nombre }, urlRestablecer, enCasilla, vigenciaMinutos }
+//  - clave_restablecer: { evento, email, nombre, tienda: { nombre }, urlRestablecer, vigenciaMinutos }
 //                     El link para elegir una clave nueva. Va a la casilla de la tienda si tiene una activa; si no, al email con el que se suscribió.
 //
 // A dónde llegan: a la casilla de la tienda (camisetas@vezzadev.com) si está activa. Mientras no la tenga (se está creando, falló, está suspendida),

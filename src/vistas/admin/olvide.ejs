@@ -3,7 +3,7 @@
   <div class="ingreso-icono" aria-hidden="true"><%- icono('candado', { tamano: 24 }) %></div>
   <h1>Recuperá tu clave</h1>
   <% if (enviado) { %>
-    <p class="aviso aviso-ok" role="status"><%- icono('check', { tamano: 18 }) %><span>Listo. Si <strong><%= email %></strong> tiene una cuenta, en unos minutos te llega un mail con el link para elegir una clave nueva. Si tu tienda tiene casilla de mail propia, te llega ahí; si no, a ese mismo email.</span></p>
+    <p class="aviso aviso-ok" role="status"><%- icono('check', { tamano: 18 }) %><span>Listo. Si <strong><%= email %></strong> tiene una cuenta, en unos minutos te llega un mail con el link para elegir una clave nueva. Revisá también la carpeta de spam.</span></p>
     <p class="texto-suave">El link vale 1 hora y se puede usar una sola vez. Si no llega, mirá en spam o <a href="/admin/olvide">pedilo de nuevo</a>.</p>
     <p><a class="boton boton-bloque boton-grande" href="/admin/ingresar">Volver a ingresar</a></p>
   <% } else { %>

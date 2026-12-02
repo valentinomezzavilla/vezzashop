@@ -238,7 +238,7 @@ test('el login ofrece "¿Olvidaste tu clave?" y la pantalla pide el email', asyn
   assert.match(html, /action="\/admin\/olvide"/);
 });
 
-test('el link para recuperar la clave va a la casilla de la tienda, y con él se elige una clave nueva', async () => {
+test('el link para recuperar la clave va al email de la cuenta (aunque la tienda tenga casilla), y con él se elige una clave nueva', async () => {
   const t = await tienda({ conSesion: false });
   const nav = crearNavegador(base());
   const respuesta = await olvide(nav, t.email.toUpperCase());
@@ -248,8 +248,8 @@ test('el link para recuperar la clave va a la casilla de la tienda, y con él se
   assert.ok(!pantalla.includes(t.direccion), 'no se muestra a dónde fue: eso diría que la cuenta existe');
 
   const [aviso] = await esperarAvisos('clave_restablecer');
-  assert.equal(aviso.email, t.direccion, 'a la casilla de la tienda, no al email personal');
-  assert.equal(aviso.enCasilla, true);
+  assert.equal(aviso.email, t.email, 'al email con el que se pidió, no a la casilla de la tienda');
+  assert.notEqual(aviso.email, t.direccion);
   assert.equal(aviso.tienda.nombre, `Nube ${contador}`);
   assert.equal(aviso.vigenciaMinutos, 60);
   assert.match(aviso.urlRestablecer, new RegExp(`^http://localhost:${puerto}/admin/restablecer/[\\w-]{43}$`));
@@ -289,8 +289,9 @@ test('el link para recuperar la clave va a la casilla de la tienda, y con él se
   assert.ok(await autenticar(db, t.email, 'clave-nueva-1'), 'no se cambió');
 });
 
-test('sin casilla (o con la casilla sin activar, o con un plan que no la incluye), el link va al email personal', async () => {
+test('con o sin casilla (activa, sin activar, suspendida, o con un plan que no la incluye), el link va siempre al email de la cuenta', async () => {
   const casos = [
+    await tienda({ casilla: 'activa', conSesion: false }),
     await tienda({ casilla: null, conSesion: false }),
     await tienda({ casilla: 'pendiente', conSesion: false }),
     await tienda({ casilla: 'suspendida', conSesion: false }),
@@ -300,7 +301,6 @@ test('sin casilla (o con la casilla sin activar, o con un plan que no la incluye
     await olvide(crearNavegador(base()), t.email);
     const avisos = await esperarAvisos('clave_restablecer', i + 1);
     assert.equal(avisos.at(-1).email, t.email, `caso ${i}`);
-    assert.equal(avisos.at(-1).enCasilla, false);
   }
 });
 

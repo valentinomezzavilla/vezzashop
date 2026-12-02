@@ -1,13 +1,12 @@
 // "Olvidé mi clave" del panel de una tienda. El flujo:
 //  1. pedirRestablecer: se escribe el email con el que se suscribió. Si existe, se genera un link de un solo uso (vale una hora) y se manda por mail
-//     a la casilla de la tienda (camisetas@vezzadev.com) si tiene una activa; si no, a ese mismo email (ver destinoDeCorreo en avisos-tienda.js).
+//     a ese mismo email, tenga o no la tienda una casilla propia (la casilla puede ser justo a lo que no se puede entrar).
 //  2. leerRestablecer / restablecerClave: el link lleva a elegir una clave nueva. Al usarlo se borran todos los links del usuario y se cierran sus sesiones.
 //
 // Cómo se cuida: el link tiene 256 bits al azar y en la base queda solo su SHA-256; sirve una vez y vence a la hora; pedir uno nuevo anula los anteriores;
 // y nunca se revela si un email tiene cuenta (la respuesta es la misma exista o no).
 import { createHash, randomBytes } from 'node:crypto';
 import { enTransaccion } from './db.js';
-import { destinoDeCorreo } from './avisos-tienda.js';
 import { hashClave } from './claves.js';
 import { LARGO_MINIMO_CLAVE } from './tiendas.js';
 
@@ -43,13 +42,11 @@ export async function pedirRestablecer(db, { email, urlBase, avisar, ahora = new
       .run(usuario.id, hashDe(token), comoTexto(ahora), comoTexto(new Date(ahora.getTime() + MINUTOS_DE_VIGENCIA * 60_000)));
   });
 
-  const destino = await destinoDeCorreo(db, usuario.tiendaId, usuario.email);
   const enviado = await avisar('clave_restablecer', {
-    email: destino.email,
+    email: usuario.email,
     nombre: usuario.nombre ?? '',
     tienda: { nombre: usuario.tiendaNombre },
     urlRestablecer: `${urlBase}/admin/restablecer/${token}`,
-    enCasilla: destino.enCasilla,
     vigenciaMinutos: MINUTOS_DE_VIGENCIA,
   });
   return { enviado: Boolean(enviado) };
