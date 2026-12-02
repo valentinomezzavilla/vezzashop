@@ -1,0 +1,91 @@
+<%#
+  La portada con el diseño de una maqueta web (ver src/tema-maqueta.js): la misma plantilla que arma n8n (n8n/maqueta-armar.js), con lo real de la tienda.
+  Portada con la foto del kit, la franja que corre, las categorías, los destacados, el catálogo completo, los tres puntos fuertes, el "sobre" y la galería.
+  Recibe `maqueta`: { textos, fotos: [{ grande, mediana, medidas }], categorias, palabras }, más todo lo del catálogo (catalogo-listado.ejs) y `destacados`.
+%>
+<%
+  const t = maqueta.textos;
+  const [portada, sobre, ...galeria] = maqueta.fotos;
+  const svg = {
+    corazon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/></svg>',
+    escudo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>',
+    estrella: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5L2.6 9.8l6.5-.9L12 3Z"/></svg>',
+  };
+  // El botón de la portada baja a los productos: a los destacados si hay y, si no, al catálogo.
+  const anclaProductos = destacados.length ? '#destacados' : '#productos';
+  const grupo = `<div class="mq-grupo">${[...maqueta.palabras, ...maqueta.palabras].map((p) => `<span>${p.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])}</span>`).join('')}</div>`;
+%>
+<section class="mq-portada" aria-labelledby="mq-eslogan">
+  <div class="mq-portada-texto">
+    <h1 id="mq-eslogan"><%= t.eslogan %></h1>
+    <% if (t.bajada) { %><p><%= t.bajada %></p><% } %>
+    <a class="mq-boton" href="<%= anclaProductos %>"><%= t.boton %></a>
+  </div>
+  <div class="mq-portada-imagen">
+    <% if (portada) { %>
+      <img src="<%= portada.grande %>" alt=""<%- portada.medidas ? ` width="${portada.medidas.ancho}" height="${portada.medidas.alto}"` : '' %> fetchpriority="high" decoding="async">
+    <% } else { %>
+      <div class="mq-deco" aria-hidden="true"></div>
+    <% } %>
+    <span class="mq-anillo" aria-hidden="true"></span>
+    <% if (t.valores.length) { %><div class="mq-insignia"><i aria-hidden="true"><%- svg.estrella %></i><span><%= t.valores[0].titulo %></span></div><% } %>
+  </div>
+  <div class="mq-ola" aria-hidden="true"></div>
+</section>
+
+<% if (maqueta.palabras.length) { %>
+  <div class="mq-cinta" aria-hidden="true"><div class="mq-pista"><%- grupo %><%- grupo %></div></div>
+<% } %>
+
+<% if (maqueta.categorias.length) { %>
+  <section class="mq-seccion" aria-labelledby="mq-categorias">
+    <h2 id="mq-categorias" class="mq-titulo">Categorías</h2>
+    <div class="mq-categorias">
+      <% for (const categoria of maqueta.categorias) { %>
+        <a class="mq-categoria" href="<%= urlCategoria(categoria) %>"><span><%= categoria.nombre %></span><span aria-hidden="true">→</span></a>
+      <% } %>
+    </div>
+  </section>
+<% } %>
+
+<% if (destacados.length) { %>
+  <section class="mq-seccion" id="destacados" aria-labelledby="mq-destacados">
+    <h2 id="mq-destacados" class="mq-titulo"><%= ajustes.tituloDestacados %></h2>
+    <ul class="grilla">
+      <% for (const [n, p] of destacados.entries()) { %><%- include('tarjeta-producto', { p, prioridad: n < 4 }) %><% } %>
+    </ul>
+  </section>
+<% } %>
+
+<div class="bloque-catalogo mq-seccion mq-catalogo" id="productos"><%- include('catalogo-listado') %></div>
+
+<% if (t.valores.length) { %>
+  <section class="mq-seccion mq-valores" aria-label="Por qué elegirnos">
+    <% for (const [n, v] of t.valores.entries()) { %>
+      <div class="mq-valor">
+        <div class="mq-circulo"><%- [svg.corazon, svg.escudo, svg.estrella][n] %></div>
+        <h3><%= v.titulo %></h3>
+        <% if (v.texto) { %><p><%= v.texto %></p><% } %>
+      </div>
+    <% } %>
+  </section>
+<% } %>
+
+<% if (t.sobreTitulo || t.sobreTexto) { %>
+  <section class="mq-seccion mq-sobre<%= sobre ? '' : ' mq-sobre-solo' %>" aria-labelledby="mq-sobre">
+    <div>
+      <h2 id="mq-sobre" class="mq-titulo"><%= t.sobreTitulo || tienda.nombre %></h2>
+      <% if (t.sobreTexto) { %><p><%= t.sobreTexto %></p><% } %>
+    </div>
+    <% if (sobre) { %><div class="mq-marco"><img src="<%= sobre.mediana %>" alt="" loading="lazy" decoding="async"></div><% } %>
+  </section>
+<% } %>
+
+<% if (galeria.length) { %>
+  <section class="mq-seccion" aria-labelledby="mq-galeria">
+    <h2 id="mq-galeria" class="mq-titulo">En imágenes</h2>
+    <div class="mq-galeria<%= galeria.length === 3 || galeria.length === 6 ? ' mq-bento' : '' %>">
+      <% for (const foto of galeria) { %><figure class="mq-foto"><img src="<%= foto.mediana %>" alt="" loading="lazy" decoding="async"></figure><% } %>
+    </div>
+  </section>
+<% } %>

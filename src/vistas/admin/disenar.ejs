@@ -2,7 +2,8 @@
   Diseñar: el editor de la página (ver src/portada.js, src/diseno-editor.js y publico/disenar/). La cabecera va fija arriba y el pie fijo abajo; en el medio, la lista de bloques que
   se arrastran y se completan; a la izquierda los bloques para sumar y los elementos de la página (toda la página, franja, cabecera y pie), y a la derecha las propiedades de lo elegido,
   con los colores. Todo lo que se arma vive en el navegador hasta que se toca "Guardar": ahí viaja como JSON en los campos `bloques` y `estilo`, y el servidor lo vuelve a validar.
-  Recibe: plan, datos (null si el plan no incluye la función) y datosJson (los mismos datos, listos para ir dentro de un <script>).
+  Recibe: plan, datos (null si el plan no incluye la función o si la tienda usa otro diseño), datosJson (los mismos datos, listos para ir dentro de un <script>) y
+  diseno (qué diseño usa la tienda: ver src/diseno-activo.js; no viene si el plan no incluye la función).
 %>
 <%- include('../parciales/cabecera', { titulo: 'Diseñar', extraModulo: '/disenar/editor.js' }) %>
 <header class="encabezado">
@@ -16,7 +17,16 @@
   </div>
 </header>
 
-<% if (!datos) { %>
+<% if (locals.diseno) { %><%- include('../parciales/diseno-activo', { modulo: 'dinamico', diseno }) %><% } %>
+
+<% if (!datos && locals.diseno) { %>
+  <%# Con otro diseño en uso, el editor no se abre: el aviso de arriba ofrece usar este. %>
+  <section class="tarjeta estado-vacio">
+    <%- icono('candado', { tamano: 32 }) %>
+    <h2>Diseñar está desactivado</h2>
+    <p class="texto-suave">Lo que armes acá se ve en tu tienda solo con el diseño dinámico en uso. Si ya lo usaste, lo que armaste quedó guardado y vuelve tal cual.</p>
+  </section>
+<% } else if (!datos) { %>
   <section class="tarjeta marca-bloqueo" aria-labelledby="disenar-bloqueo-titulo">
     <%- include('../parciales/plan-bloqueo', { plan, funcion: 'portada' }) %>
     <h2 id="disenar-bloqueo-titulo">¿Cómo funciona?</h2>

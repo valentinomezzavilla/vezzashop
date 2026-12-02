@@ -60,7 +60,9 @@ export const CATEGORIAS_PORTADA = {
 export const CATEGORIAS_EN_PORTADA = 8;
 export const CATEGORIAS_EN_PIE = 12;
 
-const AJUSTES_POR_DEFECTO = {
+export const AJUSTES_POR_DEFECTO = {
+  // Qué diseño usa la tienda: 'manual', 'dinamico' o 'maqueta' (ver diseno-activo.js).
+  disenoActivo: 'manual',
   logo: null,
   menuEstilo: 'barra',
   logoTamano: 'mediano',
@@ -112,6 +114,7 @@ const BOOLEANOS = new Set(['pagoTransferencia', 'pagoEfectivo', 'pagoMercadopago
 
 // Las claves de AJUSTES_POR_DEFECTO, como columnas de ajustes_tienda.
 const COLUMNAS = {
+  disenoActivo: 'diseno_activo',
   logo: 'logo',
   menuEstilo: 'menu_estilo',
   logoTamano: 'logo_tamano',

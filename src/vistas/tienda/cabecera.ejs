@@ -35,6 +35,8 @@
   <%# Tipografías de Google Fonts elegidas por la tienda (plan a medida). %>
   <% for (const hoja of (estilo.hojasExtra ?? [])) { %><link rel="stylesheet" href="<%= hoja %>"><% } %>
   <link rel="stylesheet" href="/tienda.css">
+  <%# Con la maqueta como diseño: su plantilla (la portada) y sus detalles en toda la tienda. %>
+  <% if (locals.temaMaqueta) { %><link rel="stylesheet" href="/tema-maqueta.css"><% } %>
   <style>:root { --acento: <%= ajustes.colorPrincipal %>; --acento-texto: <%= colorTexto %>; --logo-alto: <%= locals.logoAlto ?? 40 %>px;<%- estilo.variables ? ` ${estilo.variables};` : '' %> }</style>
   <%# Colores y CSS propio (Diseño, planes Acompañado y a medida): después de tienda.css para que lo pisen. Todo está validado, y el CSS propio no puede llevar "<". %>
   <% if (estilo.css) { %><style><%- estilo.css %></style><% } %>

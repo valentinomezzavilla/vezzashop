@@ -51,6 +51,8 @@ async function tienda(nivel = 'acompanado') {
   const { tienda: creada, clave } = await crearTienda(db, { nombre: `Casa ${contador}`, email: `${slug}@ejemplo.com`, slug });
   const planId = await crearPlan(db, { nombre: `Plan ${contador}`, precioCentavos: 1000, maxProductos: null, maxFotos: null, maxBanners: null, activo: true, funciones: funcionesDePreset(nivel) });
   await db.prepare('UPDATE tiendas SET plan_id = ? WHERE id = ?').run(planId, creada.id);
+  // Diseñar solo edita con el diseño dinámico en uso (ver diseno-activo.js).
+  await actualizarAjustes(db, creada.id, { disenoActivo: 'dinamico' });
   // Con productos (y uno destacado) la vidriera dibuja los destacados y el catálogo.
   const { productos } = interpretarHoja([['SKU', 'Nombre', 'Precio', 'Stock'], ['TAZA', 'Taza', 1500, 10], ['MATE', 'Mate', 2500, 10]]);
   await aplicarImportacion(db, creada.id, productos);

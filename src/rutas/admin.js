@@ -54,6 +54,7 @@ import {
 } from '../diseno-por-plan.js';
 import { arbolCategoriasAdmin } from '../categorias.js';
 import { planDeDiseno } from '../plataforma.js';
+import { MODOS, activarDiseno, esDeDiseno, esModo, estadoDelDiseno, modoDe, modoPermitido } from '../diseno-activo.js';
 import { limitesDeTienda, ampliarPlan } from '../limites.js';
 import { guardarImagen, borrarImagen, urlImagen, ErrorDeImagen, TAMANO_MAXIMO_IMAGEN, PROPORCION_BANNER, leerRecorte } from '../imagenes.js';
 import { ORDENES } from '../vidriera.js';
@@ -114,11 +115,13 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
 
   async function mostrarDiseno(req, res, { valores = null, errores = {}, status = 200 } = {}) {
     const { tiendaId } = req.session.usuario;
-    const ajustes = await leerAjustes(db, tiendaId);
+    const [ajustes, planDeLaTienda] = await Promise.all([leerAjustes(db, tiendaId), planDeDiseno(db, tiendaId)]);
     // Lo que el plan permite personalizar (ver diseno-por-plan.js). Acá se muestran los ajustes guardados, aunque el plan no los incluya.
     res.status(status).render('admin/diseno', {
+      // Qué diseño usa la tienda: con otro en uso, lo que es del diseño manual se ve desactivado (ver diseno-activo.js).
+      diseno: await estadoDelDiseno(db, tiendaId, { ajustes, funciones: planDeLaTienda.funciones }),
       plan: {
-        ...(await planDeDiseno(db, tiendaId)),
+        ...planDeLaTienda,
         opciones: {
           logoPosicion: LOGO_POSICIONES,
           pieEstilo: PIE_ESTILOS,
@@ -388,9 +391,16 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
     const { ajustes: basicos, errores: erroresBasicos } = validarAjustes(req.body);
     // Lo que depende del plan: lo que el plan no incluye se ignora aunque llegue en el formulario.
     const { funciones } = await datosDeDiseno(db, tiendaId);
-    const { ajustes: avanzados, errores: erroresAvanzados } = validarAvanzados(req.body, funciones, await leerAjustes(db, tiendaId));
-    const ajustes = { ...basicos, ...avanzados };
-    const errores = { ...erroresBasicos, ...erroresAvanzados };
+    const guardados = await leerAjustes(db, tiendaId);
+    const { ajustes: avanzados, errores: erroresAvanzados } = validarAvanzados(req.body, funciones, guardados);
+    let ajustes = { ...basicos, ...avanzados };
+    let errores = { ...erroresBasicos, ...erroresAvanzados };
+    // Con otro diseño en uso, el manual está desactivado: solo se guarda lo que es de la tienda (logo, catálogo, sobre, contacto), nunca el diseño.
+    if (modoDe(guardados) !== 'manual') {
+      const deLaTienda = (objeto) => Object.fromEntries(Object.entries(objeto).filter(([clave]) => !esDeDiseno(clave)));
+      ajustes = deLaTienda(ajustes);
+      errores = deLaTienda(errores);
+    }
     if (Object.keys(errores).length > 0) {
       if (req.file) errores.logo = 'Revisá los otros campos y volvé a elegir el logo.';
       return mostrarDiseno(req, res, { valores: req.body, errores, status: 400 });
@@ -413,6 +423,22 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
 
     req.session.aviso = { tipo: 'ok', texto: 'Listo, guardamos los cambios. Ya se ven en tu tienda.' };
     res.redirect('/admin/diseno');
+  });
+
+  // Pasa la tienda a usar otro diseño (manual, dinámico o la maqueta que ya usó): ver diseno-activo.js. Las maquetas nuevas se eligen en su pantalla.
+  router.post('/diseno/activar', verificarCsrf, async (req, res) => {
+    const { tiendaId } = req.session.usuario;
+    const modo = String(req.body.modo ?? '');
+    const volver = (tipo, texto) => {
+      req.session.aviso = { tipo, texto };
+      res.redirect(esModo(modo) ? MODOS[modo].ruta : '/admin/diseno');
+    };
+    if (!esModo(modo)) return volver('error', 'Ese diseño no existe.');
+    if (!modoPermitido(modo, (await datosDeDiseno(db, tiendaId)).funciones)) return volver('error', `Tu plan no incluye el ${MODOS[modo].titulo.toLowerCase()}.`);
+    const resultado = await activarDiseno(db, tiendaId, modo);
+    if (resultado.error) return volver('error', 'Todavía no usaste ninguna maqueta: elegí una lista y tocá "Usar este diseño".');
+    const otros = Object.keys(MODOS).filter((m) => m !== modo).map((m) => MODOS[m].titulo.toLowerCase());
+    volver('ok', resultado.cambio ? `Listo: tu tienda ahora usa el ${MODOS[modo].titulo.toLowerCase()}. El ${otros.join(' y el ')} quedaron desactivados, con lo que tenían guardado.` : `Tu tienda ya usa el ${MODOS[modo].titulo.toLowerCase()}.`);
   });
 
   router.post(

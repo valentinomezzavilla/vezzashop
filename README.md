@@ -288,6 +288,30 @@ Los colores no se aplican al checkout ni a la página del pedido (tienen sus pro
 confirmación como el precio y los topes, y figura entre los cambios que se avisan por mail a sus clientes (evento `plan_modificado`); cambiar solo la frase, la lista o el Recomendado se guarda sin más, porque a los
 clientes no les cambia nada. Todo está en `src/diseno-por-plan.js` (el catálogo de funciones, los puntos de partida, la validación y el estilo que se genera) y `src/plataforma.js` (la lectura y el guardado de los planes).
 
+### Un solo diseño a la vez
+
+La tienda se ve con **uno** de tres diseños, y solo con ese (`src/diseno-activo.js`):
+
+| Diseño | Dónde se arma | Función del plan |
+| --- | --- | --- |
+| **Diseño manual** | **Diseño** (`/admin/diseno`): cada opción elegida a mano, con la portada de siempre. | Todos |
+| **Diseño dinámico** | **Diseñar tu portada** (`/admin/disenar`): la portada con bloques y el resto de la página desde ahí. | Portada personalizable |
+| **Diseño de maqueta** | **Maqueta web** (`/admin/marca/maqueta`): la tienda se ve como la maqueta que armó n8n. | Kit de marca y maqueta web |
+
+Apenas se entra a cualquiera de las tres pantallas, un aviso dice **"Utilizando diseño …"**. Mientras uno está en uso, los otros dos quedan **desactivados**: en Diseño, lo que es del diseño se ve gris y no se envía; Diseñar no abre el
+editor; la maqueta muestra sus maquetas pero ninguna en uso. Cada pantalla desactivada tiene un botón para **usar ese diseño** (`POST /admin/diseno/activar`, o *Usar este diseño* en una maqueta lista). El servidor hace cumplir lo mismo
+aunque se arme el pedido a mano: Diseño ignora los campos de diseño, y Diseñar rechaza guardar, deshacer, subir imágenes y la vista previa.
+
+**Cada diseño queda guardado.** Los ajustes de diseño de `ajustes_tienda` (`CLAVES_DE_DISENO`: colores, letra, esquinas, cabecera, franja, pie, tarjetas, portada con bloques, CSS propio…) son los del manual o el dinámico, el que esté en
+uso; el otro queda en `disenos_guardados` y, al volver a él, vuelve tal cual. La primera vez que se usa uno arranca como copia de lo que hay (el manual, con la portada de siempre). La maqueta no toca esos ajustes: la vidriera los
+reemplaza al dibujar, así que al dejarla vuelve el diseño de antes. **Lo que no es diseño es de la tienda y vale para los tres**: el logo, los banners, *Sobre la tienda*, el contacto y las redes, el orden del catálogo, los productos sin
+stock y las categorías del menú. Si el plan deja de incluir el diseño en uso, la tienda se ve con el que tenía antes (sin borrar nada).
+
+**La tienda con una maqueta** (`src/tema-maqueta.js`, `vistas/tienda/portada-maqueta.ejs`, `publico/tema-maqueta.css`). Al usar una maqueta se guarda (`diseno_maqueta`, una fila por tienda) lo que hace falta para dibujarla: los colores y
+el estilo del kit de cuando se pidió, los textos de la IA y **copias propias** del logo y las fotos (borrar la maqueta o cambiar el kit no la rompe; usar otra borra las copias de la anterior). La portada se dibuja con la misma plantilla de la
+maqueta (presentación con degradé, franja que corre, categorías, destacados, catálogo, tres puntos fuertes, sobre la tienda y galería), pero con los **productos, precios, categorías y links reales** y el carrito andando; el catálogo, el
+producto y el checkout toman sus colores, su letra y sus esquinas. Los colores y los estilos son la misma cuenta que hace `n8n/maqueta-armar.js` (un test lo revisa). El movimiento solo corre sin *reducir movimiento*.
+
 ### Diseñar: el editor de la portada
 
 Con la función **Portada personalizable** del plan, en **Diseño → Diseñar tu portada** (`/admin/disenar`) el cliente arma la página de inicio de su tienda con **bloques** y cambia, desde la misma pantalla, **todo cómo se ve**: los colores,
@@ -309,7 +333,7 @@ La **cabecera** (con la franja de anuncios) va **siempre arriba** y el **pie sie
 fondo) y que el fondo llegue **de punta a punta** de la pantalla. Cada color se elige con un toque en una paleta, con el selector del navegador o escribiendo su código (`#rrggbb`), y **si el texto no se lee bien se avisa en el momento** (contraste
 mínimo de 4,5 a 1, el mismo control que en Diseño); el servidor lo vuelve a revisar y no deja guardar una combinación que no se lee.
 
-**Qué se cambia desde ahí** (los mismos ajustes de siempre, ver `src/diseno-editor.js`; en Diseño siguen estando y se ven los mismos valores):
+**Qué se cambia desde ahí** (los mismos ajustes de siempre, ver `src/diseno-editor.js`; solo con el diseño dinámico en uso, ver *Un solo diseño a la vez*):
 
 | Parte | Propiedades |
 | --- | --- |
@@ -620,16 +644,9 @@ bloqueada (explica qué es y qué planes la incluyen) y nada se guarda ni se pid
   y los SVG no se aceptan), eligen los **colores** de su marca (el principal, y si quieren un secundario y uno de acento) y cuentan en pocas palabras cómo es: **rubro**, **estilo**
   (moderno, elegante, cálido o audaz), **sobre la marca** y **marcas o páginas que les gusten**. Nada de esto cambia la vidriera: es el material de la maqueta.
 - **Maqueta web.** Piden "Armar mi maqueta", esperan unos segundos (la página se actualiza sola) y la ven en una vista previa, en tamaño de computadora o de celular, o en pantalla completa.
-  Estados: *generando*, *lista* y *con problemas* (con el motivo, para pedir otra). Se guardan las últimas 5 y se pueden ver o borrar. Es una **maqueta**: no cambia la tienda real hasta que el cliente toca *Usar en mi tienda*.
-- **Usar en mi tienda.** Con una maqueta lista, el botón lleva a una pantalla que muestra cada cambio como **ahora → nuevo**, con una casilla por cada uno (todo tildado de entrada), y recién al confirmar se hace.
-  Se puede llevar: el **color principal** del kit, la **tipografía y las esquinas** (el estilo de la maqueta: el que el cliente eligió en su kit o, si no eligió, el que se deduce del rubro), el **logo** del kit (se copia como el
-  logo de la tienda), el texto de la **franja de anuncios**, el **Sobre la tienda** (la descripción), el **diseño de la portada** y un **banner de bienvenida** con la primera foto del kit (se suma a los que ya hay: no reemplaza
-  ninguno, y solo si el plan deja lugar). El **diseño de la portada** arma los bloques de Diseñar como la maqueta —banners, presentación (con la primera foto del kit, o solo texto si no hay), destacados, catálogo, tres puntos
-  fuertes y sobre la tienda— y **reemplaza los bloques que había** (los banners cargados se mantienen); después se ajusta desde Diseñar. Como la presentación ya lleva la foto, el banner no viene tildado (se puede tildar igual).
-  Los textos son los que escribió la IA, así que la pantalla pide leerlos antes. Lo que no se puede (la maqueta no guardó sus textos ni su estilo, el kit no tiene logo, el plan no incluye la portada personalizable, no hay lugar
-  para otro banner...) sale sin casilla y con el motivo. No toca nada más del diseño: ni colores de fondo, ni cabecera, ni pie, ni CSS.
-- **Deshacer.** Después de usar una maqueta, la página de la maqueta muestra qué se llevó y un botón **Deshacer** que vuelve a lo de antes. No pisa lo que el cliente cambió después (si cambió la franja desde Diseño,
-  la franja se queda como está y se lo avisa; la letra y las esquinas se vuelven atrás por separado; la portada, solo si sigue como la dejó la maqueta), saca el banner y la foto de la presentación que se sumaron y se queda con el logo de antes. Solo se deshace **lo último**: usar otra maqueta reemplaza a la anterior (lo ya puesto queda puesto).
+  Estados: *generando*, *lista* y *con problemas* (con el motivo, para pedir otra). Se guardan las últimas 5 y se pueden ver o borrar. Es una **maqueta**: no cambia la tienda real hasta que el cliente toca *Usar este diseño*.
+- **Usar este diseño.** Con una maqueta lista, el botón pasa la tienda a verse **entera** como la maqueta (con sus productos reales) y desactiva el diseño manual y el dinámico, que quedan guardados para volver
+  (ver *Un solo diseño a la vez*). La maqueta en uso se marca **En uso**; si después se vuelve a otro diseño, la pantalla ofrece **Volver a usar tu maqueta**.
 
 Límites: una maqueta en camino por tienda (la base rechaza el segundo pedido aunque lleguen a la vez), **3 cada 24 horas** (cuentan las que llegaron a n8n; las que no pudo recibir, no),
 y una que n8n nunca entrega pasa a *con problemas* a los 15 minutos. Hace falta al menos un logo o una foto en el kit (o el logo que ya tiene la tienda en Diseño).
@@ -666,13 +683,12 @@ productos): ni imágenes, ni links, ni el token.
 
 **Entrega.** n8n manda el resultado a `maqueta.respuesta` (`POST /webhooks/maquetas/:id`, JSON) con el `token` de ese pedido: `{ token, estado: "generando" | "lista" | "error", html, resumen, textos, error }`. `textos` (opcional) son los que escribió la IA
 (`anuncio`, `eslogan`, `bajada`, `boton`, `sobreTitulo`, `sobreTexto`, `valores` y `cierre`): el flujo los manda solo cuando de verdad los redactó la IA (los de ejemplo no sirven para una tienda real) y la plataforma los valida y los
-recorta a su largo antes de guardarlos; con ellos, el cliente puede llevar el anuncio y el "Sobre la tienda" a su tienda.
+recorta a su largo antes de guardarlos; con ellos, la tienda con esa maqueta muestra los mismos textos.
 Responde `200 { ok: true }` (con `repetida: true` si es el mismo resultado otra vez, por ejemplo un reintento), `400` mal armado, `401` token que no corresponde (o pedido que no existe: no se puede
 averiguar cuáles existen), `409` si la maqueta ya estaba resuelta con otro estado, `413` si pesa más de 1 MB, `422` si el HTML no sirve (la maqueta pasa a *con problemas*) y `429` por demasiados intentos.
 
-Lo que se lleva a la tienda (`src/usar-maqueta.js`) sale siempre de lo que la plataforma ya sabe de esa maqueta (el kit de cuando se pidió, guardado con el pedido, y sus textos), nunca de lo que mande el navegador: el formulario
-solo dice cuáles de los siete cambios quiere, y se ignora lo que no es uno de ellos o no se puede. Todo se aplica junto, en una transacción y con la tienda bloqueada; las imágenes se copian antes (si una falla, no se cambió nada) y
-lo de antes queda anotado (`maqueta_usada`, una fila por tienda) para poder deshacerlo.
+Lo que usa la tienda (`src/tema-maqueta.js`) sale siempre de lo que la plataforma ya sabe de esa maqueta (el kit de cuando se pidió, guardado con el pedido, y sus textos), nunca de lo que mande el navegador. Las imágenes se copian
+antes de cambiar nada (si algo falla, se borran y la tienda queda como estaba) y el cambio de diseño va en una transacción, con la tienda bloqueada.
 
 Cómo se cuida (`src/maquetas.js`):
 
@@ -916,7 +932,8 @@ src/
   notificaciones.js      avisos a n8n (el flujo que manda los mails de alta)
   marca.js               kit de marca (función del plan): colores y datos de la marca, y los logos y fotos que sube el cliente
   maquetas.js            maquetas web: pedido a n8n con su token, entrega (el HTML y los textos de la IA), límites, y la limpieza del HTML que entrega n8n
-  usar-maqueta.js        llevar una maqueta a la tienda real (color, estilo, logo, franja, sobre la tienda, portada, banner) y deshacerlo
+  diseno-activo.js       un solo diseño a la vez (manual, dinámico o maqueta): cuál se usa, cambiar de uno a otro y guardar el que se deja
+  tema-maqueta.js        la tienda con el diseño de una maqueta: usarla (copias de sus imágenes), sus colores y su letra (los de n8n) y los textos de la portada
   plataforma.js          superadmin: cuentas, planes y clientes (alta, cobro, suspensión)
   estado.js              si una tienda está abierta o cerrada (suspensión a mano o cierre al vencer)
   limites.js             topes del plan de cada tienda, uso y estado de cobro

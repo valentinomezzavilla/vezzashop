@@ -1,0 +1,39 @@
+<%#
+  El aviso de arriba de cada pantalla de diseño (Diseño, Diseñar y la maqueta web): qué diseño usa la tienda ("Utilizando diseño manual") y, si no es el de esta
+  pantalla, que esta está desactivada y el botón para usarla. Un solo diseño a la vez: ver src/diseno-activo.js.
+  Recibe: modulo ('manual', 'dinamico' o 'maqueta') y diseno ({ activo, modos, permitido, maqueta }: ver estadoDelDiseno).
+%>
+<%
+  const enUso = diseno.activo === modulo;
+  const activo = diseno.modos[diseno.activo];
+  const este = diseno.modos[modulo];
+  const otros = Object.keys(diseno.modos).filter((m) => m !== diseno.activo).map((m) => diseno.modos[m].titulo.toLowerCase());
+  // En la maqueta, se vuelve a la que se usó (las otras se eligen abajo, cada una con su botón).
+  const puedeUsar = diseno.permitido[modulo] && (modulo !== 'maqueta' || diseno.maqueta);
+%>
+<section class="diseno-activo<%= enUso ? ' diseno-activo-en-uso' : '' %>" aria-labelledby="diseno-activo-titulo">
+  <span class="diseno-activo-icono" aria-hidden="true"><%- icono(enUso ? 'check' : 'candado', { tamano: 20 }) %></span>
+  <div class="diseno-activo-texto">
+    <h2 id="diseno-activo-titulo">Utilizando <%= activo.titulo.toLowerCase() %></h2>
+    <% if (enUso) { %>
+      <p>Es el diseño que ve tu tienda. El <%= otros.join(' y el ') %> están desactivados: lo que armaste en ellos queda guardado por si querés volver.</p>
+      <% if (!diseno.permitido[modulo]) { %><p>Tu plan ya no incluye este diseño: tu tienda se ve con el anterior hasta que elijas otro.</p><% } %>
+    <% } else { %>
+      <p><strong><%= este.titulo %>: desactivado.</strong> No se puede cambiar mientras tu tienda use el <%= activo.titulo.toLowerCase() %>.<%= modulo === 'manual' ? ' Lo que vale para todos los diseños (el logo, el catálogo, "Sobre la tienda", el contacto y los banners) sí se puede cambiar acá.' : '' %>
+        <% if (puedeUsar) { %>Si lo usás, tu tienda pasa a verse con él y el <%= activo.titulo.toLowerCase() %> queda guardado.<% } %></p>
+      <% if (modulo === 'maqueta' && diseno.permitido.maqueta) { %><p>Elegí una maqueta lista y tocá <strong>Usar este diseño</strong>.</p><% } %>
+    <% } %>
+  </div>
+  <% if (!enUso) { %>
+    <div class="diseno-activo-acciones">
+      <% if (puedeUsar) { %>
+        <form method="post" action="/admin/diseno/activar" data-un-solo-envio>
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="hidden" name="modo" value="<%= modulo %>">
+          <button class="boton" type="submit"><%- icono('check', { tamano: 16 }) %> <%= modulo === 'maqueta' ? 'Volver a usar tu maqueta' : `Usar ${este.titulo.toLowerCase()}` %></button>
+        </form>
+      <% } %>
+      <a class="boton boton-secundario" href="<%= activo.ruta %>">Ir a <%= activo.pantalla %></a>
+    </div>
+  <% } %>
+</section>

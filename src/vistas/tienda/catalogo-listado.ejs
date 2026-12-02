@@ -24,7 +24,9 @@
 
 <div class="encabezado-catalogo">
   <div>
-    <h1><%= migas.length || busquedaPagina ? titulo : ajustes.tituloCatalogo %></h1>
+    <%# En la portada de la maqueta el título de la página es el de su portada: el del catálogo pasa a ser un h2. %>
+    <% const etiquetaTitulo = locals.maqueta ? 'h2' : 'h1' %>
+    <<%= etiquetaTitulo %>><%= migas.length || busquedaPagina ? titulo : ajustes.tituloCatalogo %></<%= etiquetaTitulo %>>
     <% if (!busquedaPagina || busqueda) { %>
       <p class="cantidad" data-cantidad><%= total %> producto<%= total === 1 ? '' : 's' %></p>
     <% } %>

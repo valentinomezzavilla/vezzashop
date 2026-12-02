@@ -14,6 +14,7 @@ import { BLOQUES, MAX_BLOQUES, imagenesDeBloques, normalizarBloques, validarColo
 import { esquemaParaElEditor, estiloParaElEditor, limpiarEstiloEnviado, validarEstilo } from '../diseno-editor.js';
 import { deshacerPortada, esImagenDeLaTienda, guardarDiseno, leerPortada, subirImagenDelEditor } from '../portada-editor.js';
 import { icono } from '../util/iconos.js';
+import { MODOS, estadoDelDiseno, modoDe } from '../diseno-activo.js';
 
 const MEGAS = TAMANO_MAXIMO_IMAGEN / 1024 / 1024;
 
@@ -59,10 +60,17 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
     req.session.aviso = { tipo, texto };
     res.redirect('/admin/disenar');
   };
-  // Para las acciones: sin la función en el plan, vuelve a la pantalla (que explica qué falta) con un aviso.
+  // Diseñar es el diseño dinámico: con otro diseño en uso (el manual o una maqueta) está desactivado y no guarda nada (ver diseno-activo.js).
+  const desactivado = async (tiendaId) => {
+    const modo = modoDe(await leerAjustes(db, tiendaId));
+    return modo === 'dinamico' ? null : `Diseñar está desactivado: tu tienda usa el ${MODOS[modo].titulo.toLowerCase()}. Para cambiarlo desde acá, primero usá el diseño dinámico.`;
+  };
+  // Para las acciones: sin la función en el plan, o con otro diseño en uso, vuelve a la pantalla (que explica qué falta) con un aviso.
   async function conPlan(req, res, siguiente) {
     const plan = await planDeDiseno(db, req.session.usuario.tiendaId);
     if (!plan.puede.portada) return volver(req, res, 'error', 'Tu plan no incluye la portada personalizable.');
+    const motivo = await desactivado(req.session.usuario.tiendaId);
+    if (motivo) return volver(req, res, 'error', motivo);
     return siguiente(plan);
   }
 
@@ -72,6 +80,9 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
     const plan = await planDeDiseno(db, tiendaId);
     if (!plan.puede.portada) return res.status(status).render('admin/disenar', { seccionActual: 'diseno', plan, datos: null });
     const [portada, ajustes, tienda, banners, limites] = await Promise.all([leerPortada(db, tiendaId), leerAjustes(db, tiendaId), buscarTienda(db, tiendaId), listarBanners(db, tiendaId), limitesDeTienda(db, tiendaId)]);
+    // Qué diseño usa la tienda: con otro en uso, el editor no se abre (la pantalla lo explica y ofrece usar este).
+    const diseno = await estadoDelDiseno(db, tiendaId, { ajustes, funciones: plan.funciones });
+    if (diseno.activo !== 'dinamico') return res.status(status).render('admin/disenar', { seccionActual: 'diseno', plan, datos: null, diseno });
     const guardadoEstilo = estiloParaElEditor(ajustes);
     const bloquesEnPantalla = bloques ?? portada.bloques;
     const estiloEnPantalla = { ...guardadoEstilo, ...(estilo ?? {}) };
@@ -106,7 +117,7 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
         ['mover', 'arriba', 'abajo', 'cerrar', 'mas', 'basura', 'candado', 'imagen', 'lapiz', 'lupa', 'bolsa', 'menu', 'instagram', 'facebook', 'tiktok', 'mail', 'ubicacion', 'telefono', 'reloj', 'check', 'derecha', 'paleta', 'campana', 'tienda'].map((nombre) => [nombre, icono(nombre, { tamano: 18 })]),
       ),
     };
-    res.status(status).render('admin/disenar', { seccionActual: 'diseno', plan, datos, datosJson: aJson(datos) });
+    res.status(status).render('admin/disenar', { seccionActual: 'diseno', plan, datos, datosJson: aJson(datos), diseno });
   }
 
   router.get('/disenar', (req, res) => mostrar(req, res));
@@ -203,6 +214,8 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
     const { tiendaId } = req.session.usuario;
     const plan = await planDeDiseno(db, tiendaId);
     if (!plan.puede.portada) return res.status(403).json({ error: 'Tu plan no incluye la portada personalizable.' });
+    const motivo = await desactivado(tiendaId);
+    if (motivo) return res.status(409).json({ error: motivo });
     const lista = leerJson(req.body.bloques);
     const estiloCrudo = req.body.estilo === undefined ? {} : leerJson(req.body.estilo);
     if (!vidriera) return res.status(501).json({ error: 'La vista previa no está disponible.' });
@@ -233,6 +246,8 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
     const { tiendaId } = req.session.usuario;
     const plan = await planDeDiseno(db, tiendaId);
     if (!plan.puede.portada) return res.status(403).json({ error: 'Tu plan no incluye la portada personalizable.' });
+    const motivo = await desactivado(tiendaId);
+    if (motivo) return res.status(409).json({ error: motivo });
     if (!req.file) return res.status(400).json({ error: 'Elegí una imagen.' });
     const esLogo = req.body.uso === 'logo';
     try {

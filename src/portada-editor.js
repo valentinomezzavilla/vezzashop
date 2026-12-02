@@ -9,6 +9,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { enTransaccion } from './db.js';
 import { actualizarAjustes, leerAjustes } from './diseno.js';
+import { imagenesDeDisenosGuardados } from './diseno-activo.js';
 import { CLAVES_DE_FUNCIONES } from './diseno-por-plan.js';
 import { CLAVES_DEL_ESTILO, limpiarEstiloEnviado, validarEstilo } from './diseno-editor.js';
 import { borrarImagen, guardarImagen } from './imagenes.js';
@@ -132,10 +133,11 @@ export async function subirImagenDelEditor({ db, dirSubidas, tiendaId, buffer, p
 // La imagen de un bloque.
 export const subirImagenDeBloque = (datos) => subirImagenDelEditor({ ...datos, perfil: 'foto' });
 
-// Borra las imágenes anotadas que no usa ni lo actual ni la versión anterior (en bloques o como logo) y que se subieron hace más de MINUTOS_DE_GRACIA minutos.
+// Borra las imágenes anotadas que no usa ni lo actual ni la versión anterior (en bloques o como logo) ni un diseño guardado (ver diseno-activo.js), y que se
+// subieron hace más de MINUTOS_DE_GRACIA minutos.
 export async function limpiarImagenes({ db, dirSubidas, tiendaId, ahora = new Date() }) {
-  const [{ bloques, anterior, anteriorEstilo }, ajustes] = await Promise.all([leerPortada(db, tiendaId), leerAjustes(db, tiendaId)]);
-  const usadas = new Set([...imagenesDeBloques(bloques), ...imagenesDeBloques(anterior ?? []), ajustes.logo, anteriorEstilo?.logo].filter(Boolean));
+  const [{ bloques, anterior, anteriorEstilo }, ajustes, guardadas] = await Promise.all([leerPortada(db, tiendaId), leerAjustes(db, tiendaId), imagenesDeDisenosGuardados(db, tiendaId)]);
+  const usadas = new Set([...imagenesDeBloques(bloques), ...imagenesDeBloques(anterior ?? []), ...guardadas, ajustes.logo, anteriorEstilo?.logo].filter(Boolean));
   const limite = comoTexto(new Date(ahora.getTime() - MINUTOS_DE_GRACIA * 60_000));
   const filas = await db.prepare('SELECT id, archivo FROM portada_imagenes WHERE tienda_id = ? AND creada_en < ?').all(tiendaId, limite);
   const sobrantes = filas.filter((fila) => !usadas.has(fila.archivo));

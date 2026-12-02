@@ -1,33 +1,12 @@
 <%#
   La maqueta web (función del plan): el estado de la última maqueta pedida, su vista previa y las anteriores (ver src/maquetas.js).
   Recibe: plan, maquetas (la más nueva primero), actual (la que se está viendo), ultima (la más nueva), generacion ({ puede, razon, restantes, maximo }) y
-  uso (la última vez que se usó una maqueta en la tienda, o null: ver src/usar-maqueta.js).
+  diseno (qué diseño usa la tienda y qué maqueta: ver estadoDelDiseno en src/diseno-activo.js). "Usar este diseño" pasa la tienda a verse como la maqueta.
 %>
 <%- include('../parciales/cabecera', { titulo: 'Maqueta web' }) %>
 <%- include('../parciales/marca-encabezado', { pestania: 'maqueta', ultima: locals.ultima ?? null }) %>
 
-<% if (plan.puede.kit_de_marca && locals.uso) { %>
-  <%# Lo último que se llevó a la tienda y el botón para volver a lo de antes (no pisa lo que se cambió después). %>
-  <section class="tarjeta maqueta-usada" aria-labelledby="maqueta-usada-titulo">
-    <div>
-      <h2 id="maqueta-usada-titulo">Usaste una maqueta en tu tienda</h2>
-      <p class="ayuda">El <%= formatearFecha(uso.usadaEn) %> llevaste a tu tienda:</p>
-      <ul class="maqueta-usada-lista">
-        <% for (const cambio of uso.cambios) { %>
-          <li><strong><%= cambio.titulo %></strong><% if (cambio.detalle) { %>: <span class="texto-suave"><%= cambio.detalle %></span><% } %></li>
-        <% } %>
-      </ul>
-      <p class="ayuda">Si no te convence, volvés a lo que tenías. Lo que hayas cambiado después de usar la maqueta no se toca.</p>
-    </div>
-    <div class="maqueta-usada-acciones">
-      <% if (locals.urlMiTienda) { %><a class="boton boton-secundario" href="<%= urlMiTienda %>" target="_blank" rel="noopener"><%- icono('externo', { tamano: 16 }) %> Ver mi tienda</a><% } %>
-      <form method="post" action="/admin/marca/maqueta/deshacer" data-un-solo-envio>
-        <input type="hidden" name="_csrf" value="<%= csrf %>">
-        <button class="boton boton-secundario" type="submit"><%- icono('refrescar', { tamano: 16 }) %> Deshacer</button>
-      </form>
-    </div>
-  </section>
-<% } %>
+<% if (plan.puede.kit_de_marca && locals.diseno) { %><%- include('../parciales/diseno-activo', { modulo: 'maqueta', diseno }) %><% } %>
 
 <% if (!plan.puede.kit_de_marca) { %>
   <%- include('../parciales/marca-bloqueo', { plan }) %>
@@ -40,6 +19,8 @@
   </section>
 <% } else { %>
 <%
+  // La maqueta que la tienda usa como diseño ahora mismo (null si usa el manual o el dinámico).
+  const enUso = diseno.activo === 'maqueta' ? diseno.maqueta?.maquetaId ?? null : null;
   const clasePastilla = { pendiente: 'pastilla-nuevo', generando: 'pastilla-nuevo', lista: 'pastilla-ok', error: 'pastilla-cancelado' };
   // Para quien espera, "en cola" y "generando" son lo mismo.
   const titulos = { pendiente: 'Generando', generando: 'Generando', lista: 'Lista', error: 'Con problemas' };
@@ -48,11 +29,18 @@
   <div class="maqueta-cabecera">
     <div>
       <h2 id="maqueta-titulo">Maqueta del <%= formatearFecha(actual.creadoEn) %></h2>
-      <p class="ayuda"><span class="pastilla <%= clasePastilla[actual.estado] %>"><%= titulos[actual.estado] %></span></p>
+      <p class="ayuda"><span class="pastilla <%= clasePastilla[actual.estado] %>"><%= titulos[actual.estado] %></span><% if (actual.id === enUso) { %> <span class="pastilla pastilla-ok">En uso en tu tienda</span><% } %></p>
     </div>
     <% if (actual.estado === 'lista') { %>
       <div class="maqueta-cabecera-acciones">
-        <a class="boton" href="/admin/marca/maqueta/<%= actual.id %>/usar"><%- icono('check', { tamano: 16 }) %> Usar en mi tienda</a>
+        <% if (actual.id === enUso) { %>
+          <% if (locals.urlMiTienda) { %><a class="boton" href="<%= urlMiTienda %>" target="_blank" rel="noopener"><%- icono('externo', { tamano: 16 }) %> Ver mi tienda</a><% } %>
+        <% } else { %>
+          <form method="post" action="/admin/marca/maqueta/<%= actual.id %>/usar" data-un-solo-envio>
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="boton" type="submit"><%- icono('check', { tamano: 16 }) %> Usar este diseño</button>
+          </form>
+        <% } %>
         <a class="boton boton-secundario boton-chico" href="/admin/marca/maqueta/<%= actual.id %>/vista" target="_blank" rel="noopener"><%- icono('externo', { tamano: 16 }) %> Abrir en pantalla completa</a>
       </div>
     <% } %>
@@ -78,7 +66,7 @@
       <iframe class="maqueta-iframe" src="/admin/marca/maqueta/<%= actual.id %>/vista" sandbox="" title="Vista previa de la maqueta de tu tienda" loading="lazy" referrerpolicy="no-referrer"></iframe>
     </div>
     <% if (actual.resumen) { %><p class="maqueta-resumen"><%= actual.resumen %></p><% } %>
-    <p class="ayuda">Es una maqueta: muestra cómo podría verse tu tienda y no cambia nada de tu tienda real hasta que toques <strong>Usar en mi tienda</strong>, que antes te muestra qué se cambiaría y te deja elegir. Los productos son algunos de los tuyos; los textos los redacta una IA (o son de ejemplo: lo dice el resumen de arriba) y conviene revisarlos.</p>
+    <p class="ayuda">Es una maqueta: muestra cómo podría verse tu tienda y no cambia nada hasta que toques <strong>Usar este diseño</strong>. Ahí tu tienda pasa a verse así, entera, con tus productos, precios y categorías reales; el diseño manual y el de Diseñar quedan desactivados y guardados, para volver cuando quieras. Los textos los redacta una IA (o son de ejemplo: lo dice el resumen de arriba) y conviene revisarlos.</p>
   <% } else { %>
     <div class="maqueta-error" role="alert">
       <%- icono('alerta', { tamano: 20 }) %>
@@ -120,6 +108,7 @@
         <li<%- m.id === actual.id ? ' aria-current="true"' : '' %>>
           <span class="maqueta-historial-fecha"><%= formatearFecha(m.creadoEn) %></span>
           <span class="pastilla <%= clasePastilla[m.estado] %>"><%= titulos[m.estado] %></span>
+          <% if (m.id === enUso) { %><span class="pastilla pastilla-ok">En uso</span><% } %>
           <span class="acciones-fila">
             <% if (m.id !== actual.id) { %><a class="boton boton-fantasma boton-chico" href="/admin/marca/maqueta?ver=<%= m.id %>">Ver</a><% } else { %><span class="ayuda">Viendo</span><% } %>
             <% if (!m.enCurso) { %>

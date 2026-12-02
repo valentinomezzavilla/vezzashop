@@ -10,7 +10,7 @@ import { abrirBase } from '../src/db.js';
 import { crearApp } from '../src/app.js';
 import { crearTienda } from '../src/tiendas.js';
 import { crearPlan } from '../src/plataforma.js';
-import { leerAjustes } from '../src/diseno.js';
+import { actualizarAjustes, leerAjustes } from '../src/diseno.js';
 import { funcionesDePreset } from '../src/diseno-por-plan.js';
 import { interpretarHoja } from '../src/importacion/interpretar.js';
 import { aplicarImportacion } from '../src/importacion/aplicar.js';
@@ -43,6 +43,8 @@ async function tienda(funciones = funcionesDePreset('acompanado')) {
   const { tienda: creada, clave } = await crearTienda(db, { nombre: `Casa ${contador}`, email: `${slug}@ejemplo.com`, slug });
   const planId = await crearPlan(db, { nombre: `Plan ${contador}`, precioCentavos: 1000, maxProductos: null, maxFotos: null, maxBanners: null, activo: true, funciones });
   await db.prepare('UPDATE tiendas SET plan_id = ? WHERE id = ?').run(planId, creada.id);
+  // Diseñar solo edita con el diseño dinámico en uso (ver diseno-activo.js).
+  await actualizarAjustes(db, creada.id, { disenoActivo: 'dinamico' });
   const { productos } = interpretarHoja([['SKU', 'Nombre', 'Precio', 'Stock'], ['TAZA', 'Taza', 1500, 10], ['MATE', 'Mate', 2500, 10]]);
   await aplicarImportacion(db, creada.id, productos);
   await db.prepare("UPDATE productos SET destacado = 1 WHERE tienda_id = ? AND nombre = 'Taza'").run(creada.id);

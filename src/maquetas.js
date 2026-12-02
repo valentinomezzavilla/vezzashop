@@ -79,13 +79,19 @@ export function limpiarTextos(entrada) {
   return Object.keys(textos).length > 0 ? textos : null;
 }
 
-// Lo que tenía el kit de marca cuando se pidió la maqueta: el color principal y el nombre del archivo del logo y de la primera foto, que son los que
-// usa el flujo de n8n. Se guarda con el pedido para poder llevar a la tienda lo que se ve en esa maqueta (ver usar-maqueta.js).
-export function instantaneaDelKit({ marca, archivos }) {
+// Cuántas fotos del kit usa la maqueta (las primeras: la de la portada, la del "sobre" y la galería). Es el mismo tope que pone el flujo de n8n.
+export const FOTOS_DE_MAQUETA = 8;
+
+// Lo que tenía el kit de marca cuando se pidió la maqueta, tal como lo usa el flujo de n8n: los colores (el principal, o el de la tienda si el kit no
+// tiene), el estilo y el nombre de los archivos del logo y de las fotos. Se guarda con el pedido para que la tienda pueda usar esa maqueta como diseño
+// tal como se vio, aunque el kit cambie después (ver tema-maqueta.js).
+export function instantaneaDelKit({ marca, archivos, colorTienda = '' }) {
   return {
-    colorPrincipal: marca.colorPrincipal || '',
+    colorPrincipal: marca.colorPrincipal || colorTienda || '',
+    colorSecundario: marca.colorSecundario || '',
+    colorAcento: marca.colorAcento || '',
     logo: archivos.find((a) => a.tipo === 'logo')?.archivo ?? null,
-    foto: archivos.find((a) => a.tipo === 'foto')?.archivo ?? null,
+    fotos: archivos.filter((a) => a.tipo === 'foto').slice(0, FOTOS_DE_MAQUETA).map((a) => a.archivo),
     estilo: esEstilo(marca.estilo) ? marca.estilo : inferirEstilo(marca.rubro),
   };
 }
@@ -100,6 +106,7 @@ export function inferirEstilo(rubro) {
   return 'moderno';
 }
 const ARCHIVO_DEL_KIT = /^[\w-]{1,80}\.webp$/;
+// El kit guardado con el pedido, con solo lo que vale. Los de antes guardaban una sola foto (`foto`) y ningún color más que el principal.
 function kitGuardado(texto) {
   let crudo;
   try {
@@ -109,10 +116,19 @@ function kitGuardado(texto) {
   }
   if (!crudo || typeof crudo !== 'object') return null;
   const archivo = (valor) => (typeof valor === 'string' && ARCHIVO_DEL_KIT.test(valor) ? valor : null);
-  return { colorPrincipal: /^#[0-9a-f]{6}$/.test(String(crudo.colorPrincipal)) ? crudo.colorPrincipal : '', logo: archivo(crudo.logo), foto: archivo(crudo.foto), estilo: esEstilo(crudo.estilo) ? crudo.estilo : '' };
+  const color = (valor) => (/^#[0-9a-f]{6}$/.test(String(valor)) ? valor : '');
+  const fotos = (Array.isArray(crudo.fotos) ? crudo.fotos : [crudo.foto]).map(archivo).filter(Boolean).slice(0, FOTOS_DE_MAQUETA);
+  return {
+    colorPrincipal: color(crudo.colorPrincipal),
+    colorSecundario: color(crudo.colorSecundario),
+    colorAcento: color(crudo.colorAcento),
+    logo: archivo(crudo.logo),
+    fotos,
+    estilo: esEstilo(crudo.estilo) ? crudo.estilo : '',
+  };
 }
 
-// Lo que hace falta para llevar una maqueta lista a la tienda: sus textos y el kit de cuando se pidió (null si no se guardaron).
+// Lo que hace falta para usar una maqueta lista como diseño de la tienda: sus textos y el kit de cuando se pidió (null si no se guardaron).
 export async function datosParaUsar(db, tiendaId, id) {
   const fila = await db.prepare('SELECT estado, textos, kit FROM maquetas WHERE id = ? AND tienda_id = ?').get(id, tiendaId);
   if (!fila || fila.estado !== 'lista') return null;

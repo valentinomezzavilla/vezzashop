@@ -408,7 +408,7 @@ export async function eliminarCliente(db, tiendaId, { confirmacion, dirSubidas =
 // En este orden (las que cuelgan de otras van antes). El test de "eliminar un cliente" revisa que ninguna tabla con tienda_id quede afuera.
 export const TABLAS_DE_UNA_TIENDA = [
   'suscripciones', 'pedidos', 'metodos_entrega', 'productos', 'categorias', 'banners', 'ajustes_tienda', 'marca_archivos', 'marca', 'maquetas',
-  'maqueta_usada', 'portada_anterior', 'portada_imagenes', 'pagos_plataforma', 'tienda_enlaces_anteriores', 'tienda_mercadopago', 'casillas', 'usuarios',
+  'diseno_maqueta', 'disenos_guardados', 'portada_anterior', 'portada_imagenes', 'pagos_plataforma', 'tienda_enlaces_anteriores', 'tienda_mercadopago', 'casillas', 'usuarios',
 ];
 
 export async function reactivarCliente(db, tiendaId) {

@@ -437,7 +437,7 @@ test('el pedido, los dos nodos y la entrega a la plataforma, de punta a punta', 
     assert.equal(fila.estado, 'lista');
     assert.ok(fila.html.includes('<h1>Aromas que hacen hogar</h1>') && fila.html.includes('--p:#336699'));
     assert.ok(fila.resumen.startsWith('Colores #336699. Estilo moderno'));
-    // Los textos de la IA quedan guardados como datos, para poder llevarlos a la tienda (ver usar-maqueta.js).
+    // Los textos de la IA quedan guardados como datos, para que la tienda con esa maqueta los muestre (ver tema-maqueta.js).
     assert.deepEqual((await datosParaUsar(db, tienda.id, pedido.id)).textos, IA);
   } finally {
     await db.cerrar();

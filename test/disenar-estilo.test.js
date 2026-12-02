@@ -48,6 +48,8 @@ async function tienda(funciones = funcionesDePreset('acompanado')) {
   const { tienda: creada, clave } = await crearTienda(db, { nombre: `Casa ${contador}`, email: `${slug}@ejemplo.com`, slug });
   const planId = await crearPlan(db, { nombre: `Plan ${contador}`, precioCentavos: 1000, maxProductos: null, maxFotos: null, maxBanners: null, activo: true, funciones });
   await db.prepare('UPDATE tiendas SET plan_id = ? WHERE id = ?').run(planId, creada.id);
+  // Diseñar solo edita con el diseño dinámico en uso (ver diseno-activo.js).
+  await actualizarAjustes(db, creada.id, { disenoActivo: 'dinamico' });
   const nav = crearNavegador(`http://127.0.0.1:${puerto}`);
   assert.equal((await nav.enviar('/admin/ingresar', { email: `${slug}@ejemplo.com`, clave })).status, 302);
   return { nav, tiendaId: creada.id, slug };
@@ -261,16 +263,18 @@ test('guardar: los tipos raros se descartan sin romper nada, y guardar lo mismo 
   assert.ok((await pagina(t)).includes('No había cambios'));
 });
 
-test('guardar: lo que se cambia desde Diseñar se ve en Diseño, y al revés (son los mismos ajustes)', async () => {
+test('guardar: con Diseñar en uso, Diseño muestra su diseño desactivado y no lo pisa; lo que es de la tienda (el contacto) sí se guarda', async () => {
   const t = await tienda();
   assert.equal((await guardar(t, { colorPrincipal: '#aa3300', franjaTexto: 'Desde Diseñar' })).status, 302);
   const diseno = await pagina(t, '/admin/diseno');
-  assert.ok(diseno.includes('value="#aa3300"') && diseno.includes('Desde Diseñar'));
-  // Diseño guarda su formulario con el mismo servidor.
-  assert.equal((await t.nav.enviar('/admin/diseno', { colorPrincipal: '#336699', franjaTexto: 'Desde Diseño', ordenCatalogo: 'nombre', whatsapp: '', emailContacto: '', direccion: '' }, { desde: '/admin/diseno' })).status, 302);
+  assert.ok(diseno.includes('Utilizando diseño dinámico'));
+  assert.ok(diseno.includes('<fieldset class="ajuste-diseno" disabled>'), 'el diseño manual está desactivado');
+  // Un pedido armado a mano no cambia el diseño: solo lo de la tienda.
+  assert.equal((await t.nav.enviar('/admin/diseno', { colorPrincipal: '#336699', franjaTexto: 'Desde Diseño', ordenCatalogo: 'nombre', whatsapp: '1155551234', emailContacto: '', direccion: '' }, { desde: '/admin/diseno' })).status, 302);
   const datos = datosDe(await pagina(t));
-  assert.equal(datos.estilo.colorPrincipal, '#336699');
-  assert.equal(datos.estilo.franjaTexto, 'Desde Diseño');
+  assert.equal(datos.estilo.colorPrincipal, '#aa3300');
+  assert.equal(datos.estilo.franjaTexto, 'Desde Diseñar');
+  assert.equal((await ajustes(t)).whatsapp, '1155551234');
 });
 
 // ---------- Volver a la versión anterior ----------

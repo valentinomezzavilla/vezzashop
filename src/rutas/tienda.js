@@ -23,6 +23,8 @@ import {
   CATEGORIAS_EN_PIE,
 } from '../diseno.js';
 import { aplicarFunciones, funcionesDeTienda } from '../diseno-por-plan.js';
+import { modoDe } from '../diseno-activo.js';
+import { ajustesConMaqueta, estiloDeMaqueta, leerDisenoMaqueta, textosDeLaPortada } from '../tema-maqueta.js';
 import { bloquesDeAjustes, estiloDeBloque } from '../portada.js';
 import { dimensionesDe, urlImagen, urlMiniatura } from '../imagenes.js';
 import { formatearFecha, formatearPrecio } from '../util/formato.js';
@@ -156,7 +158,14 @@ export function rutasTienda({ db, config, notificar = async () => false }) {
     // Con una vista previa (Diseñar, en el panel de la tienda) se dibuja con lo que el cliente está armando, sin guardarlo: `req.vistaPrevia` solo lo pone esa pantalla, ya con la sesión
     // y el plan revisados y todo limpio; desde la vidriera pública no hay manera de llegar a él.
     const guardados = await leerAjustes(db, req.tienda.id);
-    const ajustes = aplicarFunciones(req.vistaPrevia ? { ...guardados, ...req.vistaPrevia.ajustes, portadaBloques: JSON.stringify(req.vistaPrevia.bloques) } : guardados, funciones);
+    let ajustes = aplicarFunciones(req.vistaPrevia ? { ...guardados, ...req.vistaPrevia.ajustes, portadaBloques: JSON.stringify(req.vistaPrevia.bloques) } : guardados, funciones);
+    // Con la maqueta como diseño (y el plan que la incluye), la tienda se dibuja con ella y nada del diseño manual ni del dinámico (ver tema-maqueta.js).
+    const maqueta = !req.vistaPrevia && modoDe(guardados) === 'maqueta' && funciones.includes('kit_de_marca') ? await leerDisenoMaqueta(db, req.tienda.id) : null;
+    if (maqueta) ajustes = ajustesConMaqueta(ajustes, maqueta.datos);
+    // El logo de la maqueta (el del kit, copiado) o, si no tenía, el de la tienda.
+    const logo = maqueta?.datos.logo ?? ajustes.logo;
+    const estiloBase = estiloDeTienda(ajustes);
+    const estiloMaqueta = maqueta ? estiloDeMaqueta(maqueta.datos) : null;
     // El código de seguimiento (píxeles, analítica) lo carga quien administra la plataforma; solo se usa si el plan incluye esa función.
     const codigos = funciones.includes('codigos') ? await db.prepare('SELECT codigo_cabecera AS cabecera, codigo_pie AS pie FROM tiendas WHERE id = ?').get(req.tienda.id) : null;
     // Con "ocultar los sin stock", una categoría que solo tiene de esos tampoco se muestra.
@@ -169,13 +178,17 @@ export function rutasTienda({ db, config, notificar = async () => false }) {
       ajustes,
       origen,
       urlActual: `${origen}${req.path}`,
-      urlLogo: urlImagen(req.tienda.id, ajustes.logo),
+      urlLogo: urlImagen(req.tienda.id, logo),
       // Ancho y alto del logo, para reservarle su lugar en la cabecera antes de que cargue.
-      medidasLogo: await dimensionesDe(config.dirSubidas, req.tienda.id, ajustes.logo),
+      medidasLogo: await dimensionesDe(config.dirSubidas, req.tienda.id, logo),
       logoAlto: TAMANOS_LOGO[ajustes.logoTamano]?.alto ?? TAMANOS_LOGO.mediano.alto,
       colorTexto: colorDeTextoSobre(ajustes.colorPrincipal),
       // Tipografía, esquinas, tarjetas y color de la franja que eligió la tienda (ver estiloDeTienda en diseno.js).
-      estilo: estiloDeTienda(ajustes),
+      estilo: estiloMaqueta
+        ? { ...estiloBase, variables: [estiloBase.variables, estiloMaqueta.variables].filter(Boolean).join('; '), hojaDeFuente: estiloMaqueta.hojaDeFuente, atributos: `${estiloBase.atributos ?? ''}${estiloMaqueta.atributos}` }
+        : estiloBase,
+      // Los datos de la maqueta en uso (o null): con ellos la portada usa su plantilla y se suma tema-maqueta.css.
+      temaMaqueta: maqueta?.datos ?? null,
       codigoCabecera: codigos?.cabecera ?? '',
       codigoPie: codigos?.pie ?? '',
       urlCategoria,
@@ -240,11 +253,35 @@ export function rutasTienda({ db, config, notificar = async () => false }) {
     };
   }
 
+  // La portada con el diseño de la maqueta: su plantilla (portada-maqueta.ejs) con los productos, las categorías y las fotos reales.
+  async function portadaMaqueta(req, res, datos) {
+    const m = res.locals.temaMaqueta;
+    const textos = textosDeLaPortada(m, { nombre: req.tienda.nombre, descripcion: req.ajustes.descripcion });
+    const destacados = await productosVisibles(db, req.tienda.id, { soloDestacados: true, orden: req.ajustes.ordenCatalogo, limite: MAX_DESTACADOS, sinStock: req.ajustes.sinStock });
+    const fotos = await Promise.all(
+      m.fotos.map(async (foto) => ({ grande: urlImagen(req.tienda.id, foto), mediana: urlMiniatura(req.tienda.id, foto, 'm'), medidas: await dimensionesDe(config.dirSubidas, req.tienda.id, foto) })),
+    );
+    // La franja que corre: el anuncio, las categorías, los puntos fuertes y el nombre, como en la maqueta.
+    const palabras = [textos.anuncio, ...req.arbol.slice(0, 4).map((c) => c.nombre), ...textos.valores.map((v) => v.titulo), req.tienda.nombre].filter(Boolean);
+    res.locals.meta.imagen = fotos[0]?.grande ?? res.locals.urlLogo;
+    res.render('tienda/catalogo', {
+      titulo: req.tienda.nombre,
+      migas: [],
+      subcategorias: [],
+      maqueta: { textos, fotos, categorias: req.arbol, palabras },
+      banners: [],
+      destacados: conFotos(req.tienda.id, destacados),
+      hayArriba: true,
+      ...datos,
+    });
+  }
+
   router.get('/', async (req, res) => {
     const datos = await listado(req, {});
     // Los bloques de la portada (Diseñar, función "Portada personalizable" del plan) van solo en la primera vista, sin filtros ni orden elegido: ahí, el catálogo
     // es lo único que hay. Por defecto, los banners, los destacados y el catálogo, como siempre.
     const portada = !req.query.orden && !datos.hayFiltros && datos.pagina === 1;
+    if (portada && res.locals.temaMaqueta) return portadaMaqueta(req, res, datos);
     const bloques = (portada ? bloquesDeAjustes(req.ajustes) : [{ id: 'catalogo', tipo: 'catalogo', props: {} }]).map((bloque) => ({
       ...bloque,
       // Sus colores (fondo, texto y si llega de punta a punta), ya resueltos para pintarlo.
