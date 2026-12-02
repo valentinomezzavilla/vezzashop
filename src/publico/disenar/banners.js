@@ -1,4 +1,4 @@
-// Los banners de bienvenida, desde el panel del bloque de los banners: ver los que hay, subir uno, ordenarlos y borrarlos. Cada cambio vale al instante (los banners son de la tienda, no de la
+// Los banners de bienvenida, desde el panel del bloque de los banners: ver los que hay, subir uno, ordenarlos, borrarlos y darle a cada uno otra imagen para los celulares. Cada cambio vale al instante (los banners son de la tienda, no de la
 // portada que se está armando: no esperan al botón de guardar). La imagen se guarda entera; para recortarla con precisión se usa Diseño (ver el link).
 import { el } from './dom.js';
 
@@ -33,6 +33,31 @@ export function seccionDeBanners(ctx) {
       nodo.addEventListener('click', () => accion(() => pedir(ctx, `${datos.rutaBanners}/${banner.id}/${accionDelBanner}`, new URLSearchParams({ _csrf: token }))));
       return nodo;
     };
+    // Otra imagen para los celulares (opcional): se sube, se cambia o se saca al instante. Sin ella, el celular usa la imagen de arriba.
+    const entradaMovil = el('input', { type: 'file', id: `banner-movil-${banner.id}`, form: 'sin-formulario', clase: 'visualmente-oculto', accept: 'image/jpeg,image/png,image/webp', 'aria-label': `Imagen para celular del banner ${n + 1}` });
+    entradaMovil.addEventListener('change', () => {
+      const elegido = entradaMovil.files?.[0];
+      if (!elegido) return;
+      if (elegido.size > datos.maxMegas * 1024 * 1024) {
+        estado.textContent = `La imagen pesa más de ${datos.maxMegas} MB. Achicala y probá de nuevo.`;
+        entradaMovil.value = '';
+        return;
+      }
+      accion(() => {
+        const formulario = new FormData();
+        formulario.set('_csrf', token);
+        formulario.set('imagen', elegido);
+        return pedir(ctx, `${datos.rutaBanners}/${banner.id}/movil`, formulario);
+      });
+    });
+    const quitarMovil = el('button', { type: 'button', clase: 'boton boton-secundario boton-chico', 'aria-label': `Quitar la imagen para celular del banner ${n + 1}` }, 'Quitar');
+    quitarMovil.addEventListener('click', () => accion(() => pedir(ctx, `${datos.rutaBanners}/${banner.id}/quitar-movil`, new URLSearchParams({ _csrf: token }))));
+    const movil = el('div', { clase: 'banner-movil' },
+      banner.urlMovil ? el('img', { src: banner.urlMovil, alt: '', clase: 'banner-miniatura-movil', loading: 'lazy' }) : null,
+      el('span', { clase: 'ayuda', texto: banner.urlMovil ? 'Celular: tiene su propia imagen.' : 'Celular: usa la misma imagen.' }),
+      el('label', { clase: 'boton boton-secundario boton-chico', for: `banner-movil-${banner.id}` }, icono('imagen', { tamano: 14 }), banner.urlMovil ? ' Cambiar' : ' Otra imagen para celular', entradaMovil),
+      banner.urlMovil ? quitarMovil : null,
+    );
     return el('li', { clase: 'banner-item' },
       el('img', { src: banner.url, alt: '', clase: 'banner-miniatura', loading: 'lazy' }),
       el('span', { clase: 'banner-datos' }, el('strong', { texto: banner.textoAlternativo || `Banner ${n + 1}` }), banner.enlace ? el('span', { clase: 'ayuda', texto: `Lleva a ${banner.enlace}` }) : null),
@@ -41,6 +66,7 @@ export function seccionDeBanners(ctx) {
         boton('', 'abajo', 'Bajar', 'bajar', n === banners.length - 1),
         boton('boton-icono-peligro', 'basura', 'Borrar', 'borrar'),
       ),
+      movil,
     );
   });
 

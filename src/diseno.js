@@ -392,6 +392,14 @@ export function moverBanner(db, tiendaId, id, direccion) {
   });
 }
 
+// Pone la imagen para celular de un banner (o la saca, con null). Devuelve la que tenía antes, para borrar su archivo, o undefined si el banner no es de esta tienda.
+export async function cambiarImagenMovil(db, tiendaId, id, imagenMovil) {
+  const antes = await db.prepare('SELECT imagen_movil AS "imagenMovil" FROM banners WHERE id = ? AND tienda_id = ?').get(id, tiendaId);
+  if (!antes) return undefined;
+  await db.prepare('UPDATE banners SET imagen_movil = ? WHERE id = ? AND tienda_id = ?').run(imagenMovil, id, tiendaId);
+  return antes.imagenMovil;
+}
+
 // Devuelve el banner borrado (para borrar sus archivos) o null si no es de esta tienda.
 export async function borrarBanner(db, tiendaId, id) {
   return (

@@ -481,6 +481,61 @@ test('banners: respetan el tope del plan, el link válido y la imagen; y no se t
   assert.equal((await accionDeBanner(t, ajeno, 'inventada')).status, 404);
 });
 
+const subirMovil = (t, id, n, campos = {}) => t.nav.enviarArchivos(`/admin/disenar/banners/${id}/movil`, { imagen: { contenido: otraFoto(n), nombre: 'celular.png' }, ...campos }, { desde: '/admin/disenar' });
+
+test('banners: se les pone otra imagen para el celular, se cambia y se saca (con sus archivos), y la tienda la usa solo en pantallas chicas', async () => {
+  const t = await tienda();
+  const [banner] = (await (await subirBanner(t, 101)).json()).banners;
+  assert.equal(banner.urlMovil, null);
+  assert.ok(!(await vidriera(t)).includes('max-width: 640px'), 'sin imagen para celular no hay otra versión');
+
+  const [puesto] = (await (await subirMovil(t, banner.id, 102)).json()).banners;
+  assert.match(puesto.urlMovil, new RegExp(`^/subidas/${t.tiendaId}/[\\w-]+\\.webp$`));
+  assert.equal(puesto.url, banner.url, 'la imagen de la computadora queda como estaba');
+  assert.deepEqual(datosDe(await pagina(t)).banners.map((x) => x.urlMovil), [puesto.urlMovil], 'la pantalla trae la imagen para celular');
+  const html = await vidriera(t);
+  assert.ok(html.includes(`<source media="(max-width: 640px)" srcset="${puesto.urlMovil}"`), 'el celular usa la suya');
+  assert.ok(html.includes(`<img src="${banner.url}"`), 'y el resto, la de siempre');
+
+  // Cambiarla borra la anterior; sacarla borra la última y el banner sigue con su imagen.
+  const primera = puesto.urlMovil.split('/').pop();
+  const [cambiado] = (await (await subirMovil(t, banner.id, 103)).json()).banners;
+  assert.notEqual(cambiado.urlMovil, puesto.urlMovil);
+  assert.ok(!hayArchivo(t, primera), 'la imagen anterior se borró');
+  assert.ok(hayArchivo(t, cambiado.urlMovil.split('/').pop()));
+  const [sacado] = (await (await accionDeBanner(t, banner.id, 'quitar-movil')).json()).banners;
+  assert.equal(sacado.urlMovil, null);
+  assert.ok(!hayArchivo(t, cambiado.urlMovil.split('/').pop()));
+  assert.ok(hayArchivo(t, banner.url.split('/').pop()));
+  assert.ok(!(await vidriera(t)).includes('max-width: 640px'));
+  assert.equal((await accionDeBanner(t, banner.id, 'quitar-movil')).status, 200, 'sacar la que no hay no rompe nada');
+
+  // Borrar el banner se lleva las dos imágenes.
+  const [otra] = (await (await subirMovil(t, banner.id, 104)).json()).banners;
+  assert.equal((await (await accionDeBanner(t, banner.id, 'borrar')).json()).banners.length, 0);
+  assert.ok(!hayArchivo(t, otra.urlMovil.split('/').pop()) && !hayArchivo(t, banner.url.split('/').pop()));
+});
+
+test('banners: la imagen para celular exige imagen válida, banner propio, plan de portada y token', async () => {
+  const t = await tienda();
+  const otra = await tienda();
+  const [banner] = (await (await subirBanner(t, 111)).json()).banners;
+  const ajeno = (await (await subirBanner(otra, 112)).json()).banners[0];
+  const invalida = await subirMovil(t, banner.id, 0, { imagen: { contenido: Buffer.from('no soy una imagen'), nombre: 'x.png' } });
+  assert.equal(invalida.status, 422);
+  assert.equal((await t.nav.enviarArchivos(`/admin/disenar/banners/${banner.id}/movil`, {}, { desde: '/admin/disenar' })).status, 400, 'sin imagen');
+  assert.equal((await subirMovil(t, ajeno.id, 113)).status, 404, 'el banner de otra tienda no se toca');
+  assert.equal((await subirMovil(t, 999999, 114)).status, 404);
+  assert.equal((await accionDeBanner(t, ajeno.id, 'quitar-movil')).status, 404);
+  assert.equal((await (await accionDeBanner(otra, ajeno.id, 'quitar-movil')).json()).banners[0].urlMovil, null, 'y el de la otra tienda sigue igual');
+  const formulario = new FormData();
+  formulario.set('imagen', new Blob([otraFoto(115)]), 'c.png');
+  assert.equal((await t.nav.pedir(`/admin/disenar/banners/${banner.id}/movil`, { method: 'POST', body: formulario })).status, 403, 'sin token');
+  const sinPlan = await tienda(['colores']);
+  assert.equal((await subirMovil(sinPlan, banner.id, 116)).status, 403);
+  assert.equal((await db.prepare('SELECT imagen_movil FROM banners WHERE id = ?').get(banner.id)).imagen_movil, null, 'no se guardó nada');
+});
+
 test('banners: sin el plan de portada, sin token o sin sesión no se cargan', async () => {
   const sinPlan = await tienda(['colores']);
   const rechazado = await sinPlan.nav.enviarArchivos('/admin/disenar/banners', { imagen: { contenido: otraFoto(91), nombre: 'b.png' } }, { desde: '/admin/diseno' });

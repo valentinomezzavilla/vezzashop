@@ -2405,6 +2405,11 @@ details.panel-grupo[open] > summary::after { transform: rotate(-135deg); }
 .banner-datos strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .banner-datos .ayuda { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; }
 .banner-acciones { display: flex; gap: .05rem; }
+.banner-movil { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding-top: .4rem; border-top: 1px solid var(--borde); }
+.banner-movil .ayuda { flex: 1 1 8rem; font-size: .75rem; }
+.banner-movil label.boton { cursor: pointer; }
+.banner-movil label.boton:focus-within { box-shadow: var(--foco); }
+.banner-miniatura-movil { display: block; width: 24px; height: 40px; border-radius: 4px; object-fit: cover; background: var(--borde); }
 .banner-nuevo-datos { display: grid; gap: .8rem; justify-items: start; }
 .banner-nuevo-datos .campo { width: 100%; }
 

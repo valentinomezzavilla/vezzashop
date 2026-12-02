@@ -6,7 +6,7 @@ import express from 'express';
 import multer from 'multer';
 import { verificarCsrf, verificarCsrfJson } from '../csrf.js';
 import { buscarTienda } from '../tiendas.js';
-import { agregarBanner, borrarBanner, leerAjustes, listarBanners, moverBanner, validarEnlace } from '../diseno.js';
+import { agregarBanner, borrarBanner, cambiarImagenMovil, leerAjustes, listarBanners, moverBanner, validarEnlace } from '../diseno.js';
 import { ampliarPlan, limitesDeTienda } from '../limites.js';
 import { planDeDiseno } from '../plataforma.js';
 import { ErrorDeImagen, TAMANO_MAXIMO_IMAGEN, borrarImagen, guardarImagen, urlImagen, urlMiniatura } from '../imagenes.js';
@@ -27,8 +27,9 @@ const catalogoParaElEditor = () =>
     Object.entries(BLOQUES).map(([tipo, b]) => [tipo, { titulo: b.titulo, ayuda: b.ayuda, maximo: b.maximo, obligatorio: Boolean(b.obligatorio), campos: b.campos }]),
   );
 
-// Los banners de la tienda como los necesita el editor: dónde está su imagen, a dónde llevan y su texto.
-const bannersParaElEditor = (tiendaId, banners) => banners.map((b) => ({ id: b.id, url: urlImagen(tiendaId, b.imagen), enlace: b.enlace, textoAlternativo: b.textoAlternativo }));
+// Los banners de la tienda como los necesita el editor: dónde está su imagen (y la de celular, si tiene otra), a dónde llevan y su texto.
+const bannersParaElEditor = (tiendaId, banners) =>
+  banners.map((b) => ({ id: b.id, url: urlImagen(tiendaId, b.imagen), urlMovil: urlImagen(tiendaId, b.imagenMovil), enlace: b.enlace, textoAlternativo: b.textoAlternativo }));
 
 // Un JSON que llegó en un campo de un formulario: lo que sea que haya adentro, o undefined si no se puede leer.
 function leerJson(texto) {
@@ -190,18 +191,40 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
     await agregarBanner(db, tiendaId, { imagen: archivo, imagenMovil: null, enlace: enlace.valor, textoAlternativo: String(req.body.textoAlternativo ?? '').trim().slice(0, 150) });
     respuestaDeBanners(res, tiendaId);
   });
+  // Otra imagen para los celulares (de hasta 640 px de ancho, ver portada-banners.ejs): se sube a un banner que ya está, y reemplaza a la que tenía. Se saca con la acción 'quitar-movil'.
+  router.post('/disenar/banners/:id/movil', imagenes, verificarCsrfJson, async (req, res) => {
+    const { tiendaId } = req.session.usuario;
+    const plan = await planDeDiseno(db, tiendaId);
+    if (!plan.puede.portada) return res.status(403).json({ error: 'Tu plan no incluye la portada personalizable.' });
+    const id = Number(req.params.id);
+    if (!(await listarBanners(db, tiendaId)).some((b) => b.id === id)) return res.status(404).json({ error: 'Ese banner no existe.' });
+    if (!req.file) return res.status(400).json({ error: 'Elegí la imagen para celular.' });
+    let archivo;
+    try {
+      archivo = await guardarImagen(config.dirSubidas, tiendaId, req.file.buffer, { perfil: 'bannerMovil' });
+    } catch (error) {
+      if (!(error instanceof ErrorDeImagen)) throw error;
+      return res.status(422).json({ error: error.message });
+    }
+    await borrarImagen(config.dirSubidas, tiendaId, await cambiarImagenMovil(db, tiendaId, id, archivo));
+    respuestaDeBanners(res, tiendaId);
+  });
   router.post('/disenar/banners/:id/:accion', verificarCsrfJson, async (req, res) => {
     const { tiendaId } = req.session.usuario;
     const plan = await planDeDiseno(db, tiendaId);
     if (!plan.puede.portada) return res.status(403).json({ error: 'Tu plan no incluye la portada personalizable.' });
     const id = Number(req.params.id);
     const { accion } = req.params;
-    if (!Number.isInteger(id) || !['subir', 'bajar', 'borrar'].includes(accion)) return res.status(404).json({ error: 'Ese banner no existe.' });
+    if (!Number.isInteger(id) || !['subir', 'bajar', 'borrar', 'quitar-movil'].includes(accion)) return res.status(404).json({ error: 'Ese banner no existe.' });
     if (accion === 'borrar') {
       const borrado = await borrarBanner(db, tiendaId, id);
       if (!borrado) return res.status(404).json({ error: 'Ese banner no existe.' });
       await borrarImagen(config.dirSubidas, tiendaId, borrado.imagen);
       await borrarImagen(config.dirSubidas, tiendaId, borrado.imagenMovil);
+    } else if (accion === 'quitar-movil') {
+      const anterior = await cambiarImagenMovil(db, tiendaId, id, null);
+      if (anterior === undefined) return res.status(404).json({ error: 'Ese banner no existe.' });
+      await borrarImagen(config.dirSubidas, tiendaId, anterior);
     } else {
       await moverBanner(db, tiendaId, id, accion === 'subir' ? -1 : 1);
     }
