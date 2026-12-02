@@ -38,6 +38,7 @@ import {
   vencerPendientes,
 } from '../maquetas.js';
 import { usarMaqueta } from '../tema-maqueta.js';
+import { ajustarMaqueta } from '../ajustar-maqueta.js';
 import { estadoDelDiseno } from '../diseno-activo.js';
 import { urlPanel, urlPublicaDeTienda } from '../util/dominios.js';
 import { plural } from '../util/formato.js';
@@ -264,6 +265,25 @@ export function rutasAdminMarca({ db, config, notificarMaquetas = async () => fa
       const resultado = id ? await usarMaqueta({ db, dirSubidas: config.dirSubidas, tiendaId: req.session.usuario.tiendaId, maquetaId: id }) : { error: 'no-existe' };
       if (resultado.error) return volver(req, res, 'error', 'Esa maqueta no existe o todavía no está lista.', '/admin/marca/maqueta');
       volver(req, res, 'ok', 'Listo: tu tienda ahora usa el diseño de esta maqueta. El diseño manual y el dinámico quedaron desactivados, con lo que tenían guardado: podés volver a ellos cuando quieras.', `/admin/marca/maqueta?ver=${id}`);
+    }),
+  );
+
+  // "Ajustar diseño de maqueta": la maqueta pasa a ser el punto de partida del diseño dinámico, y se sigue en Diseñar (ver ajustar-maqueta.js). Hace falta
+  // también la portada personalizable en el plan.
+  router.post('/marca/maqueta/:id/ajustar', verificarCsrf, (req, res) =>
+    conPlan(req, res, async (plan) => {
+      const id = idDeMaqueta(req.params.id);
+      const aLaMaqueta = id ? `/admin/marca/maqueta?ver=${id}` : '/admin/marca/maqueta';
+      if (!plan.puede.portada) return volver(req, res, 'error', 'Para ajustar la maqueta, tu plan tiene que incluir la portada personalizable (el editor Diseñar).', aLaMaqueta);
+      const resultado = id ? await ajustarMaqueta({ db, dirSubidas: config.dirSubidas, tiendaId: req.session.usuario.tiendaId, maquetaId: id, funciones: plan.funciones }) : { error: 'no-existe' };
+      if (resultado.error) return volver(req, res, 'error', 'Esa maqueta no existe o todavía no está lista.', '/admin/marca/maqueta');
+      volver(
+        req,
+        res,
+        'ok',
+        'Listo: armamos tu diseño a partir de la maqueta y tu tienda ya lo usa. Cambiá lo que quieras y tocá Guardar. Lo que tenías en Diseñar quedó como versión anterior: podés volver con "Volver a la versión anterior".',
+        '/admin/disenar',
+      );
     }),
   );
 

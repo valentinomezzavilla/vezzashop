@@ -364,3 +364,76 @@ test('los colores y los estilos de la tienda con maqueta son la misma cuenta que
     }
   }
 });
+
+// ---------- Ajustar diseño de maqueta: la maqueta como punto de partida de Diseñar ----------
+
+const ajustar = (t, id) => t.nav.enviar(`/admin/marca/maqueta/${id}/ajustar`, {}, { desde: `/admin/marca/maqueta?ver=${id}` });
+
+test('"Ajustar diseño de maqueta" pasa la tienda al diseño dinámico con la maqueta como bloques y estilo, editable en Diseñar', async () => {
+  const t = await tienda();
+  const id = await maquetaLista(t);
+  const pantalla = await pagina(t, `/admin/marca/maqueta?ver=${id}`);
+  assert.ok(pantalla.includes(`action="/admin/marca/maqueta/${id}/ajustar"`) && pantalla.includes('Ajustar diseño de maqueta'));
+
+  // Lo que había en Diseñar, para ver que queda como versión anterior.
+  await activar(t, 'dinamico');
+  assert.equal((await guardarDinamico(t, { colorPrincipal: '#123456' }, [{ id: 'x', tipo: 'texto', props: { titulo: 'Lo de antes' } }, { id: 'catalogo', tipo: 'catalogo', props: {} }])).status, 302);
+  await activar(t, 'manual');
+
+  const respuesta = await ajustar(t, id);
+  assert.equal(respuesta.status, 302);
+  assert.equal(respuesta.headers.get('location'), '/admin/disenar');
+  const a = await ajustes(t);
+  assert.equal(a.disenoActivo, 'dinamico');
+  assert.equal(a.colorPrincipal, '#aa3300');
+  assert.equal(a.franjaTexto, TEXTOS.anuncio);
+  assert.deepEqual([a.fuente, a.esquinas, a.fuenteTitulos, a.fuenteTexto], ['elegante', 'rectas', ESTILOS.elegante.titulos, ESTILOS.elegante.texto]);
+  assert.equal(a.pieEstilo, 'propio');
+  assert.ok(a.logo, 'sin logo en la tienda, usa el de la maqueta');
+
+  const bloques = JSON.parse(a.portadaBloques);
+  assert.deepEqual(bloques.map((b) => b.tipo), ['imagen_texto', 'destacados', 'catalogo', 'valores', 'texto', 'texto']);
+  assert.equal(bloques[0].props.titulo, TEXTOS.eslogan);
+  assert.equal(bloques[0].props.botonEnlace, '/#catalogo');
+  assert.ok(bloques[0].props.imagen && hayArchivo(t, bloques[0].props.imagen), 'la foto se copió como imagen de Diseñar');
+  assert.equal(bloques[3].props.titulo2, 'Dos');
+  assert.equal(bloques[4].props.titulo, TEXTOS.sobreTitulo, 'el kit tiene una sola foto: el "sobre" va como texto');
+  assert.equal(bloques[5].props.titulo, TEXTOS.cierre);
+
+  // Se abre en Diseñar, se ve en la tienda y se puede volver a lo que había.
+  const disenar = await pagina(t, '/admin/disenar');
+  assert.ok(disenar.includes('data-disenar') && disenar.includes('armamos tu diseño a partir de la maqueta'));
+  const vista = await vidriera(t);
+  assert.ok(vista.includes(TEXTOS.eslogan) && vista.includes(TEXTOS.sobreTexto) && !vista.includes('data-tema="maqueta"'));
+  assert.equal((await t.nav.enviar('/admin/disenar/deshacer', {}, { desde: '/admin/disenar' })).status, 302);
+  assert.ok((await vidriera(t)).includes('Lo de antes'));
+
+  // Las imágenes copiadas son de Diseñar: se pueden usar al guardar desde el editor.
+  assert.equal((await t.nav.enviar('/admin/disenar/deshacer', {}, { desde: '/admin/disenar' })).status, 302);
+  assert.equal((await guardarDinamico(t, { colorPrincipal: '#aa3300' }, JSON.parse((await ajustes(t)).portadaBloques).map((b) => (b.id === 'cierre' ? { ...b, props: { ...b.props, titulo: 'Cambiado' } } : b)))).status, 302);
+  assert.ok((await vidriera(t)).includes('Cambiado'));
+});
+
+test('ajustar la maqueta en uso parte de lo guardado al usarla, y sin la portada personalizable en el plan no se ofrece ni se hace', async () => {
+  const t = await tienda();
+  const id = await maquetaLista(t);
+  assert.equal((await usar(t, id)).status, 302);
+  assert.equal((await ajustes(t)).disenoActivo, 'maqueta');
+  assert.equal((await ajustar(t, id)).status, 302);
+  const a = await ajustes(t);
+  assert.equal(a.disenoActivo, 'dinamico');
+  assert.equal(JSON.parse(a.portadaBloques)[0].props.titulo, TEXTOS.eslogan);
+
+  const sinPortada = await tienda(['kit_de_marca']);
+  const otra = await maquetaLista(sinPortada);
+  const pantalla = await pagina(sinPortada, `/admin/marca/maqueta?ver=${otra}`);
+  assert.ok(!pantalla.includes(`/ajustar"`));
+  assert.ok(pantalla.includes('tu plan tiene que incluir la portada personalizable'));
+  assert.equal((await ajustar(sinPortada, otra)).status, 302);
+  assert.equal((await ajustes(sinPortada)).disenoActivo, 'manual');
+  assert.ok((await pagina(sinPortada, `/admin/marca/maqueta?ver=${otra}`)).includes('Para ajustar la maqueta, tu plan tiene que incluir'));
+
+  // Una maqueta que no existe.
+  assert.equal((await ajustar(t, 999999)).status, 302);
+  assert.ok((await pagina(t, '/admin/marca/maqueta')).includes('Esa maqueta no existe o todavía no está lista'));
+});

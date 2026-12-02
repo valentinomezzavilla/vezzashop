@@ -652,6 +652,11 @@ bloqueada (explica qué es y qué planes la incluyen) y nada se guarda ni se pid
   Estados: *generando*, *lista* y *con problemas* (con el motivo, para pedir otra). Se guardan las últimas 5 y se pueden ver o borrar. Es una **maqueta**: no cambia la tienda real hasta que el cliente toca *Usar este diseño*.
 - **Usar este diseño.** Con una maqueta lista, el botón pasa la tienda a verse **entera** como la maqueta (con sus productos reales) y desactiva el diseño manual y el dinámico, que quedan guardados para volver
   (ver *Un solo diseño a la vez*). La maqueta en uso se marca **En uso**; si después se vuelve a otro diseño, la pantalla ofrece **Volver a usar tu maqueta**.
+- **Ajustar diseño de maqueta.** Con una maqueta lista y la *Portada personalizable* en el plan, el botón (`POST /admin/marca/maqueta/:id/ajustar`, ver `src/ajustar-maqueta.js`)
+  traduce la maqueta al editor **Diseñar** y lo abre: la portada (foto, eslogan y botón al catálogo), los destacados, el catálogo, los tres puntos fuertes, el "sobre" y el cierre
+  como bloques; sus colores, la franja, el pie, y la tipografía y las esquinas más parecidas (las tipografías exactas si el plan incluye *Tipografías a elección*). La tienda pasa a
+  usar el **diseño dinámico** y desde ahí se cambia todo como cualquier portada. Lo que había en Diseñar queda como **versión anterior** (*Volver a la versión anterior*). Las fotos
+  (y el logo, solo si la tienda no tiene) se copian como imágenes de Diseñar. Si la maqueta es la que está en uso, parte de lo guardado al usarla. La cinta de palabras y la galería no tienen bloque en Diseñar y no pasan.
 
 Límites: una maqueta en camino por tienda (la base rechaza el segundo pedido aunque lleguen a la vez), **3 cada 24 horas** (cuentan las que llegaron a n8n; las que no pudo recibir, no),
 y una que n8n nunca entrega pasa a *con problemas* a los 15 minutos. Hace falta al menos un logo o una foto en el kit (o el logo que ya tiene la tienda en Diseño).

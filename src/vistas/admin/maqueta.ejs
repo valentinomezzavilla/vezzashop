@@ -41,6 +41,12 @@
             <button class="boton" type="submit"><%- icono('check', { tamano: 16 }) %> Usar este diseño</button>
           </form>
         <% } %>
+        <% if (plan.puede.portada) { %>
+          <form method="post" action="/admin/marca/maqueta/<%= actual.id %>/ajustar" data-un-solo-envio>
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="boton boton-secundario" type="submit"><%- icono('lapiz', { tamano: 16 }) %> Ajustar diseño de maqueta</button>
+          </form>
+        <% } %>
         <a class="boton boton-secundario boton-chico" href="/admin/marca/maqueta/<%= actual.id %>/vista" target="_blank" rel="noopener"><%- icono('externo', { tamano: 16 }) %> Abrir en pantalla completa</a>
       </div>
     <% } %>
@@ -67,6 +73,11 @@
     </div>
     <% if (actual.resumen) { %><p class="maqueta-resumen"><%= actual.resumen %></p><% } %>
     <p class="ayuda">Es una maqueta: muestra cómo podría verse tu tienda y no cambia nada hasta que toques <strong>Usar este diseño</strong>. Ahí tu tienda pasa a verse así, entera, con tus productos, precios y categorías reales; el diseño manual y el de Diseñar quedan desactivados y guardados, para volver cuando quieras. Los textos los redacta una IA (o son de ejemplo: lo dice el resumen de arriba) y conviene revisarlos.</p>
+    <% if (plan.puede.portada) { %>
+      <p class="ayuda">¿Querés cambiarle algo? Con <strong>Ajustar diseño de maqueta</strong> la maqueta se abre en Diseñar, el editor de la portada: movés, agregás y quitás bloques, cambiás textos, fotos, colores, letra, cabecera y pie, y lo ves en la vista previa antes de guardar. Tu tienda pasa a usar el diseño dinámico, y lo que tenías en Diseñar queda como versión anterior.</p>
+    <% } else { %>
+      <p class="ayuda">Para ajustar la maqueta a tu gusto (moverle bloques, cambiarle textos, fotos y colores) tu plan tiene que incluir la portada personalizable.</p>
+    <% } %>
   <% } else { %>
     <div class="maqueta-error" role="alert">
       <%- icono('alerta', { tamano: 20 }) %>

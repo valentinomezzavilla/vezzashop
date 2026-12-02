@@ -88,18 +88,9 @@ export async function leerDisenoMaqueta(db, tiendaId) {
 
 const leerDelKit = (dirSubidas, tiendaId, nombre) => readFile(path.join(dirSubidas, String(tiendaId), path.basename(nombre)));
 
-// Pasa la tienda a usar la maqueta `maquetaId` (lista y de esta tienda) como diseño. Si ya es la que usa, solo la vuelve a poner. Devuelve
-// { ok: true } o { error: 'no-existe' }. Las imágenes del kit que ya no están se saltean: la maqueta se dibuja sin ellas.
-export async function usarMaqueta({ db, dirSubidas, tiendaId, maquetaId }) {
-  const maqueta = await datosParaUsar(db, tiendaId, maquetaId);
-  if (!maqueta) return { error: 'no-existe' };
-  const enUso = await leerDisenoMaqueta(db, tiendaId);
-  if (enUso?.maquetaId === maquetaId) {
-    await activarDiseno(db, tiendaId, 'maqueta');
-    return { ok: true };
-  }
-
-  // Lo que se vio en la maqueta: el kit de cuando se pidió o, en las de antes de guardarlo, el de hoy.
+// Lo que se vio en la maqueta (ver datosParaUsar): el kit de cuando se pidió o, en las de antes de guardarlo, el de hoy; y su estilo (moderno, elegante...).
+// Devuelve { kit: { colorPrincipal, colorSecundario, colorAcento, logo, fotos }, estilo }.
+export async function kitDeLaMaqueta(db, tiendaId, maqueta) {
   let kit = maqueta.kit;
   if (!kit) {
     const [marca, archivos, { colorPrincipal }] = await Promise.all([leerMarca(db, tiendaId), listarArchivos(db, tiendaId), leerAjustes(db, tiendaId)]);
@@ -113,6 +104,21 @@ export async function usarMaqueta({ db, dirSubidas, tiendaId, maquetaId }) {
     };
   }
   const estilo = Object.hasOwn(ESTILOS, kit.estilo) ? kit.estilo : inferirEstilo((await leerMarca(db, tiendaId)).rubro);
+  return { kit: { ...kit, colorPrincipal: esColor(kit.colorPrincipal) ? kit.colorPrincipal : '#1a1a1a' }, estilo };
+}
+
+// Pasa la tienda a usar la maqueta `maquetaId` (lista y de esta tienda) como diseño. Si ya es la que usa, solo la vuelve a poner. Devuelve
+// { ok: true } o { error: 'no-existe' }. Las imágenes del kit que ya no están se saltean: la maqueta se dibuja sin ellas.
+export async function usarMaqueta({ db, dirSubidas, tiendaId, maquetaId }) {
+  const maqueta = await datosParaUsar(db, tiendaId, maquetaId);
+  if (!maqueta) return { error: 'no-existe' };
+  const enUso = await leerDisenoMaqueta(db, tiendaId);
+  if (enUso?.maquetaId === maquetaId) {
+    await activarDiseno(db, tiendaId, 'maqueta');
+    return { ok: true };
+  }
+
+  const { kit, estilo } = await kitDeLaMaqueta(db, tiendaId, maqueta);
 
   // Copias propias de las imágenes, antes de cambiar nada: si algo falla, se borran y la tienda queda como estaba.
   const copias = [];
@@ -138,7 +144,7 @@ export async function usarMaqueta({ db, dirSubidas, tiendaId, maquetaId }) {
     }
     const datos = {
       estilo,
-      colores: { principal: esColor(kit.colorPrincipal) ? kit.colorPrincipal : '#1a1a1a', secundario: kit.colorSecundario, acento: kit.colorAcento },
+      colores: { principal: kit.colorPrincipal, secundario: kit.colorSecundario, acento: kit.colorAcento },
       textos: maqueta.textos,
       logo,
       fotos,
