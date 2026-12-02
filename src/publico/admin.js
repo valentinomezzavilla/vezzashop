@@ -697,12 +697,39 @@ document.addEventListener('input', (evento) => {
 // ---------- Planes (plataforma): los botones de punto de partida tildan las funciones de diseño de ese nivel ----------
 // Sin JavaScript se tildan a mano: los botones solo ahorran el trabajo.
 
-for (const boton of document.querySelectorAll('[data-funciones-preset]')) {
-  boton.addEventListener('click', () => {
-    const elegidas = new Set(boton.dataset.funcionesPreset.split(',').filter(Boolean));
-    for (const casilla of document.querySelectorAll('input[name="funciones"]')) casilla.checked = elegidas.has(casilla.value);
-    document.querySelector('[data-funciones-preset-aviso]')?.removeAttribute('hidden');
+{
+  const casillas = () => [...document.querySelectorAll('input[name="funciones"]')];
+  // El contador de arriba ("5 de 12") y el de cada grupo se actualizan al tildar.
+  const contar = () => {
+    const todas = casillas();
+    const total = document.querySelector('[data-funciones-contador]');
+    if (total) total.textContent = `${todas.filter((c) => c.checked).length} de ${todas.length}`;
+    for (const grupo of document.querySelectorAll('[data-funciones-grupo]')) {
+      const delGrupo = [...grupo.querySelectorAll('input[name="funciones"]')];
+      const cuenta = grupo.querySelector('[data-funciones-grupo-contador]');
+      if (cuenta) cuenta.textContent = `${delGrupo.filter((c) => c.checked).length} de ${delGrupo.length}`;
+    }
+  };
+  for (const boton of document.querySelectorAll('[data-funciones-preset]')) {
+    boton.addEventListener('click', () => {
+      const elegidas = new Set(boton.dataset.funcionesPreset.split(',').filter(Boolean));
+      for (const casilla of casillas()) casilla.checked = elegidas.has(casilla.value);
+      document.querySelector('[data-funciones-preset-aviso]')?.removeAttribute('hidden');
+      contar();
+    });
+  }
+  for (const [atributo, valor] of [['data-funciones-grupo-todas', true], ['data-funciones-grupo-ninguna', false]]) {
+    for (const boton of document.querySelectorAll(`[${atributo}]`)) {
+      boton.addEventListener('click', () => {
+        for (const casilla of boton.closest('[data-funciones-grupo]').querySelectorAll('input[name="funciones"]')) casilla.checked = valor;
+        contar();
+      });
+    }
+  }
+  document.addEventListener('change', (evento) => {
+    if (evento.target.matches('input[name="funciones"]')) contar();
   });
+  contar();
 }
 
 // ---------- Kit de marca: el color elegido muestra su código ----------

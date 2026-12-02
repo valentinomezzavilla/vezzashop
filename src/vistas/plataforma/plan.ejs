@@ -13,8 +13,11 @@
   </div>
 </header>
 
-<form method="post" action="/plataforma/planes/<%= plan ? plan.id : 'nuevo' %>" class="tarjeta formulario formulario-angosto">
+<form method="post" action="/plataforma/planes/<%= plan ? plan.id : 'nuevo' %>" class="formulario formulario-plan">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+  <section class="tarjeta seccion-editor" aria-labelledby="titulo-datos">
+  <div class="seccion-editor-titulo"><div><h2 class="formulario-subtitulo" id="titulo-datos">Datos y topes</h2><p class="ayuda">Cuánto cuesta y hasta dónde puede crecer quien tiene este plan.</p></div></div>
   <div class="campo">
     <label for="nombre">Nombre del plan</label>
     <input id="nombre" type="text" name="nombre" value="<%= valores.nombre %>" maxlength="40" required autofocus<%- invalido('nombre') %>>
@@ -46,35 +49,76 @@
       <%- error('maxBanners') %>
     </div>
   </div>
-  <fieldset class="campo funciones-plan" aria-describedby="ayuda-funciones">
-    <legend class="etiqueta">Diseño de la tienda</legend>
-    <p class="ayuda" id="ayuda-funciones">Lo que puede personalizar de su vidriera quien tiene este plan. Tildá las funciones que suma: en el panel del cliente, lo que no tenga queda bloqueado con un aviso.</p>
+  </section>
+
+  <section class="tarjeta seccion-editor" aria-labelledby="titulo-funciones">
+  <fieldset class="funciones-plan" aria-describedby="ayuda-funciones">
+    <legend class="visualmente-oculto">Diseño de la tienda</legend>
+    <div class="seccion-editor-titulo">
+      <div>
+        <h2 class="formulario-subtitulo" id="titulo-funciones">Diseño de la tienda</h2>
+        <p class="ayuda" id="ayuda-funciones">Lo que puede personalizar de su vidriera quien tiene este plan. En el panel del cliente, lo que no tenga queda bloqueado con un aviso.</p>
+      </div>
+      <span class="pastilla funciones-contador" data-funciones-contador aria-live="polite"><%= (valores.funciones ?? []).length %> de <%= Object.keys(funciones).length %></span>
+    </div>
+    <div class="funciones-barra">
+      <div class="puntos-de-partida">
+        <span class="ayuda">Empezar desde:</span>
+        <% for (const preset of Object.values(presets)) { %>
+          <button class="boton boton-secundario boton-chico" type="button" data-funciones-preset="<%= preset.funciones.join(',') %>" title="<%= preset.lema %>"><%= preset.titulo %></button>
+        <% } %>
+      </div>
+    </div>
+    <p class="ayuda" data-funciones-preset-aviso hidden>Tildamos las funciones de ese punto de partida. Ajustalas a gusto y guardá el plan.</p>
+    <input type="hidden" name="funcionesEnviadas" value="1">
+    <%
+      // Los grupos siguen el orden del catálogo (una función nueva sin grupo cae en "Otras").
+      const grupos = [
+        { titulo: 'Apariencia de la vidriera', claves: ['colores', 'logo_cabecera', 'portada', 'tarjetas', 'pie', 'fuentes', 'ancho'] },
+        { titulo: 'Avanzado', claves: ['css', 'dominio', 'codigos'] },
+        { titulo: 'Servicios extra', claves: ['kit_de_marca', 'casilla'] },
+      ];
+      const agrupadas = new Set(grupos.flatMap((g) => g.claves));
+      const otras = Object.keys(funciones).filter((clave) => !agrupadas.has(clave));
+      if (otras.length) grupos.push({ titulo: 'Otras', claves: otras });
+    %>
+    <% for (const grupo of grupos) { %>
+      <% const claves = grupo.claves.filter((clave) => funciones[clave]); %>
+      <% if (claves.length) { %>
+        <div class="funciones-grupo" data-funciones-grupo>
+          <div class="funciones-grupo-cabecera">
+            <h3><%= grupo.titulo %></h3>
+            <span class="ayuda" data-funciones-grupo-contador></span>
+            <span class="funciones-grupo-acciones">
+              <button class="boton-enlace" type="button" data-funciones-grupo-todas>Todas</button>
+              <button class="boton-enlace" type="button" data-funciones-grupo-ninguna>Ninguna</button>
+            </span>
+          </div>
+          <div class="funciones-plan-lista">
+            <% for (const clave of claves) { const funcion = funciones[clave]; %>
+              <label class="funcion-plan" title="<%= funcion.ayuda %>">
+                <input type="checkbox" name="funciones" value="<%= clave %>"<%= tildada(clave) ? ' checked' : '' %>>
+                <strong><%= funcion.titulo %></strong>
+                <span class="ayuda"><%= funcion.ayuda %></span>
+              </label>
+            <% } %>
+          </div>
+        </div>
+      <% } %>
+    <% } %>
+    <%- error('funciones') %>
     <details class="funciones-base">
-      <summary>Lo básico, que tienen todos los planes</summary>
+      <summary>Lo básico, que tienen todos los planes (<%= base.length %>)</summary>
       <ul>
         <% for (const item of base) { %><li><%= item %></li><% } %>
       </ul>
     </details>
-    <div class="puntos-de-partida">
-      <span class="ayuda">Empezar desde:</span>
-      <% for (const preset of Object.values(presets)) { %>
-        <button class="boton boton-secundario boton-chico" type="button" data-funciones-preset="<%= preset.funciones.join(',') %>" title="<%= preset.lema %>"><%= preset.titulo %></button>
-      <% } %>
-    </div>
-    <p class="ayuda" data-funciones-preset-aviso hidden>Tildamos las funciones de ese punto de partida. Ajustalas a gusto y guardá el plan.</p>
-    <input type="hidden" name="funcionesEnviadas" value="1">
-    <div class="funciones-plan-lista">
-      <% for (const [clave, funcion] of Object.entries(funciones)) { %>
-        <label class="funcion-plan">
-          <input type="checkbox" name="funciones" value="<%= clave %>"<%= tildada(clave) ? ' checked' : '' %>>
-          <strong><%= funcion.titulo %></strong>
-          <span class="ayuda"><%= funcion.ayuda %></span>
-        </label>
-      <% } %>
-    </div>
-    <%- error('funciones') %>
     <p class="ayuda">Si un cliente baja de plan, lo que había elegido de más queda guardado pero no se ve en su tienda; si vuelve a subir, reaparece.</p>
   </fieldset>
+  </section>
+
+  <section class="tarjeta seccion-editor" aria-labelledby="titulo-prueba">
+  <div class="seccion-editor-titulo"><div><h2 class="formulario-subtitulo" id="titulo-prueba">Prueba y estado</h2></div></div>
   <div class="campo">
     <label for="diasPrueba">Días de prueba <span class="opcional">(opcional)</span></label>
     <input id="diasPrueba" type="text" name="diasPrueba" value="<%= valores.diasPrueba %>" inputmode="numeric" placeholder="Sin prueba" aria-describedby="ayuda-diasPrueba"<%- invalido('diasPrueba') %>>
@@ -91,9 +135,10 @@
     <span class="interruptor-pista" aria-hidden="true"></span>
     <span class="interruptor-texto"><strong>Disponible para clientes nuevos</strong><span class="ayuda">Si lo pausás, deja de ofrecerse al dar de alta o cambiar de plan, pero los clientes que ya lo tienen lo conservan y no cambia nada para ellos.</span></span>
   </label>
+  </section>
 
-  <h2 class="formulario-subtitulo">Cómo se ve en la web</h2>
-  <p class="ayuda">Así se ve este plan en la página de inicio (la lista, también al suscribirse). Lo que dejes vacío se arma solo.</p>
+  <section class="tarjeta seccion-editor" aria-labelledby="titulo-web">
+  <div class="seccion-editor-titulo"><div><h2 class="formulario-subtitulo" id="titulo-web">Cómo se ve en la web</h2><p class="ayuda">Así se ve este plan en la página de inicio (la lista, también al suscribirse). Lo que dejes vacío se arma solo.</p></div></div>
   <div class="campo">
     <label for="descripcion">Frase de la tarjeta <span class="opcional">(opcional)</span></label>
     <input id="descripcion" type="text" name="descripcion" value="<%= valores.descripcion %>" maxlength="<%= limites.descripcion %>"<% if (textosAutomaticos) { %> placeholder="<%= textosAutomaticos.descripcion %>"<% } %> aria-describedby="ayuda-descripcion"<%- invalido('descripcion') %>>
@@ -111,13 +156,16 @@
     <span class="interruptor-pista" aria-hidden="true"></span>
     <span class="interruptor-texto"><strong>Mostrarlo como "Recomendado"</strong><span class="ayuda">En la página de inicio lleva la etiqueta y el botón resaltado. Lo tiene un solo plan: al guardar este, se la sacás al que la tenía.</span></span>
   </label>
-  <div class="acciones">
+  </section>
+
+  <div class="acciones barra-guardar">
     <button class="boton" type="submit"><%- icono('check', { tamano: 18 }) %> Guardar plan</button>
+    <a class="boton boton-secundario" href="/plataforma/planes">Cancelar</a>
   </div>
 </form>
 
 <% if (plan) { %>
-  <section class="tarjeta seccion-editor zona-peligro formulario-angosto separado">
+  <section class="tarjeta seccion-editor zona-peligro formulario-plan separado">
     <h2>Borrar plan</h2>
     <p class="ayuda"><%= Number(plan.clientes) ? `Tiene ${plural(Number(plan.clientes), 'cliente', 'clientes')}: para borrarlo, primero cambialos de plan. Mientras tanto, podés desactivarlo.` : 'No lo usa ningún cliente.' %></p>
     <% if (!Number(plan.clientes)) { %>

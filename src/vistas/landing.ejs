@@ -323,15 +323,6 @@
     .everyone .check { margin-top: .28rem; }
     .fine { margin-top: 1.25rem; font-size: .875rem; color: var(--ink-2); }
 
-    /* ---------- Roadmap ---------- */
-    .road { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-    @media (min-width: 40rem) { .road { grid-template-columns: repeat(2, 1fr); } }
-    @media (min-width: 62rem) { .road { grid-template-columns: repeat(3, 1fr); } }
-    .road li { border: 1.5px solid var(--inv-line); border-radius: var(--radius); padding: 1.4rem 1.5rem; }
-    .road li b { display: block; font-size: 1.05rem; font-weight: 800; letter-spacing: -0.01em; margin-bottom: .35rem; }
-    .road li span { color: var(--inv-fg-2); font-size: .95rem; }
-    .road__tag { display: inline-block !important; font-family: var(--font-label); font-size: .7rem !important; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #A9A3FF !important; margin-bottom: .6rem; }
-
     /* ---------- FAQ ---------- */
     .faq-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; align-items: start; }
     @media (min-width: 62rem) { .faq-wrap { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 4rem; } .faq-aside { position: sticky; top: calc(var(--header-h) + 1.5rem); } }
@@ -801,25 +792,6 @@
       </div>
     </section>
 
-    <!-- ============ LO QUE VIENE ============ -->
-    <section class="section inv" aria-labelledby="road-title">
-      <div class="container">
-        <div class="head reveal">
-          <p class="eyebrow">Lo que viene</p>
-          <h2 class="h2" id="road-title">La plataforma <span class="accent">sigue creciendo.</span></h2>
-          <p class="lead">Estas mejoras están en desarrollo. Sin fechas prometidas: preferimos sumar bien antes que rápido.</p>
-        </div>
-        <ul class="road">
-          <li class="reveal"><span class="road__tag">En desarrollo</span><b>Cobro automático con Mercado Pago</b><span>Que el pedido se marque como pagado solo cuando entra la plata.</span></li>
-          <li class="reveal"><span class="road__tag">En desarrollo</span><b>Avisos por email</b><span>Para vos cuando entra un pedido y para tu cliente con cada cambio de estado.</span></li>
-          <li class="reveal"><span class="road__tag">En desarrollo</span><b>Cotización de envíos</b><span>Costos de Correo Argentino y Andreani según el código postal.</span></li>
-          <li class="reveal"><span class="road__tag">En desarrollo</span><b>Dominio propio</b><span>Tu tienda en www.tunegocio.com además de tu link.</span></li>
-          <li class="reveal"><span class="road__tag">En desarrollo</span><b>Foto por color</b><span>Que al elegir un color cambie la foto del producto.</span></li>
-          <li class="reveal"><span class="road__tag">En desarrollo</span><b>Píxel de Meta y Google Analytics</b><span>Para medir tus campañas y entender de dónde vienen tus ventas.</span></li>
-        </ul>
-      </div>
-    </section>
-
     <!-- ============ PREGUNTAS ============ -->
     <section class="section" id="preguntas" aria-labelledby="faq-title">
       <div class="container">
@@ -835,7 +807,7 @@
           </details>
           <details>
             <summary>¿Cómo cobro mis ventas?</summary>
-            <p>Con transferencia, efectivo (retiro o entrega) o Mercado Pago. El dinero va directo a tu cuenta: el pedido llega al panel y vos marcás el pago. Con Mercado Pago, por ahora le mandás vos el link de pago por el total; el cobro automático está en desarrollo.</p>
+            <p>Con transferencia, efectivo (retiro o entrega) o Mercado Pago. El dinero va directo a tu cuenta: el pedido llega al panel y vos marcás el pago. Con Mercado Pago, el pedido se marca como pagado solo cuando entra la plata.</p>
           </details>
           <details>
             <summary>¿Mis clientes tienen que crear una cuenta para comprar?</summary>

@@ -50,8 +50,8 @@ Estilo de producto profesional: superficies neutras, un solo color de marca, bor
   (`.funcion-bloque`, con su título `.funcion-titulo` y separado del anterior por una línea). Si el plan no la incluye, el bloque lleva `.funcion-bloqueada` (sus campos, dentro de un
   `fieldset.bloqueable[disabled]`, se atenúan al 50 %) y arriba el aviso `.nivel-bloqueado` con el candado, qué función falta y qué planes la incluyen (`parciales/plan-bloqueo.ejs`, el mismo que
   usan el kit de marca y el dominio propio). La tabla de "¿Qué incluye cada plan?" es `.tabla-comparacion` (tilde donde está, raya donde no; el plan del cliente resaltado con `.nivel-actual`; nunca
-  solo color: lleva el texto "Incluido" / "No incluido" para lectores de pantalla). En el formulario de un plan de `/plataforma`, las funciones son una grilla de casillas (`.funciones-plan`,
-  `.funcion-plan`: la tarjeta entera es la casilla y se resalta al tildarla) y los puntos de partida son botones comunes (`type="button"`, `data-funciones-preset`) que `admin.js` usa para tildarlas.
+  solo color: lleva el texto "Incluido" / "No incluido" para lectores de pantalla). En el formulario de un plan de `/plataforma`, el formulario se divide en tarjetas por tema (`.formulario-plan`, con la barra de guardar fija abajo) y las funciones son grillas de casillas por grupo (`.funciones-plan`,
+  `.funciones-grupo` con su contador y "Todas / Ninguna"; `.funcion-plan`: la tarjeta entera es la casilla, se resalta al tildarla y recorta su ayuda a dos líneas) y los puntos de partida son botones comunes (`type="button"`, `data-funciones-preset`) que `admin.js` usa para tildarlas.
 
 - **Usar la maqueta en la tienda** (`admin/maqueta-usar.ejs`, `parciales/usar-valor.ejs`, la tarjeta `.maqueta-usada` de `admin/maqueta.ejs`): la pantalla de confirmación es una lista de tarjetas (`.usar-lista` > `.usar-item`),
   una por cambio, con la casilla y el título arriba y, abajo, el cambio como **Ahora → Con la maqueta** (`.usar-cambio`: tres columnas, y en celular una sola con la flecha girada hacia abajo). La tarjeta se resalta cuando su casilla está
