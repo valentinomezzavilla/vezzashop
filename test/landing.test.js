@@ -113,10 +113,10 @@ test('armarPlanes: la frase y la lista que se escribieron para un plan reemplaza
 test('armarPlanes: la línea de diseño sale de las funciones del plan', () => {
   const linea = (funciones) => armarPlanes([plan({ funciones })])[0].items.at(-2);
   assert.equal(linea([]), 'Diseño de tu tienda: Esencial');
-  assert.equal(linea(['colores', 'logo_cabecera', 'portada', 'tarjetas', 'pie', 'kit_de_marca']), 'Más controles de diseño: colores, portada y tarjetas', 'las de siempre del plan Acompañado');
+  assert.equal(linea(['colores', 'logo_cabecera', 'portada', 'tarjetas', 'pie', 'kit_de_marca']), 'Más controles de diseño: colores, diseño dinámico y tarjetas', 'las de siempre del plan Acompañado');
   assert.equal(linea(funcionesDePreset('a_medida')), 'Diseño 100 % a medida y dominio propio', 'todas: las de siempre del plan A medida');
   assert.equal(linea(['colores', 'pie']), 'Más controles de diseño: colores y pie');
-  assert.equal(linea(['colores', 'logo_cabecera', 'portada', 'tarjetas', 'pie', 'fuentes', 'css']), 'Diseño muy personalizable: colores, logo y cabecera, portada, tarjetas y más');
+  assert.equal(linea(['colores', 'logo_cabecera', 'portada', 'tarjetas', 'pie', 'fuentes', 'css']), 'Diseño muy personalizable: colores, logo y cabecera, diseño dinámico, tarjetas y más');
 });
 
 test('armarPlanes: los miles se separan con punto, los centavos solo aparecen si hay, y los planes pausados no salen', () => {

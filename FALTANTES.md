@@ -107,7 +107,7 @@ El panel, el pedido a n8n, la entrega y el flujo de n8n (`n8n/maqueta-web.json`)
       una nueva), aplicá, mirá la tienda y probá **Deshacer**. Si querés confirmar que n8n manda los textos, mirá la última ejecución de *VEZZA Shop · Maquetas web*: el nodo *Armar la maqueta* tiene que devolver `textos`.
 - [ ] Decidí si querés que al cliente le llegue un mail cuando su maqueta está lista (hoy solo la ve en el panel).
 
-### 8. Diseñar: el editor de la página (función *Portada personalizable*): probarlo
+### 8. Diseñar: el editor de la página (función *Diseño dinámico*): probarlo
 El cliente con esa función (por ejemplo, Acompañado) arma su portada en **Diseño → Diseñar tu portada** (`/admin/disenar`): arrastra bloques (banners, destacados, ofertas, texto, imagen y texto, tres puntos fuertes y el catálogo), les pone **colores**
 (fondo, texto, de punta a punta) y cambia desde la misma pantalla **toda la página**: colores, letra, esquinas, franja de anuncios, cabecera (con el logo), pie, catálogo y tarjetas, cada uno según la función de su plan. Tiene **vista previa** de la tienda de verdad,
 **volver a la versión anterior** (bloques y estilo) y los **banners** se manejan desde ahí. Está hecho y probado (ver *Diseñar* en el README) y lo miré en un navegador de verdad: arrastrar con el mouse, con el dedo (celular) y con el teclado, elegir colores y ver el

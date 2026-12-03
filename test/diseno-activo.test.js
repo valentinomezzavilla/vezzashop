@@ -414,7 +414,7 @@ test('"Ajustar diseño de maqueta" pasa la tienda al diseño dinámico con la ma
   assert.ok((await vidriera(t)).includes('Cambiado'));
 });
 
-test('ajustar la maqueta en uso parte de lo guardado al usarla, y sin la portada personalizable en el plan no se ofrece ni se hace', async () => {
+test('ajustar la maqueta en uso parte de lo guardado al usarla, y sin el diseño dinámico en el plan no se ofrece ni se hace', async () => {
   const t = await tienda();
   const id = await maquetaLista(t);
   assert.equal((await usar(t, id)).status, 302);
@@ -428,7 +428,7 @@ test('ajustar la maqueta en uso parte de lo guardado al usarla, y sin la portada
   const otra = await maquetaLista(sinPortada);
   const pantalla = await pagina(sinPortada, `/admin/marca/maqueta?ver=${otra}`);
   assert.ok(!pantalla.includes(`/ajustar"`));
-  assert.ok(pantalla.includes('tu plan tiene que incluir la portada personalizable'));
+  assert.ok(pantalla.includes('tu plan tiene que incluir el diseño dinámico'));
   assert.equal((await ajustar(sinPortada, otra)).status, 302);
   assert.equal((await ajustes(sinPortada)).disenoActivo, 'manual');
   assert.ok((await pagina(sinPortada, `/admin/marca/maqueta?ver=${otra}`)).includes('Para ajustar la maqueta, tu plan tiene que incluir'));

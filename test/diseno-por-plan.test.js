@@ -371,7 +371,7 @@ test('el panel de Diseño muestra bloqueado lo que el plan no incluye, y lo que 
 
   const acompanado = await tienda('acompanado');
   pagina = await (await acompanado.nav.pedir('/admin/diseno')).text();
-  assert.ok(pagina.includes('Diseño incluido: colores, logo y cabecera, portada, tarjetas, pie y kit de marca'));
+  assert.ok(pagina.includes('Diseño incluido: colores, logo y cabecera, diseño dinámico, tarjetas, pie y kit de marca'));
   const bloqueadas = [...pagina.matchAll(/class="funcion-bloque funcion-bloqueada" id="funcion-([a-z_]+)"/g)].map((m) => m[1]);
   assert.deepEqual(bloqueadas, ['fuentes', 'ancho', 'css'], 'solo lo de a medida queda bloqueado');
   assert.ok(pagina.includes('no incluye <strong>CSS propio</strong>'));
@@ -395,7 +395,7 @@ test('cada función se activa por separado: un plan puede tener CSS propio sin c
   const bloqueadas = [...pagina.matchAll(/class="funcion-bloque funcion-bloqueada" id="funcion-([a-z_]+)"/g)].map((m) => m[1]);
   assert.deepEqual(bloqueadas, ['colores', 'portada', 'logo_cabecera', 'pie', 'fuentes', 'ancho'], 'solo quedan abiertos los CSS propio y las tarjetas');
   assert.ok(pagina.includes('no incluye <strong>Colores de la tienda</strong>. Lo incluyen los planes Con colores y Con todo.'));
-  assert.ok(pagina.includes('no incluye <strong>Portada personalizable</strong>. Lo incluye el plan Con todo.'));
+  assert.ok(pagina.includes('no incluye <strong>Diseño dinámico</strong>. Lo incluye el plan Con todo.'));
 
   // Lo que manda, se guarda solo por función: los colores se ignoran, el CSS y las tarjetas no.
   const respuesta = await guardarDiseno(t, { colorFondoPropio: '1', colorFondo: '#101418', tarjetaEstilo: 'sombra', cssPropio: '.nombre { color: hotpink }', logoPosicion: 'centro' });
@@ -543,6 +543,6 @@ test('el plan se muestra en las tarjetas de planes con lo que incluye cada nivel
   const tarjetas = armarPlanes(await listarPlanes(db));
   const linea = (nombre) => tarjetas.find((t) => t.nombre === nombre).items.find((i) => i.startsWith('Diseño') || i.startsWith('Más controles'));
   assert.equal(linea('Esencial'), 'Diseño de tu tienda: Esencial');
-  assert.equal(linea('Acompañado'), 'Más controles de diseño: colores, portada y tarjetas');
+  assert.equal(linea('Acompañado'), 'Más controles de diseño: colores, diseño dinámico y tarjetas');
   assert.equal(linea('A medida'), 'Diseño 100 % a medida y dominio propio');
 });

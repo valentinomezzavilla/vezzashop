@@ -123,12 +123,12 @@ test('Diseñar: en el menú de Diseño hay una card que lleva al editor (tambié
   assert.ok(html.includes('href="/admin/disenar"') && html.includes('Ver qué incluye'));
 });
 
-test('Diseñar: con un plan que no incluye la portada personalizable explica qué falta y no hay editor', async () => {
+test('Diseñar: con un plan que no incluye el diseño dinámico explica qué falta y no hay editor', async () => {
   const t = await tienda('esencial');
   const respuesta = await t.nav.pedir('/admin/disenar');
   assert.equal(respuesta.status, 200);
   const html = await respuesta.text();
-  assert.ok(html.includes('Portada personalizable'), 'dice qué función falta');
+  assert.ok(html.includes('Diseño dinámico'), 'dice qué función falta');
   assert.ok(!html.includes('data-disenar') && !html.includes('datos-disenar'));
 });
 
@@ -295,11 +295,11 @@ test('guardar: sin el token de seguridad se rechaza', async () => {
   assert.equal((await leerAjustes(db, t.tiendaId)).portadaBloques, '');
 });
 
-test('guardar: con un plan que no incluye la portada personalizable no se guarda nada, aunque se arme el pedido a mano', async () => {
+test('guardar: con un plan que no incluye el diseño dinámico no se guarda nada, aunque se arme el pedido a mano', async () => {
   const t = await tienda('esencial');
   const respuesta = await guardarPedido(t, [bloque('texto', { titulo: 'No debería' }), CATALOGO], '/admin/diseno');
   assert.equal(respuesta.status, 302);
-  assert.ok((await pagina(t)).includes('no incluye la portada personalizable'));
+  assert.ok((await pagina(t)).includes('no incluye el diseño dinámico'));
   assert.equal((await leerAjustes(db, t.tiendaId)).portadaBloques, '');
   assert.equal((await deshacerPortada({ db, tiendaId: t.tiendaId })).error, 'nada');
   assert.equal((await t.nav.enviar('/admin/disenar/deshacer', {}, { desde: '/admin/diseno' })).status, 302);

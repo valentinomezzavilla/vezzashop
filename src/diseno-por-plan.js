@@ -10,7 +10,7 @@
 // ---------- Funciones de diseño ----------
 
 // El catálogo, en el orden en que se muestran. `ajustes`: los ajustes de la vidriera que desbloquea (los que no son ajustes, como el dominio propio,
-// se usan en otras pantallas). `corto`: cómo se nombra dentro de una lista ("colores, portada y tarjetas").
+// se usan en otras pantallas). `corto`: cómo se nombra dentro de una lista ("colores, diseño dinámico y tarjetas").
 export const FUNCIONES = {
   colores: {
     titulo: 'Colores de la tienda',
@@ -25,8 +25,8 @@ export const FUNCIONES = {
     ajustes: ['logoPosicion', 'cabeceraFija'],
   },
   portada: {
-    titulo: 'Portada personalizable',
-    corto: 'portada',
+    titulo: 'Diseño dinámico',
+    corto: 'diseño dinámico',
     ayuda: 'El editor Diseñar: arma la portada con bloques (banners, destacados, ofertas, textos, imagen y texto...) arrastrándolos al lugar que quiera y con sus colores, mira cómo queda en una vista previa y cambia desde ahí lo demás de la página según las otras funciones del plan. Los banners, de punta a punta.',
     ajustes: ['portadaBloques', 'portadaSecciones', 'bannersAncho'],
   },
@@ -105,7 +105,7 @@ export const PRESETS = {
   acompanado: {
     titulo: 'Acompañado',
     lema: 'Más control sobre cómo se ve tu tienda',
-    resumen: 'Más controles de diseño: colores, portada y tarjetas',
+    resumen: 'Más controles de diseño: colores, diseño dinámico y tarjetas',
     funciones: ['colores', 'logo_cabecera', 'portada', 'tarjetas', 'pie', 'kit_de_marca'],
   },
   // Lleva todo el diseño, pero no la casilla de mail: cada casilla puede sumar un costo en Hostinger, así que se tilda a propósito en cada plan.
@@ -132,7 +132,7 @@ export function presetDeFunciones(funciones) {
 
 const enLista = (partes) => (partes.length <= 1 ? partes.join('') : `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}`);
 
-// Qué incluye un plan en pocas palabras: "Lo básico", "colores, portada y tarjetas" o "Todo".
+// Qué incluye un plan en pocas palabras: "Lo básico", "colores, diseño dinámico y tarjetas" o "Todo".
 export function resumenDeFunciones(funciones) {
   const tiene = normalizarFunciones(funciones);
   if (tiene.length === 0) return 'Lo básico';

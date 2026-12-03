@@ -207,7 +207,7 @@ beforeEach(async () => {
   puerto = servidor.address().port;
 });
 
-// Una tienda con productos, en un plan con las funciones dadas (por defecto, las del Acompañado: con "Portada personalizable").
+// Una tienda con productos, en un plan con las funciones dadas (por defecto, las del Acompañado: con "Diseño dinámico").
 async function tienda(funciones = funcionesDePreset('acompanado')) {
   contador++;
   const slug = `portada-${contador}`;
@@ -361,7 +361,7 @@ test('lo que escribe el cliente se escapa, y lo guardado a mano en la base tambi
   assert.ok(!html.includes('<a class="boton" href="javascript') && !html.includes('Ir <b>ya</b>'), 'el botón con un link inválido no sale');
 });
 
-test('sin la función "Portada personalizable" en el plan, se ve la de siempre aunque haya bloques guardados', async () => {
+test('sin la función "Diseño dinámico" en el plan, se ve la de siempre aunque haya bloques guardados', async () => {
   const t = await tienda(funcionesDePreset('esencial'));
   await db.prepare("UPDATE variantes SET precio_promocional_centavos = 100000 WHERE tienda_id = ? AND sku = 'MATE'").run(t.tiendaId);
   await guardar(t, [{ tipo: 'texto', props: { titulo: 'Un bloque del plan anterior' } }, { tipo: 'ofertas' }, { tipo: 'catalogo' }]);

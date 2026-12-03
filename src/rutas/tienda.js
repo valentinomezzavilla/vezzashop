@@ -278,7 +278,7 @@ export function rutasTienda({ db, config, notificar = async () => false }) {
 
   router.get('/', async (req, res) => {
     const datos = await listado(req, {});
-    // Los bloques de la portada (Diseñar, función "Portada personalizable" del plan) van solo en la primera vista, sin filtros ni orden elegido: ahí, el catálogo
+    // Los bloques de la portada (Diseñar, función "Diseño dinámico" del plan) van solo en la primera vista, sin filtros ni orden elegido: ahí, el catálogo
     // es lo único que hay. Por defecto, los banners, los destacados y el catálogo, como siempre.
     const portada = !req.query.orden && !datos.hayFiltros && datos.pagina === 1;
     if (portada && res.locals.temaMaqueta) return portadaMaqueta(req, res, datos);

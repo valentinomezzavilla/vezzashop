@@ -27,7 +27,7 @@ tarjeta sigue siendo manual (link de pago que manda la tienda; ver [Mercado Pago
 Todos los campos de clave (ingreso y cambio de clave, en el panel y en la plataforma) tienen un **ojo** al costado para ver lo
 que se escribe; `admin.js` lo agrega solo y la clave vuelve a ocultarse al enviar el formulario.
 
-Los productos **destacados** aparecen en una sección propia de la portada (hasta 8; con la función *Portada personalizable* se pone donde se quiera, ver [Diseñar](#diseñar-el-editor-de-la-portada)).
+Los productos **destacados** aparecen en una sección propia de la portada (hasta 8; con la función *Diseño dinámico* se pone donde se quiera, ver [Diseñar](#diseñar-el-editor-de-la-portada)).
 
 ### Dashboard
 
@@ -260,7 +260,7 @@ categorías), sobre la tienda, contacto y banners (hasta el tope del plan). Las 
 | --- | --- |
 | **Colores de la tienda** | Colores de fondo, texto, tarjetas y cabecera (el texto tiene que leerse: se exige un contraste mínimo de 4,5 a 1 y, si solo se cambia el fondo, el texto se ajusta solo). |
 | **Logo y cabecera** | El logo a la izquierda, al centro o a la derecha; cabecera fija o que se va con el scroll. |
-| **Portada personalizable** | El editor **Diseñar** (ver [Diseñar](#diseñar-el-editor-de-la-portada)): la portada se arma con bloques (banners, destacados, **ofertas** —los productos con precio promocional—, texto, imagen y texto, tres puntos fuertes y el catálogo) en el orden que se elija y con sus colores, con vista previa; desde ahí se cambia también todo lo demás de la página según las otras funciones del plan. |
+| **Diseño dinámico** | El editor **Diseñar** (ver [Diseñar](#diseñar-el-editor-de-la-portada)): la portada se arma con bloques (banners, destacados, **ofertas** —los productos con precio promocional—, texto, imagen y texto, tres puntos fuertes y el catálogo) en el orden que se elija y con sus colores, con vista previa; desde ahí se cambia también todo lo demás de la página según las otras funciones del plan. |
 | **Tarjetas de producto** | Sin marco, con borde o con sombra; foto vertical, cuadrada o apaisada; texto a la izquierda o centrado. |
 | **Pie de página** | Claro, oscuro, del color de la marca o de otro color. |
 | **Tipografías a elección** | Cualquier tipografía de Google Fonts para los títulos y para el texto. |
@@ -295,7 +295,7 @@ La tienda se ve con **uno** de tres diseños, y solo con ese (`src/diseno-activo
 | Diseño | Dónde se arma | Función del plan |
 | --- | --- | --- |
 | **Diseño manual** | **Diseño** (`/admin/diseno`): cada opción elegida a mano, con la portada de siempre. | Todos |
-| **Diseño dinámico** | **Diseñar tu portada** (`/admin/disenar`): la portada con bloques y el resto de la página desde ahí. | Portada personalizable |
+| **Diseño dinámico** | **Diseñar tu portada** (`/admin/disenar`): la portada con bloques y el resto de la página desde ahí. | Diseño dinámico |
 | **Diseño de maqueta** | **Maqueta web** (`/admin/marca/maqueta`): la tienda se ve como la maqueta que armó n8n. | Kit de marca y maqueta web |
 
 Apenas se entra a cualquiera de las tres pantallas, un aviso dice **"Utilizando diseño …"**. Mientras uno está en uso, los otros dos quedan **desactivados**: en Diseño, lo que es del diseño se ve gris y no se envía; Diseñar no abre el
@@ -318,7 +318,7 @@ ya tenían puesto queda como diseño manual o dinámico. Lo cubre `test/diseno-a
 
 ### Diseñar: el editor de la portada
 
-Con la función **Portada personalizable** del plan, en **Diseño → Diseñar tu portada** (`/admin/disenar`) el cliente arma la página de inicio de su tienda con **bloques** y cambia, desde la misma pantalla, **todo cómo se ve**: los colores,
+Con la función **Diseño dinámico** del plan, en **Diseño → Diseñar tu portada** (`/admin/disenar`) el cliente arma la página de inicio de su tienda con **bloques** y cambia, desde la misma pantalla, **todo cómo se ve**: los colores,
 la letra, la cabecera, la franja de anuncios, el pie, el catálogo y las tarjetas. Es como un editor visual: a la izquierda están los bloques para sumar y las partes de la página, en el medio la portada y a la derecha las propiedades de lo elegido.
 La **cabecera** (con la franja de anuncios) va **siempre arriba** y el **pie siempre abajo**: están dibujados fijos y no son bloques (se eligen con un toque para cambiar su aspecto, pero no se mueven; si se suelta un bloque encima, queda primero o
 último y la pantalla lo avisa).
@@ -652,7 +652,7 @@ bloqueada (explica qué es y qué planes la incluyen) y nada se guarda ni se pid
   Estados: *generando*, *lista* y *con problemas* (con el motivo, para pedir otra). Se guardan las últimas 5 y se pueden ver o borrar. Es una **maqueta**: no cambia la tienda real hasta que el cliente toca *Usar este diseño*.
 - **Usar este diseño.** Con una maqueta lista, el botón pasa la tienda a verse **entera** como la maqueta (con sus productos reales) y desactiva el diseño manual y el dinámico, que quedan guardados para volver
   (ver *Un solo diseño a la vez*). La maqueta en uso se marca **En uso**; si después se vuelve a otro diseño, la pantalla ofrece **Volver a usar tu maqueta**.
-- **Ajustar diseño de maqueta.** Con una maqueta lista y la *Portada personalizable* en el plan, el botón (`POST /admin/marca/maqueta/:id/ajustar`, ver `src/ajustar-maqueta.js`)
+- **Ajustar diseño de maqueta.** Con una maqueta lista y el *Diseño dinámico* en el plan, el botón (`POST /admin/marca/maqueta/:id/ajustar`, ver `src/ajustar-maqueta.js`)
   traduce la maqueta al editor **Diseñar** y lo abre: la portada (foto, eslogan y botón al catálogo), los destacados, el catálogo, los tres puntos fuertes, el "sobre" y el cierre
   como bloques; sus colores, la franja, el pie, y la tipografía y las esquinas más parecidas (las tipografías exactas si el plan incluye *Tipografías a elección*). La tienda pasa a
   usar el **diseño dinámico** y desde ahí se cambia todo como cualquier portada. Lo que había en Diseñar queda como **versión anterior** (*Volver a la versión anterior*). Las fotos

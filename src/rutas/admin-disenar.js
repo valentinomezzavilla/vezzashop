@@ -1,6 +1,6 @@
 // El editor de la página: "Diseñar" (/admin/disenar). El cliente arma la página de inicio de su tienda con bloques (ver portada.js) —los arrastra, agrega y quita— y cambia desde la
 // misma pantalla los colores, la letra, la cabecera, la franja de anuncios, el pie, el catálogo y las tarjetas (ver diseno-editor.js). La cabecera va siempre arriba y el pie siempre
-// abajo, así que no son bloques. Es la función "Portada personalizable" del plan: sin ella la pantalla explica qué falta y nada se guarda, aunque se arme el pedido a mano. Cada ajuste de
+// abajo, así que no son bloques. Es la función "Diseño dinámico" del plan: sin ella la pantalla explica qué falta y nada se guarda, aunque se arme el pedido a mano. Cada ajuste de
 // estilo, además, sigue la función del plan que lo desbloquea (colores, tipografías, pie...): lo que el plan no incluye se muestra bloqueado y el servidor lo ignora.
 import express from 'express';
 import multer from 'multer';
@@ -69,7 +69,7 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
   // Para las acciones: sin la función en el plan, o con otro diseño en uso, vuelve a la pantalla (que explica qué falta) con un aviso.
   async function conPlan(req, res, siguiente) {
     const plan = await planDeDiseno(db, req.session.usuario.tiendaId);
-    if (!plan.puede.portada) return volver(req, res, 'error', 'Tu plan no incluye la portada personalizable.');
+    if (!plan.puede.portada) return volver(req, res, 'error', 'Tu plan no incluye el diseño dinámico.');
     const motivo = await desactivado(req.session.usuario.tiendaId);
     if (motivo) return volver(req, res, 'error', motivo);
     return siguiente(plan);
@@ -173,7 +173,7 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
   router.post('/disenar/banners', imagenes, verificarCsrfJson, async (req, res) => {
     const { tiendaId } = req.session.usuario;
     const plan = await planDeDiseno(db, tiendaId);
-    if (!plan.puede.portada) return res.status(403).json({ error: 'Tu plan no incluye la portada personalizable.' });
+    if (!plan.puede.portada) return res.status(403).json({ error: 'Tu plan no incluye el diseño dinámico.' });
     const { maxBanners } = await limitesDeTienda(db, tiendaId);
     if ((await listarBanners(db, tiendaId)).length >= maxBanners) {
       return res.status(409).json({ error: maxBanners === 0 ? `Tu plan no incluye banners.${ampliarPlan(config)}` : `Podés tener hasta ${maxBanners} banners. Borrá alguno para agregar otro.${ampliarPlan(config)}` });
@@ -195,7 +195,7 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
   router.post('/disenar/banners/:id/movil', imagenes, verificarCsrfJson, async (req, res) => {
     const { tiendaId } = req.session.usuario;
     const plan = await planDeDiseno(db, tiendaId);
-    if (!plan.puede.portada) return res.status(403).json({ error: 'Tu plan no incluye la portada personalizable.' });
+    if (!plan.puede.portada) return res.status(403).json({ error: 'Tu plan no incluye el diseño dinámico.' });
     const id = Number(req.params.id);
     if (!(await listarBanners(db, tiendaId)).some((b) => b.id === id)) return res.status(404).json({ error: 'Ese banner no existe.' });
     if (!req.file) return res.status(400).json({ error: 'Elegí la imagen para celular.' });
@@ -212,7 +212,7 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
   router.post('/disenar/banners/:id/:accion', verificarCsrfJson, async (req, res) => {
     const { tiendaId } = req.session.usuario;
     const plan = await planDeDiseno(db, tiendaId);
-    if (!plan.puede.portada) return res.status(403).json({ error: 'Tu plan no incluye la portada personalizable.' });
+    if (!plan.puede.portada) return res.status(403).json({ error: 'Tu plan no incluye el diseño dinámico.' });
     const id = Number(req.params.id);
     const { accion } = req.params;
     if (!Number.isInteger(id) || !['subir', 'bajar', 'borrar', 'quitar-movil'].includes(accion)) return res.status(404).json({ error: 'Ese banner no existe.' });
@@ -236,7 +236,7 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
   router.post('/disenar/vista', verificarCsrfJson, async (req, res, next) => {
     const { tiendaId } = req.session.usuario;
     const plan = await planDeDiseno(db, tiendaId);
-    if (!plan.puede.portada) return res.status(403).json({ error: 'Tu plan no incluye la portada personalizable.' });
+    if (!plan.puede.portada) return res.status(403).json({ error: 'Tu plan no incluye el diseño dinámico.' });
     const motivo = await desactivado(tiendaId);
     if (motivo) return res.status(409).json({ error: motivo });
     const lista = leerJson(req.body.bloques);
@@ -268,7 +268,7 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
   router.post('/disenar/imagen', imagenes, verificarCsrfJson, async (req, res) => {
     const { tiendaId } = req.session.usuario;
     const plan = await planDeDiseno(db, tiendaId);
-    if (!plan.puede.portada) return res.status(403).json({ error: 'Tu plan no incluye la portada personalizable.' });
+    if (!plan.puede.portada) return res.status(403).json({ error: 'Tu plan no incluye el diseño dinámico.' });
     const motivo = await desactivado(tiendaId);
     if (motivo) return res.status(409).json({ error: motivo });
     if (!req.file) return res.status(400).json({ error: 'Elegí una imagen.' });

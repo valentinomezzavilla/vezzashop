@@ -9,7 +9,7 @@
 //  - Un tipo puede pedir un lugar fijo (`posicion: 'arriba' | 'abajo'`): la lista siempre lo deja primero o último, pase lo que pase.
 //  - Sin nada guardado la portada es la de siempre (banners, destacados y el catálogo). Las tiendas que habían ordenado sus secciones con el ajuste
 //    viejo (portada_secciones) siguen viéndose igual: ese orden se lee como bloques hasta que guarden la portada por primera vez.
-//  - Como el resto del diseño por plan, se aplica al leer: si el plan no incluye "Portada personalizable", se ve la de siempre (diseno-por-plan.js).
+//  - Como el resto del diseño por plan, se aplica al leer: si el plan no incluye "Diseño dinámico", se ve la de siempre (diseno-por-plan.js).
 import { validarEnlace } from './diseno.js';
 import { COLORES, CONTRASTE_MINIMO, contraste, textoLegibleSobre, variablesDerivadas } from './diseno-por-plan.js';
 

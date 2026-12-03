@@ -1,6 +1,6 @@
 // Un solo diseño a la vez. La tienda se ve con uno de tres diseños, y solo con ese:
 //  - manual: el de la sección Diseño del panel (cada opción elegida a mano, con la portada de siempre).
-//  - dinamico: el del editor Diseñar (la portada armada con bloques y el resto de la página desde ahí). Función "Portada personalizable" del plan.
+//  - dinamico: el del editor Diseñar (la portada armada con bloques y el resto de la página desde ahí). Función "Diseño dinámico" del plan.
 //  - maqueta: el de una maqueta web, dibujada en la tienda igual que en la vista previa (ver tema-maqueta.js). Función "Kit de marca y maqueta web".
 // Mientras uno está en uso, los otros dos quedan desactivados: sus pantallas lo dicen y no dejan cambiar el diseño (el panel y el servidor), y la
 // vidriera no toma nada de ellos.

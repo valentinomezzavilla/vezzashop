@@ -79,7 +79,7 @@ test('el formulario de un plan trae una casilla por función, los tres puntos de
   const casillas = [...html.matchAll(/<input type="checkbox" name="funciones" value="([a-z_]+)"( checked)?>/g)];
   assert.deepEqual(casillas.map((m) => m[1]), CLAVES_DE_FUNCIONES, 'una casilla por cada función del catálogo, en su orden');
   assert.ok(casillas.every((m) => !m[2]), 'un plan nuevo arranca sin ninguna tildada');
-  for (const texto of ['Colores de la tienda', 'Logo y cabecera', 'Portada personalizable', 'Tarjetas de producto', 'Pie de página', 'Tipografías a elección', 'Ancho de la página', 'CSS propio', 'Dominio propio', 'Códigos de seguimiento', 'Kit de marca y maqueta web']) {
+  for (const texto of ['Colores de la tienda', 'Logo y cabecera', 'Diseño dinámico', 'Tarjetas de producto', 'Pie de página', 'Tipografías a elección', 'Ancho de la página', 'CSS propio', 'Dominio propio', 'Códigos de seguimiento', 'Kit de marca y maqueta web']) {
     assert.ok(html.includes(`<strong>${texto}</strong>`), texto);
   }
   assert.ok(html.includes('name="funcionesEnviadas" value="1"'), 'avisa que las casillas viajaron (aunque no haya ninguna tildada)');

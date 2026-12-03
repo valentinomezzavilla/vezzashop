@@ -269,12 +269,12 @@ export function rutasAdminMarca({ db, config, notificarMaquetas = async () => fa
   );
 
   // "Ajustar diseño de maqueta": la maqueta pasa a ser el punto de partida del diseño dinámico, y se sigue en Diseñar (ver ajustar-maqueta.js). Hace falta
-  // también la portada personalizable en el plan.
+  // también el diseño dinámico en el plan.
   router.post('/marca/maqueta/:id/ajustar', verificarCsrf, (req, res) =>
     conPlan(req, res, async (plan) => {
       const id = idDeMaqueta(req.params.id);
       const aLaMaqueta = id ? `/admin/marca/maqueta?ver=${id}` : '/admin/marca/maqueta';
-      if (!plan.puede.portada) return volver(req, res, 'error', 'Para ajustar la maqueta, tu plan tiene que incluir la portada personalizable (el editor Diseñar).', aLaMaqueta);
+      if (!plan.puede.portada) return volver(req, res, 'error', 'Para ajustar la maqueta, tu plan tiene que incluir el diseño dinámico (el editor Diseñar).', aLaMaqueta);
       const resultado = id ? await ajustarMaqueta({ db, dirSubidas: config.dirSubidas, tiendaId: req.session.usuario.tiendaId, maquetaId: id, funciones: plan.funciones }) : { error: 'no-existe' };
       if (resultado.error) return volver(req, res, 'error', 'Esa maqueta no existe o todavía no está lista.', '/admin/marca/maqueta');
       volver(
