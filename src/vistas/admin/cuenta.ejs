@@ -168,6 +168,8 @@
       <div class="uso-plan-fila"><span>Fotos por producto</span><strong>hasta <%= limites.maxFotos %></strong></div>
       <div class="uso-plan-fila"><span>Banners en la portada</span><strong><%= uso.banners %> de <%= limites.maxBanners %></strong></div>
     </div>
+    <h3 class="funcion-titulo">¿Qué incluye cada plan?</h3>
+    <%- include('../parciales/tabla-planes', { plan: dominio.plan }) %>
     <% if (locals.pagosActivos) { %>
       <div><a class="boton boton-secundario" href="/admin/suscripcion">Pagar o cambiar de plan</a></div>
     <% } %>

@@ -90,6 +90,15 @@ test('sin cobro automático, la pantalla ofrece los planes que se contratan solo
   assert.ok(!html.includes('Suscribirme a Prueba'));
 });
 
+test('Suscripción y Cuenta muestran la tabla de qué incluye cada plan, con el de la tienda marcado', async () => {
+  for (const ruta of ['/admin/suscripcion', '/admin/cuenta']) {
+    const html = await pagina(ruta);
+    assert.ok(html.includes('Qué incluye cada plan'), ruta);
+    assert.ok(html.includes('<th scope="col" class="nivel-actual">Prueba'), ruta);
+    assert.ok(html.includes('<th scope="col" class="">Esencial'), ruta);
+  }
+});
+
 test('contratar un plan lleva a Mercado Pago y, al volver autorizado, queda en ese plan', async () => {
   const r = await pago('iniciar', { plan: planes.esencial });
   assert.equal(r.status, 302);

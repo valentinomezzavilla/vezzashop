@@ -278,6 +278,8 @@ se muestra con ese nombre; si se armó a gusto, figura como "Personalizado" con 
 En el panel del cliente, **Diseño** muestra arriba qué incluye su plan y, en un desplegable, una tabla de qué incluye cada plan que se ofrece. Cada función que su plan no tiene aparece **bloqueada** (con un aviso
 que dice qué planes sí la incluyen) y sus campos deshabilitados. Lo mismo pasa con el kit de marca (`/admin/marca`) y con el dominio propio (*Cuenta*).
 
+Esa misma tabla (`src/vistas/parciales/tabla-planes.ejs`) se ve también en *Cuenta* (en "Tu plan"), en *Suscripción* y en la landing (`#planes`, debajo de las tarjetas), siempre con los planes que se ofrecen en ese momento; en el panel, el plan del cliente sale resaltado.
+
 Las funciones se aplican **al leer**: si un cliente baja de plan, lo que había elegido de más queda guardado pero la vidriera deja de aplicarlo, y vuelve si sube. Una tienda sin plan, o con el plan interno
 "Sin límites", tiene todas (nada cambia para las que ya existían). La migración `020` copió el nivel de cada plan que ya existía a sus funciones (Acompañado y A medida, los puntos de partida de arriba; el resto, ninguna),
 así que ninguna tienda vio cambios. Todo lo nuevo tiene como valor por defecto la vidriera de siempre: mientras la tienda no elija nada, no cambia nada.

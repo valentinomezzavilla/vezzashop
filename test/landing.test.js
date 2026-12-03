@@ -149,6 +149,7 @@ test('la landing muestra los planes de la base y se actualiza cuando se editan o
   assert.match(html, /id="planes"/);
   assert.match(html, /Consultar planes/);
   assert.ok(!html.includes('class="plans"'));
+  assert.ok(!html.includes('Qué incluye cada plan'));
 
   const [esencial, medida] = PLANES_SUGERIDOS.filter((p) => ['Esencial', 'A medida'].includes(p.nombre));
   const idEsencial = await crearPlan(db, { ...esencial, activo: true });
@@ -160,6 +161,9 @@ test('la landing muestra los planes de la base y se actualiza cuando se editan o
   assert.match(html, /Productos sin tope/);
   assert.match(html, /"price": "12900"/);
   assert.match(html, /plan plan--hl reveal/);
+  // Debajo de las tarjetas, la tabla de qué incluye cada plan, sin ninguna columna marcada como "Tu plan".
+  assert.ok(html.includes('Qué incluye cada plan') && html.includes('<th scope="col" class="">Esencial') && html.includes('<th scope="col" class="">A medida'));
+  assert.ok(!html.includes('Tu plan'));
 
   // Se edita el precio y el tope desde la plataforma: la landing lo refleja en el acto.
   await editarPlan(db, idEsencial, { ...esencial, activo: true, nombre: 'Esencial Plus', precioCentavos: 1_500_000, maxProductos: 300 });

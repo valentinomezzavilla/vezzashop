@@ -7,7 +7,7 @@
 import express from 'express';
 import { verificarCsrf } from '../csrf.js';
 import { armarPlanes } from '../landing.js';
-import { esAutoservicio, listarPagos, listarPlanes } from '../plataforma.js';
+import { esAutoservicio, listarPagos, listarPlanes, planDeDiseno } from '../plataforma.js';
 import { limitesDeTienda } from '../limites.js';
 import { buscarTienda } from '../tiendas.js';
 import { cancelarSuscripcionDeTienda, estadoDeSuscripcion, iniciarSuscripcion, retomarPago, sincronizarSuscripcion } from '../suscripciones.js';
@@ -48,6 +48,7 @@ export function rutasAdminSuscripcion({ db, config, servicios }) {
       primerCobroAlReactivar: acceso && limites.cobro.dias > 0 ? limites.venceEn : null,
       planAnterior: estado.cancelada ? (planes.find((p) => p.id === estado.cancelada.planId) ?? null) : null,
       planes,
+      comparacion: await planDeDiseno(db, tiendaId),
       pagos: await listarPagos(db, tiendaId),
       formatearFecha,
       pagosActivos: Boolean(servicios),

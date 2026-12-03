@@ -63,6 +63,16 @@
   </div>
 </section>
 
+<section class="ajuste">
+  <div class="ajuste-intro">
+    <h2>Qué incluye cada plan</h2>
+    <p class="texto-suave">Lo que trae el tuyo y lo que suman los demás.</p>
+  </div>
+  <div class="tarjeta ajuste-campos">
+    <%- include('../parciales/tabla-planes', { plan: comparacion }) %>
+  </div>
+</section>
+
 <% if (pagosActivos && cancelada && !activa && !pendiente) { %>
   <section class="ajuste">
     <div class="ajuste-intro">

@@ -314,6 +314,17 @@
     .plan--hl .check::after { border-color: var(--ink); }
     .plan--hl .btn--primary { background: #fff; border-color: #fff; color: var(--ink); }
     .plan--hl .btn--primary:hover { background: var(--accent-soft); border-color: var(--accent-soft); }
+    .compare { margin-top: 2.5rem; }
+    .compare h3 { font-size: 1.1rem; font-weight: 800; letter-spacing: -0.01em; margin-bottom: 1rem; }
+    .compare .tabla-contenedor { overflow-x: auto; background: var(--paper); border: 1.5px solid var(--ink); border-radius: var(--radius); }
+    .compare table { width: 100%; min-width: 30rem; border-collapse: collapse; font-size: .95rem; }
+    .compare th, .compare td { padding: .8rem 1rem; text-align: center; border-bottom: 1px solid var(--line); }
+    .compare th:first-child { text-align: left; font-weight: 600; }
+    .compare thead th { font-weight: 800; border-bottom: 1.5px solid var(--ink); }
+    .compare tbody tr:last-child > * { border-bottom: 0; }
+    .compare .icono { color: var(--accent); vertical-align: middle; }
+    .compare td span[aria-hidden] { color: var(--ink-2); }
+    .visualmente-oculto { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
     .everyone { margin-top: 2.5rem; border: 1.5px dashed var(--ink); border-radius: var(--radius); padding: 1.5rem 1.6rem; display: grid; gap: 1rem; }
     @media (min-width: 52rem) { .everyone { grid-template-columns: 14rem 1fr; align-items: start; } }
     .everyone h3 { font-size: 1.1rem; font-weight: 800; letter-spacing: -0.01em; }
@@ -769,6 +780,12 @@
           </article>
           <% } %>
         </div>
+        <% if (comparacion.ofrecidos.length) { %>
+        <div class="compare reveal">
+          <h3>Qué incluye cada plan</h3>
+          <%- include('parciales/tabla-planes', { plan: comparacion }) %>
+        </div>
+        <% } %>
         <% } else { %>
         <div class="everyone reveal" style="margin-top:0">
           <h3>Escribinos</h3>

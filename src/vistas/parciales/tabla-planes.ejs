@@ -1,0 +1,40 @@
+<%#
+  La tabla de qué incluye cada plan que se ofrece (Diseño, Cuenta, Suscripción y la landing). Recibe: plan (de armarPlanDeDiseno, en
+  src/diseno-por-plan.js). Sin plan.nombre (la landing) ninguna columna sale marcada como "Tu plan".
+%>
+<%
+  // Si el plan de la tienda no se ofrece (uno interno, o pausado), igual aparece en la comparación, primero.
+  const columnas = !plan.nombre || plan.ofrecidos.some((p) => p.nombre === plan.nombre)
+    ? plan.ofrecidos
+    : [{ nombre: plan.nombre, funciones: plan.funciones }, ...plan.ofrecidos];
+%>
+<% if (columnas.length > 0) { %>
+  <div class="tabla-contenedor tabla-sin-borde">
+    <table class="tabla tabla-comparacion">
+      <thead>
+        <tr>
+          <th scope="col">Diseño de la tienda</th>
+          <% for (const columna of columnas) { %>
+            <th scope="col" class="<%= columna.nombre === plan.nombre ? 'nivel-actual' : '' %>"><%= columna.nombre %><% if (columna.nombre === plan.nombre) { %> <span class="pastilla pastilla-ok">Tu plan</span><% } %></th>
+          <% } %>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Lo básico: logo, color, tipografía, cabecera, catálogo y banners</th>
+          <% for (const columna of columnas) { %><td class="<%= columna.nombre === plan.nombre ? 'nivel-actual' : '' %>" data-etiqueta="<%= columna.nombre %>"><%- icono('check', { tamano: 16 }) %><span class="visualmente-oculto">Incluido</span></td><% } %>
+        </tr>
+        <% for (const [clave, funcion] of Object.entries(plan.catalogo)) { %>
+          <tr>
+            <th scope="row"><%= funcion.titulo %></th>
+            <% for (const columna of columnas) { %>
+              <td class="<%= columna.nombre === plan.nombre ? 'nivel-actual' : '' %>" data-etiqueta="<%= columna.nombre %>">
+                <% if (columna.funciones.includes(clave)) { %><%- icono('check', { tamano: 16 }) %><span class="visualmente-oculto">Incluido</span><% } else { %><span aria-hidden="true">—</span><span class="visualmente-oculto">No incluido</span><% } %>
+              </td>
+            <% } %>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+<% } %>

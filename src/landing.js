@@ -3,7 +3,7 @@
 import { listarPlanes, seOfrece, esAutoservicio } from './plataforma.js';
 import { MAX_FOTOS } from './productos.js';
 import { MAX_BANNERS } from './diseno.js';
-import { lineaDeDiseno } from './diseno-por-plan.js';
+import { armarPlanDeDiseno, lineaDeDiseno } from './diseno-por-plan.js';
 
 const NUMERO = new Intl.NumberFormat('es-AR', { useGrouping: 'always' });
 const PESOS = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
@@ -89,6 +89,8 @@ export async function datosLanding(db, { pagos = false } = {}) {
   const planes = armarPlanes(activos, { pagos });
   return {
     planes,
+    // La tabla de qué incluye cada plan (la misma del panel, sin ninguna columna marcada como "Tu plan").
+    comparacion: armarPlanDeDiseno({ funciones: [], planNombre: null }, ordenar(activos).map(({ id, nombre, precioCentavos, funciones }) => ({ id, nombre, precioCentavos, funciones }))),
     // A dónde llevan los botones "Probar gratis": al alta de la prueba, si se puede hacer sola.
     pruebaHref: planes.find((p) => p.href && p.precio === 'Gratis')?.href ?? null,
     hayPrueba: activos.some((p) => p.diasPrueba),
