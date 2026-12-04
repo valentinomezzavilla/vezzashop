@@ -91,6 +91,19 @@ export function validarMarca(campos) {
   return { valores, errores };
 }
 
+// Solo el color principal (el que se cambia desde la pantalla de la maqueta, sin pasar por todo el kit). Devuelve el color o null si no es un color.
+export function validarColorPrincipal(valor) {
+  const color = String(valor ?? '').trim().toLowerCase();
+  return esColor(color) ? color : null;
+}
+
+// Guarda solo el color principal del kit; el resto del kit queda como estaba (o vacío si todavía no había nada).
+export async function guardarColorPrincipal(db, tiendaId, color) {
+  await db
+    .prepare('INSERT INTO marca (tienda_id, color_principal) VALUES (?, ?) ON CONFLICT (tienda_id) DO UPDATE SET color_principal = excluded.color_principal, actualizado_en = ahora()')
+    .run(tiendaId, color);
+}
+
 export async function guardarMarca(db, tiendaId, v) {
   await db
     .prepare(

@@ -45,6 +45,24 @@ function grupoDeEstilo(ctx, grupo) {
   return grupoPlegable(ctx, grupo.titulo, cuerpo);
 }
 
+// El color principal de la tienda, siempre a mano (arriba de "Estilo de la tienda", en la columna de la izquierda): es el color que más se cambia y no hay que ir a buscarlo
+// a «Toda la página». Es el mismo campo del esquema (mismo plan, mismo valor), con otro id para no repetir el del panel.
+export function controlDeColorPrincipal(ctx) {
+  const campo = ctx.datos.esquema.pagina?.grupos.flatMap((g) => g.campos).find((c) => c.clave === 'colorPrincipal');
+  if (!campo) return null;
+  const { estilo, errores } = ctx.estado();
+  const bloqueado = Boolean(campo.funcion && !ctx.datos.plan.puede[campo.funcion]);
+  const control = crearCampo(ctx, campo, {
+    id: 'rapido-colorPrincipal',
+    valor: estilo.colorPrincipal,
+    error: errores.estilo.colorPrincipal,
+    bloqueado,
+    referencia: null,
+    alCambiar: (valor, entrada) => ctx.cambiarEstilo(campo, valor, entrada),
+  });
+  return bloqueado ? el('div', {}, avisoDePlan(ctx, [campo.funcion]), control) : control;
+}
+
 // Un grupo de campos con su título: se puede cerrar para achicar el panel (y queda cerrado mientras se siga editando, aunque el panel se vuelva a armar).
 function grupoPlegable(ctx, titulo, contenido) {
   if (!titulo) return el('section', { clase: 'panel-grupo' }, ...contenido);

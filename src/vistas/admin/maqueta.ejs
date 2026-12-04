@@ -8,6 +8,24 @@
 
 <% if (plan.puede.kit_de_marca && locals.diseno) { %><%- include('../parciales/diseno-activo', { modulo: 'maqueta', diseno }) %><% } %>
 
+<% if (plan.puede.kit_de_marca && locals.colorMarca) { %>
+  <%# El color principal de la marca, a mano acá (no hace falta ir al kit): se usa en la próxima maqueta que se arme. %>
+  <section class="tarjeta color-marca-rapido" aria-labelledby="color-marca-titulo">
+    <form method="post" action="/admin/marca/color" data-un-solo-envio>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="campo">
+        <label id="color-marca-titulo" for="colorPrincipal">Color principal de tu marca</label>
+        <div class="selector-color">
+          <input id="colorPrincipal" type="color" name="colorPrincipal" value="<%= colorMarca %>" data-marca-color aria-describedby="ayuda-color-marca">
+          <code data-marca-hex><%= colorMarca %></code>
+          <button class="boton boton-chico" type="submit"><%- icono('check', { tamano: 16 }) %> Guardar color</button>
+        </div>
+        <span class="ayuda" id="ayuda-color-marca">La maqueta lo usa en los fondos, los botones y los detalles: se aplica a la próxima que armes. El secundario y el de acento están en tu <a href="/admin/marca">kit de marca</a>.</span>
+      </div>
+    </form>
+  </section>
+<% } %>
+
 <% if (!plan.puede.kit_de_marca) { %>
   <%- include('../parciales/marca-bloqueo', { plan }) %>
 <% } else if (!actual) { %>

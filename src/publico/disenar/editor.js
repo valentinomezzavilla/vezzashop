@@ -11,7 +11,7 @@ import { cargarHojas, crearIcono, el, unaVezPorCuadro } from './dom.js';
 import { iniciarArrastre } from './arrastre.js';
 import { iniciarVista } from './vista.js';
 import { dibujarCabecera, dibujarPie, tarjetaDeBloque } from './lienzo.js';
-import { panelDeBloque, panelDeElemento, refrescarAvisosDeDiseno, refrescarContrastes } from './paneles.js';
+import { controlDeColorPrincipal, panelDeBloque, panelDeElemento, refrescarAvisosDeDiseno, refrescarContrastes } from './paneles.js';
 import { hojasDeFuente, temaDe } from './tema.js';
 import { dibujarPaleta as dibujarListaDeBloques, filtrarPaleta } from './paleta.js';
 import { hojasDePlantillas, tarjetasDePlantillas } from './plantillas.js';
@@ -47,6 +47,7 @@ function iniciar(raiz, datos) {
   const pie = raiz.querySelector('[data-pie]');
   const panelCampos = raiz.querySelector('[data-panel-campos]');
   const panelVacio = raiz.querySelector('[data-panel-vacio]');
+  const colorRapido = raiz.querySelector('[data-color-principal]');
   const panel = raiz.querySelector('[data-panel]');
   const vacio = raiz.querySelector('[data-vacio]');
   const estadoEl = raiz.querySelector('[data-estado]');
@@ -239,6 +240,13 @@ function iniciar(raiz, datos) {
     );
   }
 
+  // El color principal que siempre está a la vista (ver controlDeColorPrincipal en paneles.js).
+  function dibujarColorPrincipal() {
+    if (!colorRapido) return;
+    const control = controlDeColorPrincipal(ctx);
+    colorRapido.replaceChildren(...(control ? [control] : []));
+  }
+
   function dibujarPanel() {
     const bloque = bloqueElegido();
     const hayElemento = seleccion?.tipo === 'elemento' && esquema[seleccion.clave];
@@ -255,6 +263,7 @@ function iniciar(raiz, datos) {
     dibujarLista(enfocar);
     dibujarMarcos();
     dibujarPaleta();
+    dibujarColorPrincipal();
     dibujarPanel();
     marcarCambios();
   }
@@ -517,6 +526,12 @@ function iniciar(raiz, datos) {
     refrescarContrastes(panelCampos);
     marcarCambios();
     if (campoQueMuestraOtros.has(campo.clave)) refrescarPanel({ id: entrada.id, nombre: entrada.name });
+    // El color principal está en dos lugares (a la izquierda y en «Toda la página»): el que no se tocó se pone al día.
+    if (campo.clave === 'colorPrincipal') {
+      const desdeLaIzquierda = Boolean(colorRapido?.contains(entrada));
+      if (desdeLaIzquierda && seleccion?.tipo === 'elemento' && seleccion.clave === 'pagina') refrescarPanel();
+      else if (!desdeLaIzquierda) dibujarColorPrincipal();
+    }
   }
 
   // Sube la imagen de un bloque o el logo apenas se elige (antes de guardar).

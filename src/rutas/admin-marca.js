@@ -16,10 +16,12 @@ import {
   TIPOS_ARCHIVO,
   borrarArchivo,
   esTipoDeArchivo,
+  guardarColorPrincipal,
   guardarMarca,
   leerMarca,
   listarArchivos,
   subirArchivos,
+  validarColorPrincipal,
   validarMarca,
 } from '../marca.js';
 import {
@@ -143,6 +145,16 @@ export function rutasAdminMarca({ db, config, notificarMaquetas = async () => fa
     }),
   );
 
+  // El color principal del kit, cambiado desde la pantalla de la maqueta (sin tener que ir a todo el kit).
+  router.post('/marca/color', verificarCsrf, (req, res) =>
+    conPlan(req, res, async () => {
+      const color = validarColorPrincipal(req.body.colorPrincipal);
+      if (!color) return volver(req, res, 'error', 'Elegí un color válido.', '/admin/marca/maqueta');
+      await guardarColorPrincipal(db, req.session.usuario.tiendaId, color);
+      volver(req, res, 'ok', 'Listo, guardamos el color principal de tu marca. Se usa en la próxima maqueta que armes.', '/admin/marca/maqueta');
+    }),
+  );
+
   router.post('/marca/archivos', conArchivos, verificarCsrf, (req, res) =>
     conPlan(req, res, async () => {
       const { tiendaId } = req.session.usuario;
@@ -173,7 +185,7 @@ export function rutasAdminMarca({ db, config, notificarMaquetas = async () => fa
     const plan = await planDe(tiendaId);
     if (!plan.puede.kit_de_marca) return res.render('admin/maqueta', { seccionActual: 'diseno', plan, ultima: null });
     await vencerPendientes(db, tiendaId);
-    const [maquetas, ajustes, archivos] = await Promise.all([listarMaquetas(db, tiendaId), leerAjustes(db, tiendaId), listarArchivos(db, tiendaId)]);
+    const [maquetas, ajustes, archivos, marca] = await Promise.all([listarMaquetas(db, tiendaId), leerAjustes(db, tiendaId), listarArchivos(db, tiendaId), leerMarca(db, tiendaId)]);
     const pedida = Number.parseInt(req.query.ver, 10);
     const actual = maquetas.find((m) => m.id === pedida) ?? maquetas[0] ?? null;
     res.render('admin/maqueta', {
@@ -182,6 +194,8 @@ export function rutasAdminMarca({ db, config, notificarMaquetas = async () => fa
       maquetas,
       actual,
       ultima: maquetas[0] ?? null,
+      // El color principal del kit (el de la tienda, si todavía no se eligió uno): se cambia desde esta pantalla.
+      colorMarca: marca.colorPrincipal || ajustes.colorPrincipal,
       // Qué diseño usa la tienda (el aviso de arriba) y, si es una maqueta, cuál.
       diseno: await estadoDelDiseno(db, tiendaId, { ajustes, funciones: plan.funciones }),
       maxGuardadas: MAX_GUARDADAS,

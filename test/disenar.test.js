@@ -166,7 +166,7 @@ test('Diseñar: la pantalla y sus scripts se corresponden (los ganchos que usan 
   for (const gancho of ['data-disenar', 'data-lienzo', 'data-lista', 'data-vacio', 'data-paleta', 'data-paleta-caja', 'data-paleta-alternar', 'data-elementos', 'data-cabecera', 'data-pie', 'data-panel', 'data-panel-vacio', 'data-panel-campos', 'data-estado', 'data-bloques-json', 'data-estilo-json', 'data-anuncios', 'id="datos-disenar"',
     // Deshacer y rehacer, el aviso de lo que se hizo, el buscador de bloques, computadora o celular, las plantillas y los atajos.
     'data-deshacer', 'data-rehacer', 'data-aviso', 'data-aviso-texto', 'data-aviso-deshacer', 'data-buscar-bloque', 'data-sin-resultados', 'data-pantalla', 'data-abrir-plantillas',
-    'data-plantillas-dialogo', 'data-plantillas-lista', 'data-plantilla-estilo', 'data-plantillas-cerrar', 'data-abrir-atajos', 'data-atajos-dialogo', 'data-atajos-cerrar']) {
+    'data-plantillas-dialogo', 'data-plantillas-lista', 'data-plantilla-estilo', 'data-plantillas-cerrar', 'data-abrir-atajos', 'data-atajos-dialogo', 'data-atajos-cerrar', 'data-color-principal']) {
     assert.ok(html.includes(gancho), `la página tiene ${gancho}`);
     assert.ok(scripts.includes(gancho.replace(/^id="(.*)"$/, '$1')), `los scripts usan ${gancho}`);
   }

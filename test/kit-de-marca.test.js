@@ -323,6 +323,37 @@ test('el kit: se guarda, vuelve a mostrarse y los datos mal puestos no pisan lo 
   assert.ok(!html.includes('<script>alert(1)') && !html.includes('<img src=x onerror') && html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
 });
 
+test('el color principal también se cambia desde la maqueta, sin tocar el resto del kit; con el plan Esencial no se puede', async () => {
+  const t = await tienda();
+  let html = await pagina(t, '/admin/marca/maqueta');
+  // Sin nada elegido en el kit, parte del color de la tienda.
+  assert.ok(html.includes('action="/admin/marca/color"') && html.includes(`name="colorPrincipal" value="${(await leerAjustes(db, t.tiendaId)).colorPrincipal}"`));
+
+  await guardarKit(t, { colorPrincipal: '#336699', colorAcento: '#ff0000', rubro: 'Cosmética natural', estilo: 'calido', descripcion: 'Jabones' });
+  const cambiar = (colorPrincipal) => t.nav.enviar('/admin/marca/color', { colorPrincipal }, { desde: '/admin/marca/maqueta' });
+  assert.equal((await cambiar('#4300C9')).status, 302);
+  assert.deepEqual(await leerMarca(db, t.tiendaId), { colorPrincipal: '#4300c9', colorSecundario: '', colorAcento: '', rubro: 'Cosmética natural', estilo: 'calido', descripcion: 'Jabones', referencias: '' });
+  html = await pagina(t, '/admin/marca/maqueta');
+  assert.ok(html.includes('Listo, guardamos el color principal de tu marca.') && html.includes('name="colorPrincipal" value="#4300c9"'));
+
+  // Un color que no es un color no cambia nada.
+  assert.equal((await cambiar('azul')).status, 302);
+  assert.equal((await leerMarca(db, t.tiendaId)).colorPrincipal, '#4300c9');
+  assert.ok((await pagina(t, '/admin/marca/maqueta')).includes('Elegí un color válido.'));
+
+  // Sin kit guardado todavía, también se puede elegir el color: se crea el kit solo con ese color.
+  const otra = await tienda();
+  assert.equal((await otra.nav.enviar('/admin/marca/color', { colorPrincipal: '#123456' }, { desde: '/admin/marca/maqueta' })).status, 302);
+  assert.equal((await leerMarca(db, otra.tiendaId)).colorPrincipal, '#123456');
+
+  // El plan Esencial no incluye el kit: ni se ve el formulario ni se guarda nada.
+  const esencial = await tienda('esencial');
+  assert.ok(!(await pagina(esencial, '/admin/marca/maqueta')).includes('action="/admin/marca/color"'));
+  const csrf = await esencial.nav.csrfDe('/admin/diseno');
+  assert.equal((await esencial.nav.pedir('/admin/marca/color', { method: 'POST', body: new URLSearchParams({ _csrf: csrf, colorPrincipal: '#ff0000' }) })).status, 302);
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM marca WHERE tienda_id = ?').get(esencial.tiendaId)).n, 0);
+});
+
 test('subir archivos: convierte a WebP con miniaturas, los muestra, y borrar quita la fila y los archivos', async () => {
   const t = await tienda();
   const respuesta = await subir(t, [imagen(1, 'Logo María.png'), imagen(2)], 'logo');

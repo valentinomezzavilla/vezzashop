@@ -2307,6 +2307,10 @@ fieldset.campo legend { padding: 0; margin-bottom: .4rem; }
 
 /* Diseñar: las partes de la página que se eligen para cambiar sus colores, y los controles de las propiedades (color, opciones, aviso del plan) */
 .paleta-subtitulo { margin: .85rem 0 0; font-size: .875rem; }
+.color-marca-rapido { margin-bottom: 1rem; }
+.color-marca-rapido .selector-color { flex-wrap: wrap; }
+.color-rapido { margin: .6rem 0 .25rem; padding: .75rem; border: 1px solid var(--borde); border-radius: 12px; background: var(--superficie-suave, var(--superficie)); }
+.color-rapido:empty { display: none; }
 .paleta-elementos { display: grid; gap: .4rem; margin: 0; padding: 0; list-style: none; }
 .paleta-elemento {
   display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .6rem; align-items: center;
