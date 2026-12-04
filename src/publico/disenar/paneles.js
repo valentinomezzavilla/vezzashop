@@ -4,6 +4,8 @@ import { el } from './dom.js';
 import { crearCampo } from './campos.js';
 import { seccionDeBanners } from './banners.js';
 import { resolverColor, temaDe } from './tema.js';
+import { esColor, textoLegibleSobre, textoLegibleSobreAmbos } from './colores.js';
+import { GRUPOS_DE_BLOQUE, estiloRapidoActual, estilosRapidos, grupoDe, paletaActual, seMuestra } from './acciones.js';
 
 const idDeCampoDeBloque = (bloque, campo) => `campo-${bloque.id}-${campo.clave}`;
 const idDeCampoDeEstilo = (campo) => `estilo-${campo.clave}`;
@@ -56,13 +58,58 @@ const esValido = (valor) => typeof valor === 'string' && /^#[0-9a-f]{6}$/.test(v
 
 const gruposDe = (ctx, clave) => ctx.datos.esquema[clave].grupos.map((grupo) => grupoDeEstilo(ctx, grupo)).filter(Boolean);
 
-// Las propiedades de un bloque de la portada: sus campos, sus colores y, el catálogo y los banners, también lo de la tienda que tiene que ver con ellos.
+// Las acciones de un bloque, arriba de sus propiedades: duplicarlo, ocultarlo (sin borrarlo) y copiar o pegar su diseño en otro.
+function accionesDeBloque(bloque, ctx) {
+  const def = ctx.catalogo[bloque.tipo];
+  const { bloques, portapapeles } = ctx.estado();
+  const lleno = bloques.filter((b) => b.tipo === bloque.tipo).length >= def.maximo || bloques.length >= ctx.datos.maxBloques;
+  const oculto = bloque.props.oculto === true;
+  const conDiseno = def.campos.some((c) => ['estilo', 'diseno'].includes(grupoDe(c)));
+  const boton = (accion, icono, texto, extra = {}) => el('button', { type: 'button', clase: 'boton boton-chico boton-secundario', 'data-accion': accion, ...extra }, ctx.icono(icono, { tamano: 16 }), ` ${texto}`);
+  return el('div', { clase: 'panel-acciones', role: 'group', 'aria-label': `Acciones de «${def.titulo}»` },
+    def.obligatorio ? null : boton('duplicar', 'copiar', 'Duplicar', { disabled: lleno, title: lleno ? 'Ya tenés el máximo de este bloque' : 'Agrega una copia justo debajo (Ctrl+D)' }),
+    def.obligatorio || !def.campos.some((c) => c.clave === 'oculto') ? null : boton('ocultar', oculto ? 'ojo' : 'ojo-tachado', oculto ? 'Mostrar' : 'Ocultar', { 'aria-pressed': String(oculto), title: oculto ? 'Vuelve a verse en tu tienda' : 'Deja de verse en tu tienda, sin borrarlo' }),
+    conDiseno ? boton('copiar-diseno', 'pincel', 'Copiar diseño', { title: 'Copia los colores, el fondo, el aire y el movimiento para pegarlos en otro bloque' }) : null,
+    conDiseno ? boton('pegar-diseno', 'varita', 'Pegar diseño', { disabled: !portapapeles, title: portapapeles ? `Pega el diseño de «${portapapeles.titulo}»` : 'Primero copiá el diseño de otro bloque' }) : null,
+  );
+}
+
+// Los estilos de un toque para el fondo de un bloque (ver estilosRapidos en acciones.js).
+function estilosRapidosDe(bloque, ctx) {
+  const { estilo } = ctx.estado();
+  const actual = estiloRapidoActual(bloque.props, estilo);
+  return el('div', { clase: 'estilos-rapidos-caja' },
+    el('span', { clase: 'etiqueta', texto: 'Estilos rápidos' }),
+    el('div', { clase: 'estilos-rapidos', role: 'group', 'aria-label': 'Estilos rápidos' },
+      ...estilosRapidos(estilo).map((opcion) => {
+        const muestra = el('span', { clase: 'estilo-rapido-muestra', 'aria-hidden': 'true' }, el('span', { texto: 'Aa' }));
+        muestra.style.background = opcion.muestra;
+        const fondo = opcion.props.colorFondo === 'marca' ? estilo.colorPrincipal : opcion.props.colorFondo;
+        muestra.style.color = esColor(fondo) ? textoLegibleSobre(fondo) : 'inherit';
+        if (opcion.clave === 'degrade') muestra.style.color = textoLegibleSobreAmbos(resolverColor('marca', estilo.colorPrincipal) || '#1a1a1a', opcion.props.colorFondo2);
+        return el('button', { type: 'button', clase: 'estilo-rapido', 'data-estilo-rapido': opcion.clave, 'aria-pressed': String(actual === opcion.clave) }, muestra, el('span', { texto: opcion.titulo }));
+      }),
+    ),
+  );
+}
+
+// El bloque de WhatsApp necesita el número de la tienda (se carga en el pie): si no está, se avisa con un atajo para ir a cargarlo.
+function avisoDeWhatsapp(bloque, ctx) {
+  if (bloque.tipo !== 'contacto' || ctx.estado().estilo.whatsapp) return null;
+  return el('div', { clase: 'aviso-mini', role: 'note' },
+    ctx.icono('alerta', { tamano: 16 }),
+    el('span', {}, el('strong', { texto: 'Falta tu número de WhatsApp. ' }), 'Sin él, este bloque no se ve en tu tienda. '),
+    el('button', { type: 'button', clase: 'enlace', 'data-ir-elemento': 'pie', 'data-ir-campo': 'whatsapp', texto: 'Cargarlo en el pie' }),
+  );
+}
+
+// Las propiedades de un bloque de la portada: sus acciones, su contenido y, en grupos que se pliegan, sus colores, su espacio y movimiento y cuándo se ve. El catálogo y los
+// banners, además, con lo de la tienda que tiene que ver con ellos.
 export function panelDeBloque(bloque, ctx) {
   const { estilo, errores } = ctx.estado();
   const def = ctx.catalogo[bloque.tipo];
   const general = errores.bloques[bloque.id]?.[''];
-  const deContenido = def.campos.filter((campo) => campo.grupo !== 'estilo');
-  const deColor = def.campos.filter((campo) => campo.grupo === 'estilo');
+  const visibles = def.campos.filter((campo) => seMuestra(campo, bloque.props));
   const crear = (campo) =>
     crearCampo(ctx, campo.clave === 'colorTexto' ? { ...campo, contraste: true } : campo, {
       id: idDeCampoDeBloque(bloque, campo),
@@ -73,18 +120,44 @@ export function panelDeBloque(bloque, ctx) {
       referencia: campo.clave === 'colorTexto' ? () => resolverColor(bloque.props.colorFondo, ctx.estado().estilo.colorPrincipal) || temaDe(ctx.estado().estilo, ctx.esquema)['--pv-fondo'] : null,
       alCambiar: (valor, entrada) => ctx.cambiarBloque(bloque, campo, valor, entrada),
     });
+  const grupos = GRUPOS_DE_BLOQUE.flatMap(({ clave, titulo }) => {
+    const campos = visibles.filter((campo) => grupoDe(campo) === clave);
+    if (campos.length === 0) return [];
+    if (!titulo) return campos.map(crear);
+    return [grupoPlegable(ctx, titulo, [clave === 'estilo' ? estilosRapidosDe(bloque, ctx) : null, ...campos.map(crear)].filter(Boolean))];
+  });
+  const titulo = el('div', { clase: 'panel-titulo-bloque' }, def.icono ? ctx.icono(def.icono) : null, el('h3', { clase: 'panel-bloque', texto: def.titulo }));
   return [
-    el('h3', { clase: 'panel-bloque', texto: def.titulo }),
+    titulo,
     el('p', { clase: 'ayuda', texto: def.ayuda }),
+    accionesDeBloque(bloque, ctx),
+    avisoDeWhatsapp(bloque, ctx),
     general ? el('p', { clase: 'error-campo', role: 'alert', texto: general }) : null,
-    ...deContenido.map(crear),
+    ...grupos,
     def.campos.length === 0 && !ctx.datos.esquema[bloque.tipo] ? el('p', { clase: 'ayuda', texto: 'Este bloque no tiene nada para completar acá.' }) : null,
-    deColor.length ? grupoPlegable(ctx, 'Colores y fondo', deColor.map(crear)) : null,
     // Lo de la tienda entera que se cambia desde este bloque.
     ...(ctx.datos.esquema[bloque.tipo] && estilo ? gruposDe(ctx, bloque.tipo) : []),
     bloque.tipo === 'banners' ? seccionDeBanners(ctx) : null,
     def.obligatorio ? null : el('button', { type: 'button', clase: 'boton boton-peligro-suave boton-chico', 'data-quitar-panel': true }, ctx.icono('basura'), ' Quitar este bloque'),
   ].filter(Boolean);
+}
+
+// Las combinaciones de colores pensadas para tiendas: un toque cambia los colores de toda la página (lo que el plan incluye).
+function combinacionesDeColores(ctx) {
+  const { estilo } = ctx.estado();
+  const paletas = ctx.datos.paletas ?? {};
+  const actual = paletaActual(estilo, paletas);
+  const lista = el('div', { clase: 'paletas', role: 'group', 'aria-label': 'Combinaciones de colores' },
+    ...Object.entries(paletas).map(([clave, paleta]) => {
+      const muestras = el('span', { clase: 'paleta-muestras', 'aria-hidden': 'true' }, ...['colorFondo', 'colorPrincipal', 'colorTexto', 'colorFranja'].map((c) => {
+        const punto = el('i');
+        punto.style.background = paleta[c] || '#ffffff';
+        return punto;
+      }));
+      return el('button', { type: 'button', clase: 'paleta-boton', 'data-paleta-colores': clave, 'aria-pressed': String(actual === clave), title: paleta.ayuda }, muestras, el('span', { texto: paleta.titulo }));
+    }),
+  );
+  return grupoPlegable(ctx, 'Combinaciones de colores', [el('p', { clase: 'ayuda', texto: 'Pensadas para que todo combine y se lea bien. Un toque cambia los colores de toda tu tienda; después podés ajustar cada uno.' }), lista]);
 }
 
 // Las propiedades de una parte de la página: toda la página, la franja, la cabecera o el pie.
@@ -93,8 +166,9 @@ export function panelDeElemento(clave, ctx) {
   return [
     el('h3', { clase: 'panel-bloque', texto: elemento.titulo }),
     el('p', { clase: 'ayuda', texto: elemento.ayuda }),
+    clave === 'pagina' && Object.keys(ctx.datos.paletas ?? {}).length ? combinacionesDeColores(ctx) : null,
     ...gruposDe(ctx, clave),
-  ];
+  ].filter(Boolean);
 }
 
 // Vuelve a calcular los avisos de contraste de los colores que se ven (cuando cambia el color del que dependen).

@@ -1,0 +1,13 @@
+<%# Bloque de la portada: un llamado a escribir por WhatsApp, con el número de la tienda (el del pie) y, si se eligió, un mensaje ya escrito. Recibe: bloque ({ id, props, estilo, whatsapp }). Sin WhatsApp cargado no se ve. %>
+<% const p = bloque.props; const e = bloque.estilo ?? { clase: '', estilo: '' }; %>
+<% if (bloque.whatsapp) { %>
+  <section class="bloque bloque-contacto<%= e.clase ? ` ${e.clase}` : '' %>"<%- e.estilo ? ` style="${e.estilo}"` : '' %><% if (p.titulo) { %> aria-labelledby="titulo-<%= bloque.id %>"<% } %>>
+    <div class="bloque-interior contacto-interior">
+      <div class="bloque-contenido">
+        <% if (p.titulo) { %><h2 id="titulo-<%= bloque.id %>" class="titulo-seccion"><%= p.titulo %></h2><% } %>
+        <% if (p.texto) { %><p class="bloque-parrafo"><%= p.texto %></p><% } %>
+      </div>
+      <a class="boton boton-grande boton-whatsapp-bloque" href="<%= bloque.whatsapp %>" target="_blank" rel="noopener"><%- icono('whatsapp', { tamano: 22 }) %> <%= p.botonTexto || 'Escribinos por WhatsApp' %></a>
+    </div>
+  </section>
+<% } %>

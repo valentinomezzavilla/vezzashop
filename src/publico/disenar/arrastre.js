@@ -13,7 +13,7 @@ export function iniciarArrastre({ lista, paleta, mover, agregar }) {
   let desplazando = 0;
   let animando = false;
 
-  function iniciar(evento, { id = null, tipo = null, origen }) {
+  function iniciar(evento, { id = null, tipo = null, receta = null, origen }) {
     if (arrastre || (evento.button !== undefined && evento.button !== 0)) return;
     evento.preventDefault();
     const caja = origen.getBoundingClientRect();
@@ -22,7 +22,7 @@ export function iniciarArrastre({ lista, paleta, mover, agregar }) {
     fantasma.style.width = `${Math.min(caja.width, 480)}px`;
     fantasma.setAttribute('aria-hidden', 'true');
     document.body.append(fantasma);
-    arrastre = { id, tipo, origen, fantasma, dx: Math.min(evento.clientX - caja.left, 40), dy: Math.min(evento.clientY - caja.top, 30), x: evento.clientX, y: evento.clientY, indice: null, dentro: false, nota: '' };
+    arrastre = { id, tipo, receta, origen, fantasma, dx: Math.min(evento.clientX - caja.left, 40), dy: Math.min(evento.clientY - caja.top, 30), x: evento.clientX, y: evento.clientY, indice: null, dentro: false, nota: '' };
     if (id) origen.classList.add('arrastrando');
     document.body.classList.add('disenar-arrastrando');
     lienzo.classList.add('recibiendo');
@@ -108,7 +108,7 @@ export function iniciarArrastre({ lista, paleta, mover, agregar }) {
     const hecho = terminar();
     if (!hecho?.dentro) return;
     if (hecho.id) mover(hecho.id, hecho.indice, { enfocar: ['[data-asa]'] });
-    else agregar(hecho.tipo, hecho.indice);
+    else agregar(hecho.tipo, hecho.indice, { receta: hecho.receta });
   }
   const cancelar = () => terminar();
   function alTeclear(evento) {
@@ -121,6 +121,8 @@ export function iniciarArrastre({ lista, paleta, mover, agregar }) {
   });
   paleta.addEventListener('pointerdown', (evento) => {
     const asa = evento.target.closest('[data-asa-paleta]:not(:disabled)');
-    if (asa) iniciar(evento, { tipo: asa.closest('[data-tipo]').dataset.tipo, origen: asa.closest('[data-tipo]') });
+    const fila = asa?.closest('[data-tipo]');
+    // Un bloque ya diseñado (receta) se arrastra igual: lleva su receta para armarse al soltarlo.
+    if (fila) iniciar(evento, { tipo: fila.dataset.tipo, receta: fila.dataset.receta ?? null, origen: fila });
   });
 }

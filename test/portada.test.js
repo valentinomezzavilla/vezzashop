@@ -15,6 +15,7 @@ import {
   BLOQUES,
   MAX_BLOQUES,
   PORTADA_POR_DEFECTO,
+  SECCIONES,
   TIPOS_DE_BLOQUE,
   bloquesDeAjustes,
   estiloDeBloque,
@@ -35,22 +36,35 @@ const IMAGEN = '0a1b2c3d-0000-4000-8000-0123456789ab.webp';
 // ---------- El catálogo de bloques ----------
 
 test('el catálogo: cada bloque tiene su título, su ayuda y su máximo, y el catálogo de productos es el único obligatorio', () => {
-  assert.deepEqual(TIPOS_DE_BLOQUE, ['banners', 'destacados', 'ofertas', 'texto', 'imagen_texto', 'valores', 'catalogo']);
+  assert.deepEqual(TIPOS_DE_BLOQUE, [
+    'portada', 'banners', 'imagen_texto', 'galeria', 'video', 'destacados', 'ofertas', 'coleccion', 'categorias', 'texto', 'valores',
+    'preguntas', 'testimonios', 'numeros', 'contacto', 'cuenta', 'cinta', 'espacio', 'catalogo',
+  ]);
   for (const [tipo, bloque] of Object.entries(BLOQUES)) {
-    assert.ok(bloque.titulo && bloque.ayuda, tipo);
+    assert.ok(bloque.titulo && bloque.ayuda && bloque.icono, tipo);
+    assert.ok(Object.hasOwn(SECCIONES, bloque.seccion), `${tipo}: su sección de la paleta existe`);
     assert.ok(Number.isInteger(bloque.maximo) && bloque.maximo >= 1, tipo);
     const claves = bloque.campos.map((c) => c.clave);
     assert.equal(new Set(claves).size, claves.length, `${tipo}: campos repetidos`);
     for (const campo of bloque.campos) {
-      assert.ok(['texto', 'parrafo', 'opciones', 'enlace', 'imagen', 'color'].includes(campo.tipo) && campo.etiqueta, `${tipo}.${campo.clave}`);
+      assert.ok(['texto', 'parrafo', 'opciones', 'enlace', 'imagen', 'color', 'interruptor', 'fecha', 'categoria', 'video'].includes(campo.tipo) && campo.etiqueta, `${tipo}.${campo.clave}`);
+      assert.ok(['contenido', 'estilo', 'diseno', 'visibilidad'].includes(campo.grupo ?? 'contenido'), `${tipo}.${campo.clave}: grupo del panel`);
+      // Lo que se muestra según otro campo depende de uno que existe en el mismo bloque.
+      for (const otro of Object.keys(campo.mostrarSi ?? {})) assert.ok(claves.includes(otro), `${tipo}.${campo.clave}: mostrarSi ${otro}`);
       if (campo.tipo === 'opciones') assert.ok(Object.hasOwn(campo.opciones, campo.defecto), `${tipo}.${campo.clave}: el valor por defecto es una opción`);
       if (campo.tipo === 'texto' || campo.tipo === 'parrafo') assert.ok(campo.max > 0, `${tipo}.${campo.clave}`);
     }
   }
   assert.deepEqual(Object.entries(BLOQUES).filter(([, b]) => b.obligatorio).map(([tipo]) => tipo), ['catalogo']);
   // Un bloque recién agregado no trae texto de relleno: todo vacío (o la primera opción).
-  assert.deepEqual(propsPorDefecto('texto'), { titulo: '', texto: '', alineacion: 'izquierda', botonTexto: '', botonEnlace: '', colorFondo: '', colorTexto: '', ancho: 'contenedor' });
-  assert.deepEqual(propsPorDefecto('banners'), {});
+  assert.deepEqual(propsPorDefecto('texto'), {
+    antetitulo: '', titulo: '', texto: '', alineacion: 'izquierda', tamano: 'normal', botonTexto: '', botonEnlace: '',
+    colorFondo: '', colorFondo2: '', colorTexto: '', ancho: 'contenedor',
+    espaciado: 'normal', forma: 'recta', animacion: 'ninguna',
+    mostrarEn: 'todos', desde: '', hasta: '', oculto: false,
+  });
+  assert.deepEqual(propsPorDefecto('banners'), { mostrarEn: 'todos', desde: '', hasta: '', oculto: false }, 'los banners solo eligen cuándo y dónde se ven');
+  assert.deepEqual(propsPorDefecto('catalogo'), {});
 });
 
 test('la portada de siempre: banners, destacados y el catálogo; cada pedido recibe una copia', () => {
@@ -80,7 +94,7 @@ test('normalizarBloques: respeta el máximo de cada tipo y el total, sin dejar d
   assert.match(errores[0].mensaje, /Solo puede haber uno de "Banners de bienvenida"/);
   const seis = normalizarBloques(Array.from({ length: 9 }, () => ({ tipo: 'texto' })));
   assert.equal(seis.bloques.filter((b) => b.tipo === 'texto').length, BLOQUES.texto.maximo);
-  assert.match(seis.errores[0].mensaje, /Solo puede haber 6 de "Texto"/);
+  assert.match(seis.errores[0].mensaje, /Solo puede haber 8 de "Texto"/);
 
   // Aunque los tipos sumen más, no pasa del máximo de bloques y el catálogo no se pierde (se repone aunque haya que pasarse en uno).
   const muchos = [];
@@ -393,11 +407,12 @@ test('colores de un bloque: vacío, #rrggbb o "marca" (solo en el fondo); lo dem
     assert.equal(valor, '', String(malo));
     assert.ok(errores.length <= 1 && (typeof malo !== 'string' || errores[0]?.campo === 'colorFondo'), `${String(malo)}: ${JSON.stringify(errores)}`);
   }
-  // Todos los bloques de contenido pueden tener colores; el de banners y el catálogo, no.
-  for (const tipo of ['texto', 'imagen_texto', 'valores', 'destacados', 'ofertas']) {
-    assert.deepEqual(BLOQUES[tipo].campos.filter((c) => c.grupo === 'estilo').map((c) => c.clave), ['colorFondo', 'colorTexto', 'ancho'], tipo);
+  // Todos los bloques de contenido pueden tener colores (con un segundo color para un degradé); los banners, el espacio y el catálogo, no.
+  for (const tipo of TIPOS_DE_BLOQUE.filter((t) => !['banners', 'espacio', 'catalogo'].includes(t))) {
+    assert.deepEqual(BLOQUES[tipo].campos.filter((c) => c.grupo === 'estilo').map((c) => c.clave), ['colorFondo', 'colorFondo2', 'colorTexto', 'ancho'], tipo);
   }
-  for (const tipo of ['banners', 'catalogo']) assert.equal(BLOQUES[tipo].campos.filter((c) => c.grupo === 'estilo').length, 0, tipo);
+  for (const tipo of ['banners', 'espacio', 'catalogo']) assert.equal(BLOQUES[tipo].campos.filter((c) => c.grupo === 'estilo').length, 0, tipo);
+  assert.deepEqual(color('colorFondo2', 'marca'), { valor: '', errores: [] }, 'sin primer color no hay degradé: el segundo se descarta');
   assert.equal(color('ancho', 'completo').valor, 'completo');
   assert.equal(color('ancho', 'gigante').valor, 'contenedor', 'una opción que no existe vuelve a la de siempre');
 });

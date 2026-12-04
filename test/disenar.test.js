@@ -156,14 +156,17 @@ test('Diseñar: la pantalla y sus scripts se corresponden (los ganchos que usan 
   const html = await pagina(t);
   const carpeta = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'publico', 'disenar');
   const archivos = readdirSync(carpeta).filter((nombre) => nombre.endsWith('.js'));
-  assert.ok(['editor.js', 'campos.js', 'paneles.js', 'lienzo.js', 'tema.js', 'colores.js', 'arrastre.js', 'dom.js'].every((nombre) => archivos.includes(nombre)), archivos.join(', '));
+  assert.ok(['editor.js', 'campos.js', 'paneles.js', 'lienzo.js', 'tema.js', 'colores.js', 'arrastre.js', 'dom.js', 'acciones.js', 'paleta.js', 'plantillas.js'].every((nombre) => archivos.includes(nombre)), archivos.join(', '));
   // Son módulos de navegador (con import): se revisa la sintaxis de cada uno como lo hace Node.
   for (const nombre of archivos) {
     const revision = spawnSync(process.execPath, ['--check', path.join(carpeta, nombre)], { encoding: 'utf8' });
     assert.equal(revision.status, 0, `${nombre}: ${revision.stderr}`);
   }
   const scripts = archivos.map((nombre) => readFileSync(path.join(carpeta, nombre), 'utf8')).join('\n');
-  for (const gancho of ['data-disenar', 'data-lienzo', 'data-lista', 'data-vacio', 'data-paleta', 'data-paleta-caja', 'data-paleta-alternar', 'data-elementos', 'data-cabecera', 'data-pie', 'data-panel', 'data-panel-vacio', 'data-panel-campos', 'data-estado', 'data-bloques-json', 'data-estilo-json', 'data-anuncios', 'id="datos-disenar"']) {
+  for (const gancho of ['data-disenar', 'data-lienzo', 'data-lista', 'data-vacio', 'data-paleta', 'data-paleta-caja', 'data-paleta-alternar', 'data-elementos', 'data-cabecera', 'data-pie', 'data-panel', 'data-panel-vacio', 'data-panel-campos', 'data-estado', 'data-bloques-json', 'data-estilo-json', 'data-anuncios', 'id="datos-disenar"',
+    // Deshacer y rehacer, el aviso de lo que se hizo, el buscador de bloques, computadora o celular, las plantillas y los atajos.
+    'data-deshacer', 'data-rehacer', 'data-aviso', 'data-aviso-texto', 'data-aviso-deshacer', 'data-buscar-bloque', 'data-sin-resultados', 'data-pantalla', 'data-abrir-plantillas',
+    'data-plantillas-dialogo', 'data-plantillas-lista', 'data-plantilla-estilo', 'data-plantillas-cerrar', 'data-abrir-atajos', 'data-atajos-dialogo', 'data-atajos-cerrar']) {
     assert.ok(html.includes(gancho), `la página tiene ${gancho}`);
     assert.ok(scripts.includes(gancho.replace(/^id="(.*)"$/, '$1')), `los scripts usan ${gancho}`);
   }

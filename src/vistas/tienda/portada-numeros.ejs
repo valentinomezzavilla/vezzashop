@@ -1,0 +1,15 @@
+<%# Bloque de la portada: hasta cuatro cifras con lo que significan (+5.000 clientes, 10 años...). Al aparecer en pantalla se cuentan solas desde cero (tienda.js; no para quien pidió menos movimiento). Recibe: bloque ({ id, props, estilo }). Sin cifras no se ve. %>
+<% const p = bloque.props; const e = bloque.estilo ?? { clase: '', estilo: '' }; %>
+<% const cifras = [1, 2, 3, 4].map((n) => ({ numero: p[`numero${n}`], etiqueta: p[`etiqueta${n}`] })).filter((c) => c.numero); %>
+<% if (cifras.length) { %>
+  <section class="bloque bloque-numeros<%= e.clase ? ` ${e.clase}` : '' %>"<%- e.estilo ? ` style="${e.estilo}"` : '' %><% if (p.titulo) { %> aria-labelledby="titulo-<%= bloque.id %>"<% } %>>
+    <div class="bloque-interior">
+      <% if (p.titulo) { %><h2 id="titulo-<%= bloque.id %>" class="titulo-seccion"><%= p.titulo %></h2><% } %>
+      <ul class="numeros numeros-<%= cifras.length %>">
+        <% for (const c of cifras) { %>
+          <li class="numero"><span class="numero-cifra" data-cifra><%= c.numero %></span><% if (c.etiqueta) { %><span class="numero-etiqueta"><%= c.etiqueta %></span><% } %></li>
+        <% } %>
+      </ul>
+    </div>
+  </section>
+<% } %>

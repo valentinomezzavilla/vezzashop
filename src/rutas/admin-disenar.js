@@ -10,7 +10,9 @@ import { agregarBanner, borrarBanner, cambiarImagenMovil, leerAjustes, listarBan
 import { ampliarPlan, limitesDeTienda } from '../limites.js';
 import { planDeDiseno } from '../plataforma.js';
 import { ErrorDeImagen, TAMANO_MAXIMO_IMAGEN, borrarImagen, guardarImagen, urlImagen, urlMiniatura } from '../imagenes.js';
-import { BLOQUES, MAX_BLOQUES, imagenesDeBloques, normalizarBloques, validarColoresDeBloques } from '../portada.js';
+import { BLOQUES, MAX_BLOQUES, RECETAS, SECCIONES, ZONA_HORARIA, categoriasDeBloques, imagenesDeBloque, imagenesDeBloques, normalizarBloques, validarColoresDeBloques } from '../portada.js';
+import { paletasParaElEditor, plantillasParaElEditor } from '../plantillas-diseno.js';
+import { aplanar, arbolCategoriasAdmin } from '../categorias.js';
 import { esquemaParaElEditor, estiloParaElEditor, limpiarEstiloEnviado, validarEstilo } from '../diseno-editor.js';
 import { deshacerPortada, esImagenDeLaTienda, guardarDiseno, leerPortada, subirImagenDelEditor } from '../portada-editor.js';
 import { icono } from '../util/iconos.js';
@@ -24,8 +26,24 @@ const aJson = (valor) => JSON.stringify(valor).replace(/</g, '\\u003c');
 // Lo que el editor necesita saber de cada tipo de bloque (sin funciones: va como JSON a la página).
 const catalogoParaElEditor = () =>
   Object.fromEntries(
-    Object.entries(BLOQUES).map(([tipo, b]) => [tipo, { titulo: b.titulo, ayuda: b.ayuda, maximo: b.maximo, obligatorio: Boolean(b.obligatorio), campos: b.campos }]),
+    Object.entries(BLOQUES).map(([tipo, b]) => [tipo, { titulo: b.titulo, ayuda: b.ayuda, icono: b.icono, seccion: b.seccion, maximo: b.maximo, obligatorio: Boolean(b.obligatorio), campos: b.campos }]),
   );
+
+// Las categorías de la tienda para elegir en un bloque (la de "Productos de una categoría"), en el orden del árbol y con su camino ("Ropa › Remeras").
+async function categoriasParaElEditor(db, tiendaId) {
+  const lista = aplanar(await arbolCategoriasAdmin(db, tiendaId));
+  const nombres = new Map(lista.map((c) => [c.id, c]));
+  const camino = (c) => (c.padreId && nombres.has(c.padreId) ? `${camino(nombres.get(c.padreId))} › ${c.nombre}` : c.nombre);
+  return lista.map((c) => ({ id: String(c.id), nombre: camino(c), productos: Number(c.productos) }));
+}
+
+// Las categorías que eligieron los bloques y que ya no son de la tienda (borradas, o de otra): para no guardarlas.
+async function categoriasAjenas(db, tiendaId, bloques) {
+  const pedidas = [...categoriasDeBloques(bloques)];
+  if (pedidas.length === 0) return new Set();
+  const propias = new Set((await db.prepare('SELECT id FROM categorias WHERE tienda_id = ?').all(tiendaId)).map((f) => Number(f.id)));
+  return new Set(pedidas.filter((id) => !propias.has(id)));
+}
 
 // Los banners de la tienda como los necesita el editor: dónde está su imagen (y la de celular, si tiene otra), a dónde llevan y su texto.
 const bannersParaElEditor = (tiendaId, banners) =>
@@ -80,7 +98,14 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
     const { tiendaId } = req.session.usuario;
     const plan = await planDeDiseno(db, tiendaId);
     if (!plan.puede.portada) return res.status(status).render('admin/disenar', { seccionActual: 'diseno', plan, datos: null });
-    const [portada, ajustes, tienda, banners, limites] = await Promise.all([leerPortada(db, tiendaId), leerAjustes(db, tiendaId), buscarTienda(db, tiendaId), listarBanners(db, tiendaId), limitesDeTienda(db, tiendaId)]);
+    const [portada, ajustes, tienda, banners, limites, categorias] = await Promise.all([
+      leerPortada(db, tiendaId),
+      leerAjustes(db, tiendaId),
+      buscarTienda(db, tiendaId),
+      listarBanners(db, tiendaId),
+      limitesDeTienda(db, tiendaId),
+      categoriasParaElEditor(db, tiendaId),
+    ]);
     // Qué diseño usa la tienda: con otro en uso, el editor no se abre (la pantalla lo explica y ofrece usar este).
     const diseno = await estadoDelDiseno(db, tiendaId, { ajustes, funciones: plan.funciones });
     if (diseno.activo !== 'dinamico') return res.status(status).render('admin/disenar', { seccionActual: 'diseno', plan, datos: null, diseno });
@@ -92,6 +117,13 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
     for (const logo of new Set([estiloEnPantalla.logo, guardadoEstilo.logo])) if (logo) urlsImagenes[logo] = urlImagen(tiendaId, logo);
     const datos = {
       catalogo: catalogoParaElEditor(),
+      secciones: SECCIONES,
+      // Lo que se arma con un toque: bloques ya diseñados, portadas enteras por rubro y combinaciones de colores (ver plantillas-diseno.js).
+      recetas: RECETAS,
+      plantillas: plantillasParaElEditor(),
+      paletas: paletasParaElEditor(),
+      categorias,
+      zonaHoraria: ZONA_HORARIA,
       esquema: esquemaParaElEditor(),
       bloques: bloquesEnPantalla,
       // Lo que hay guardado: si el último guardado no pasó, lo que se está armando sigue contando como cambios sin guardar.
@@ -115,7 +147,12 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
       hayAnterior: Boolean(portada.anterior),
       urlsImagenes,
       iconos: Object.fromEntries(
-        ['mover', 'arriba', 'abajo', 'cerrar', 'mas', 'basura', 'candado', 'imagen', 'lapiz', 'lupa', 'bolsa', 'menu', 'instagram', 'facebook', 'tiktok', 'mail', 'ubicacion', 'telefono', 'reloj', 'check', 'derecha', 'paleta', 'campana', 'tienda'].map((nombre) => [nombre, icono(nombre, { tamano: 18 })]),
+        [
+          'mover', 'arriba', 'abajo', 'cerrar', 'mas', 'basura', 'candado', 'imagen', 'lapiz', 'lupa', 'bolsa', 'menu', 'instagram', 'facebook', 'tiktok', 'mail', 'ubicacion',
+          'telefono', 'reloj', 'check', 'derecha', 'izquierda', 'paleta', 'campana', 'tienda', 'pantalla', 'estrella', 'etiqueta', 'carpeta', 'grafico', 'whatsapp', 'menos', 'camion',
+          'tarjeta', 'refrescar', 'escudo', 'chat', 'regalo', 'corazon', 'hoja', 'grilla', 'play', 'pregunta', 'rayo', 'lista', 'columnas', 'copiar', 'ojo', 'ojo-tachado', 'deshacer',
+          'rehacer', 'plantilla', 'varita', 'calendario', 'teclado', 'pincel', 'alerta',
+        ].map((nombre) => [nombre, icono(nombre, { tamano: 18 })]),
       ),
     };
     res.status(status).render('admin/disenar', { seccionActual: 'diseno', plan, datos, datosJson: aJson(datos), diseno });
@@ -144,10 +181,16 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
         if (enviado.logo === null || enviado.logo === actuales.logo || (await esImagenDeLaTienda(db, tiendaId, enviado.logo))) ajustes.logo = enviado.logo;
         else erroresEstilo.logo = 'Ese logo ya no está: subilo de nuevo';
       }
-      // Las imágenes de los bloques tienen que ser de las que se subieron desde acá.
+      // Las imágenes de los bloques tienen que ser de las que se subieron desde acá (todas: la de un bloque de imagen y texto, las seis de una galería...).
       for (const bloque of bloques) {
-        const imagen = bloque.props.imagen;
-        if (imagen && !(await esImagenDeLaTienda(db, tiendaId, imagen))) errores.push({ id: bloque.id, tipo: bloque.tipo, campo: 'imagen', mensaje: 'Esa imagen ya no está: subila de nuevo' });
+        for (const [campo, imagen] of imagenesDeBloque(bloque)) {
+          if (!(await esImagenDeLaTienda(db, tiendaId, imagen))) errores.push({ id: bloque.id, tipo: bloque.tipo, campo, mensaje: 'Esa imagen ya no está: subila de nuevo' });
+        }
+      }
+      // Las categorías elegidas tienen que ser de la tienda.
+      const ajenas = await categoriasAjenas(db, tiendaId, bloques);
+      for (const bloque of bloques) {
+        if (bloque.tipo === 'coleccion' && ajenas.has(Number(bloque.props.categoria))) errores.push({ id: bloque.id, tipo: bloque.tipo, campo: 'categoria', mensaje: 'Esa categoría ya no existe: elegí otra' });
       }
       // Los colores de los bloques tienen que leerse sobre su fondo (o sobre el de la página, tal como va a quedar).
       errores.push(...validarColoresDeBloques(bloques, { colorPrincipal: efectivos.colorPrincipal, colorFondoPagina: efectivos.colorFondo }));
@@ -250,8 +293,10 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
     const enviado = limpiarEstiloEnviado(estiloCrudo);
     if (Object.hasOwn(enviado, 'logo') && (enviado.logo === null || enviado.logo === actuales.logo || (await esImagenDeLaTienda(db, tiendaId, enviado.logo)))) ajustes.logo = enviado.logo;
     for (const bloque of bloques) {
-      if (bloque.props.imagen && !(await esImagenDeLaTienda(db, tiendaId, bloque.props.imagen))) bloque.props.imagen = '';
+      for (const [campo, imagen] of imagenesDeBloque(bloque)) if (!(await esImagenDeLaTienda(db, tiendaId, imagen))) bloque.props[campo] = '';
     }
+    const ajenas = await categoriasAjenas(db, tiendaId, bloques);
+    for (const bloque of bloques) if (ajenas.has(Number(bloque.props.categoria))) bloque.props.categoria = '';
 
     // Se le pide la portada a la vidriera como si fuera un pedido de la tienda: su dirección y su portada de prueba.
     req.tienda = await buscarTienda(db, tiendaId);

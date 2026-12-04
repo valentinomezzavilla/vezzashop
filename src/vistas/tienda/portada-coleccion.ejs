@@ -1,0 +1,13 @@
+<%# Bloque de la portada: los productos de una categoría (o los de toda la tienda), en el orden y la cantidad que se eligió, en grilla o deslizables. Recibe bloque ({ props, estilo, productos, categoria }). Sin productos no se ve. %>
+<% const p = bloque.props; const e = bloque.estilo ?? { clase: '', estilo: '' }; %>
+<% if (bloque.productos.length) { %>
+  <section class="seccion-destacados bloque-coleccion<%= e.clase ? ` ${e.clase}` : '' %>"<%- e.estilo ? ` style="${e.estilo}"` : '' %> aria-labelledby="titulo-<%= bloque.id %>">
+    <div class="bloque-interior">
+      <div class="encabezado-catalogo">
+        <h2 id="titulo-<%= bloque.id %>" class="titulo-seccion"><%= p.titulo || bloque.categoria?.nombre || 'Productos' %></h2>
+        <% if (bloque.categoria) { %><a class="enlace" href="<%= bloque.categoria.url %>">Ver todo</a><% } %>
+      </div>
+      <%- include('fila-productos', { productos: bloque.productos, deslizable: p.disposicion === 'carrusel' }) %>
+    </div>
+  </section>
+<% } %>

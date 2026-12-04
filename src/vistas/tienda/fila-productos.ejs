@@ -1,0 +1,14 @@
+<%# Una fila de productos de un bloque de la portada (destacados, ofertas, productos de una categoría): en grilla o en una tira que se desliza (con flechas en la computadora). Recibe productos y deslizable. %>
+<% if (locals.deslizable) { %>
+  <div class="deslizable" data-deslizable>
+    <ul class="grilla grilla-deslizable" data-pista>
+      <% for (const p of productos) { %><%- include('tarjeta-producto', { p }) %><% } %>
+    </ul>
+    <button class="deslizable-flecha deslizable-anterior" type="button" data-anterior aria-label="Ver los anteriores" hidden><%- icono('izquierda', { tamano: 20 }) %></button>
+    <button class="deslizable-flecha deslizable-siguiente" type="button" data-siguiente aria-label="Ver más" hidden><%- icono('derecha', { tamano: 20 }) %></button>
+  </div>
+<% } else { %>
+  <ul class="grilla">
+    <% for (const p of productos) { %><%- include('tarjeta-producto', { p }) %><% } %>
+  </ul>
+<% } %>

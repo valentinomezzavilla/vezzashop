@@ -1,0 +1,19 @@
+<%#
+  Bloque de la portada: un video de YouTube o de Vimeo. Se muestra su portada con un botón de reproducir y el reproductor se carga recién al tocarlo (tienda.js), así la
+  página no carga nada de afuera hasta que hace falta. Sin JavaScript, el botón lleva al video. Recibe: bloque ({ id, props, estilo, video }). Sin un video válido no se ve.
+%>
+<% const p = bloque.props; const e = bloque.estilo ?? { clase: '', estilo: '' }; const v = bloque.video; %>
+<% if (v) { %>
+  <section class="bloque bloque-video<%= e.clase ? ` ${e.clase}` : '' %>"<%- e.estilo ? ` style="${e.estilo}"` : '' %><% if (p.titulo) { %> aria-labelledby="titulo-<%= bloque.id %>"<% } %>>
+    <div class="bloque-interior">
+      <% if (p.titulo) { %><h2 id="titulo-<%= bloque.id %>" class="titulo-seccion"><%= p.titulo %></h2><% } %>
+      <div class="video" data-video="<%= v.embed %>" data-video-titulo="<%= p.titulo || 'Video' %>">
+        <a class="video-portada" href="<%= v.url %>" target="_blank" rel="noopener" aria-label="Reproducir el video<%= p.titulo ? `: ${p.titulo}` : '' %>">
+          <% if (v.miniatura) { %><img src="<%= v.miniatura %>" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><% } %>
+          <span class="video-play" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></span>
+        </a>
+      </div>
+      <% if (p.texto) { %><p class="bloque-parrafo video-texto"><%= p.texto %></p><% } %>
+    </div>
+  </section>
+<% } %>

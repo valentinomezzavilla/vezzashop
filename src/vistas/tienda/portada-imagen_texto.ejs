@@ -1,8 +1,8 @@
-<%# Bloque de la portada: una imagen al lado de un título y un párrafo, con un botón opcional. Recibe: bloque ({ id, props, estilo, urlMediana, urlGrande }). Sin texto ni imagen no se ve. %>
+<%# Bloque de la portada: una imagen (horizontal, cuadrada o vertical) al lado de un título y un párrafo, con un botón opcional. Recibe: bloque ({ id, props, estilo, urlMediana, urlGrande }). Sin texto ni imagen no se ve. %>
 <% const p = bloque.props; const e = bloque.estilo ?? { clase: '', estilo: '' }; %>
 <% if (p.imagen || p.titulo || p.texto) { %>
   <section class="bloque<%= e.clase ? ` ${e.clase}` : '' %>"<%- e.estilo ? ` style="${e.estilo}"` : '' %><% if (p.titulo) { %> aria-labelledby="titulo-<%= bloque.id %>"<% } %>>
-    <div class="bloque-interior bloque-imagen-texto bloque-lado-<%= p.lado %><%= p.imagen ? '' : ' bloque-sin-imagen' %>">
+    <div class="bloque-interior bloque-imagen-texto bloque-lado-<%= p.lado %> bloque-proporcion-<%= p.proporcion || 'horizontal' %><%= p.imagen ? '' : ' bloque-sin-imagen' %>">
       <% if (p.imagen) { %>
         <div class="bloque-imagen">
           <%# Las medianas (540 px) alcanzan para una mitad de la página; la grande, para las pantallas de mucha densidad. %>
@@ -10,6 +10,7 @@
         </div>
       <% } %>
       <div class="bloque-contenido">
+        <% if (p.antetitulo) { %><p class="antetitulo"><%= p.antetitulo %></p><% } %>
         <% if (p.titulo) { %><h2 id="titulo-<%= bloque.id %>" class="titulo-seccion"><%= p.titulo %></h2><% } %>
         <% if (p.texto) { %><p class="bloque-parrafo"><%= p.texto %></p><% } %>
         <% if (p.botonTexto && p.botonEnlace) { %><a class="boton" href="<%= p.botonEnlace %>"><%= p.botonTexto %></a><% } %>

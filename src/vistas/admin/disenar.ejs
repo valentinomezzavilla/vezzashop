@@ -9,7 +9,7 @@
 <header class="encabezado">
   <div>
     <h1>Diseñar tu portada</h1>
-    <p class="texto-suave">Armá tu página de inicio con bloques y elegí colores, letra, cabecera y pie. Arrastrá los bloques para ordenarlos: la cabecera va siempre arriba y el pie siempre abajo.</p>
+    <p class="texto-suave">Empezá con una plantilla o armá tu página de inicio bloque por bloque: arrastralos, duplicalos, ocultalos, programalos y dales color. La cabecera va siempre arriba y el pie siempre abajo.</p>
   </div>
   <div class="acciones">
     <% if (locals.urlMiTienda) { %><a class="boton boton-secundario boton-chico" href="<%= urlMiTienda %>" target="_blank" rel="noopener"><%- icono('externo', { tamano: 16 }) %> Ver mi tienda</a><% } %>
@@ -31,10 +31,11 @@
     <%- include('../parciales/plan-bloqueo', { plan, funcion: 'portada' }) %>
     <h2 id="disenar-bloqueo-titulo">¿Cómo funciona?</h2>
     <ol class="marca-pasos">
-      <li><strong>Elegís los bloques:</strong> banners, productos destacados, ofertas, textos, imagen y texto, tres puntos fuertes...</li>
-      <li><strong>Los arrastrás al lugar que quieras y les ponés color:</strong> la cabecera va siempre arriba y el pie siempre abajo; el catálogo y todo lo demás lo ponés donde prefieras.</li>
-      <li><strong>Cambiás la tienda entera:</strong> los colores, la letra, la cabecera, la franja de anuncios y el pie, desde la misma pantalla.</li>
-      <li><strong>Guardás:</strong> tu tienda se actualiza al instante, y si no te convence volvés a la versión anterior.</li>
+      <li><strong>Empezás con una plantilla pensada para tu rubro</strong> (moda, hogar, tecnología, alimentos, belleza...) o desde cero.</li>
+      <li><strong>Sumás los bloques que quieras:</strong> portada a pantalla completa, productos de una categoría que se deslizan, galería de fotos, video, opiniones de clientes, preguntas frecuentes, números que cuentan, cuenta regresiva para tus promos, una cinta de anuncios en movimiento, un botón de WhatsApp y muchos más.</li>
+      <li><strong>Los diseñás a tu gusto:</strong> colores y degradés, de punta a punta, bordes en ola o en diagonal, animaciones al aparecer, solo en el celular o solo en la computadora, y desde y hasta qué día se ven.</li>
+      <li><strong>Cambiás la tienda entera:</strong> combinaciones de colores listas, la letra, la cabecera, la franja de anuncios y el pie, desde la misma pantalla.</li>
+      <li><strong>Guardás:</strong> tu tienda se actualiza al instante. Todo se deshace con un toque y, si no te convence, volvés a la versión anterior.</li>
     </ol>
   </section>
 <% } else { %>
@@ -51,6 +52,11 @@
     <div class="disenar-barra">
       <p class="disenar-estado" data-estado role="status">Todo guardado</p>
       <div class="disenar-barra-acciones">
+        <%# Deshacer y rehacer: lo que se cambió en esta pantalla (todavía sin guardar). "Volver a la versión anterior" es otra cosa: deja la tienda como antes del último guardado. %>
+        <span class="disenar-historial" role="group" aria-label="Deshacer o rehacer">
+          <button class="boton boton-secundario boton-cuadrado" type="button" data-deshacer disabled title="Deshacer (Ctrl+Z)" aria-label="Deshacer"><%- icono('deshacer', { tamano: 18 }) %></button>
+          <button class="boton boton-secundario boton-cuadrado" type="button" data-rehacer disabled title="Rehacer (Ctrl+Y)" aria-label="Rehacer"><%- icono('rehacer', { tamano: 18 }) %></button>
+        </span>
         <button class="boton boton-secundario" type="submit" form="form-deshacer"<%= datos.hayAnterior ? '' : ' disabled' %> title="<%= datos.hayAnterior ? 'Deja la portada como estaba antes del último guardado' : 'Todavía no hay una versión anterior' %>" aria-label="Volver a la versión anterior"><%- icono('refrescar', { tamano: 16 }) %> <span class="disenar-largo">Volver a la versión anterior</span></button>
         <button class="boton boton-secundario" type="button" data-vista-previa title="Mirá tu tienda con lo que armaste, sin guardar" aria-label="Vista previa"><%- icono('ojo', { tamano: 16 }) %> <span class="disenar-largo">Vista previa</span></button>
         <button class="boton" type="submit" data-guardar><%- icono('check', { tamano: 18 }) %> <span>Guardar<span class="disenar-largo"> cambios</span></span></button>
@@ -65,8 +71,19 @@
           <button type="button" class="boton boton-secundario boton-chico paleta-alternar" data-paleta-alternar aria-expanded="false" aria-controls="paleta-contenido"><%- icono('mas', { tamano: 16 }) %> Agregar un bloque</button>
         </div>
         <div class="paleta-contenido" id="paleta-contenido">
-          <p class="ayuda">Arrastrá uno a tu portada, o tocá el <strong>+</strong>: queda debajo del bloque que tengas elegido, o al final.</p>
-          <ul class="paleta-lista" data-paleta></ul>
+          <%# Las plantillas: la portada entera de una, pensada para cada rubro. %>
+          <button type="button" class="paleta-plantillas" data-abrir-plantillas>
+            <span class="paleta-plantillas-icono"><%- icono('plantilla', { tamano: 22 }) %></span>
+            <span><strong>Empezá con una plantilla</strong><span class="ayuda">Portadas completas pensadas para cada rubro, listas en un toque.</span></span>
+          </button>
+          <div class="paleta-buscar">
+            <label class="visualmente-oculto" for="buscar-bloque">Buscar un bloque</label>
+            <%- icono('lupa', { tamano: 16 }) %>
+            <input type="search" id="buscar-bloque" placeholder="Buscar: video, opiniones, promo…" autocomplete="off" data-buscar-bloque>
+          </div>
+          <p class="ayuda">Arrastrá uno a tu portada desde su ícono, o tocá el <strong>+</strong>: queda debajo del bloque que tengas elegido, o al final. Los <strong>diseñados</strong> ya vienen con colores y movimiento.</p>
+          <ul class="paleta-secciones" data-paleta></ul>
+          <p class="ayuda paleta-sin-resultados" data-sin-resultados hidden>No encontramos un bloque con ese nombre. Probá con otra palabra.</p>
           <h3 class="paleta-subtitulo">Estilo de la tienda</h3>
           <p class="ayuda">Elegí una parte de la página para cambiar sus colores y su aspecto.</p>
           <ul class="paleta-elementos" data-elementos></ul>
@@ -76,6 +93,13 @@
 
       <section class="disenar-lienzo" aria-labelledby="lienzo-titulo" data-lienzo>
         <h2 id="lienzo-titulo" class="visualmente-oculto">Tu portada</h2>
+        <div class="lienzo-barra">
+          <div class="lienzo-pantallas" role="group" aria-label="Ver tu portada como en">
+            <button type="button" class="boton boton-chico boton-secundario" data-pantalla="computadora" aria-pressed="true"><%- icono('pantalla', { tamano: 16 }) %> Computadora</button>
+            <button type="button" class="boton boton-chico boton-secundario" data-pantalla="celular" aria-pressed="false"><%- icono('telefono', { tamano: 16 }) %> Celular</button>
+          </div>
+          <button type="button" class="boton boton-chico boton-secundario lienzo-atajos" data-abrir-atajos title="Atajos de teclado (?)"><%- icono('teclado', { tamano: 16 }) %> <span>Atajos</span></button>
+        </div>
         <div class="lienzo-fijo lienzo-cabecera" data-cabecera>
           <span class="lienzo-etiqueta"><%- icono('candado', { tamano: 14 }) %> Cabecera · siempre arriba</span>
         </div>
@@ -91,6 +115,14 @@
         <div class="panel-vacio" data-panel-vacio><%- icono('paleta', { tamano: 28 }) %><strong>Nada elegido todavía</strong><p class="ayuda">Tocá un bloque de tu portada, la cabecera o el pie para cambiar cómo se ven.</p></div>
         <div data-panel-campos></div>
       </aside>
+    </div>
+
+    <%# Lo que se acaba de hacer (duplicar, quitar, una plantilla...), por unos segundos y con un botón para deshacerlo. %>
+    <div class="disenar-aviso" data-aviso hidden>
+      <%- icono('check', { tamano: 18 }) %>
+      <span data-aviso-texto></span>
+      <button type="button" class="boton boton-chico disenar-aviso-deshacer" data-aviso-deshacer hidden><%- icono('deshacer', { tamano: 16 }) %> Deshacer</button>
+      <button type="button" class="boton-icono boton-icono-chico" data-aviso-cerrar aria-label="Cerrar el aviso"><%- icono('cerrar', { tamano: 16 }) %></button>
     </div>
   </form>
   <form method="post" action="/admin/disenar/deshacer" id="form-deshacer"><input type="hidden" name="_csrf" value="<%= csrf %>"></form>
@@ -109,6 +141,35 @@
     <div class="vista-marco" data-vista-marco>
       <iframe title="Vista previa de tu tienda" sandbox="allow-scripts" data-vista-iframe></iframe>
     </div>
+  </dialog>
+  <%# Las plantillas: portadas enteras por rubro. Las tarjetas se dibujan al abrirla (ver publico/disenar/plantillas.js). %>
+  <dialog class="disenar-dialogo plantillas-dialogo" data-plantillas-dialogo aria-labelledby="plantillas-titulo">
+    <div class="dialogo-cabecera">
+      <div>
+        <h2 id="plantillas-titulo">Plantillas</h2>
+        <p class="ayuda">Cada una arma tu portada entera, pensada para un rubro. Los textos y las fotos que ya cargaste pasan a la plantilla nueva. Si no te convence, tocá <strong>Deshacer</strong>.</p>
+      </div>
+      <button type="button" class="boton-icono" data-plantillas-cerrar aria-label="Cerrar"><%- icono('cerrar', { tamano: 18 }) %></button>
+    </div>
+    <label class="casilla plantillas-estilo"><input type="checkbox" data-plantilla-estilo checked> <span>Cambiar también los colores, la letra y las tarjetas</span></label>
+    <ul class="plantillas-lista" data-plantillas-lista></ul>
+  </dialog>
+  <dialog class="disenar-dialogo atajos-dialogo" data-atajos-dialogo aria-labelledby="atajos-titulo">
+    <div class="dialogo-cabecera">
+      <h2 id="atajos-titulo">Atajos de teclado</h2>
+      <button type="button" class="boton-icono" data-atajos-cerrar aria-label="Cerrar"><%- icono('cerrar', { tamano: 18 }) %></button>
+    </div>
+    <dl class="atajos">
+      <div><dt><kbd>Ctrl</kbd> + <kbd>Z</kbd></dt><dd>Deshacer</dd></div>
+      <div><dt><kbd>Ctrl</kbd> + <kbd>Y</kbd></dt><dd>Rehacer</dd></div>
+      <div><dt><kbd>Ctrl</kbd> + <kbd>S</kbd></dt><dd>Guardar</dd></div>
+      <div><dt><kbd>Ctrl</kbd> + <kbd>D</kbd></dt><dd>Duplicar el bloque elegido</dd></div>
+      <div><dt><kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd></dt><dd>Subir o bajar el bloque elegido</dd></div>
+      <div><dt><kbd>Supr</kbd></dt><dd>Quitar el bloque elegido</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>Dejar de elegir</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>Ver estos atajos</dd></div>
+    </dl>
+    <p class="ayuda">En una Mac, usá <kbd>⌘</kbd> en lugar de <kbd>Ctrl</kbd>. Dentro de un texto, <kbd>Ctrl</kbd> + <kbd>Z</kbd> deshace lo que escribiste.</p>
   </dialog>
   <div class="visualmente-oculto" aria-live="polite" data-anuncios></div>
   <script type="application/json" id="datos-disenar"><%- datosJson %></script>

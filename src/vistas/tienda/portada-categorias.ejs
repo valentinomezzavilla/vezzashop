@@ -1,0 +1,27 @@
+<%# Bloque de la portada: las categorías principales, como tarjetas con la foto de uno de sus productos (o su inicial, si no hay foto) o como botones. Recibe bloque ({ props, estilo, categorias: [{ nombre, url, foto }] }). Sin categorías no se ve. %>
+<% const p = bloque.props; const e = bloque.estilo ?? { clase: '', estilo: '' }; %>
+<% if (bloque.categorias.length) { %>
+  <section class="bloque bloque-categorias<%= e.clase ? ` ${e.clase}` : '' %>"<%- e.estilo ? ` style="${e.estilo}"` : '' %> aria-labelledby="titulo-<%= bloque.id %>">
+    <div class="bloque-interior">
+      <h2 id="titulo-<%= bloque.id %>" class="<%= p.titulo ? 'titulo-seccion' : 'visualmente-oculto' %>"><%= p.titulo || 'Categorías' %></h2>
+      <% if (p.estilo === 'botones') { %>
+        <ul class="categorias-botones">
+          <% for (const c of bloque.categorias) { %><li><a class="categoria-boton" href="<%= c.url %>"><%= c.nombre %> <%- icono('derecha', { tamano: 16 }) %></a></li><% } %>
+        </ul>
+      <% } else { %>
+        <ul class="categorias-fotos categorias-<%= bloque.categorias.length %>">
+          <% for (const c of bloque.categorias) { %>
+            <li>
+              <a class="categoria-tarjeta" href="<%= c.url %>">
+                <span class="categoria-foto" aria-hidden="true">
+                  <% if (c.foto) { %><img src="<%= c.foto %>" alt="" loading="lazy" decoding="async"><% } else { %><span class="categoria-inicial"><%= c.nombre.charAt(0) %></span><% } %>
+                </span>
+                <span class="categoria-nombre"><%= c.nombre %> <%- icono('derecha', { tamano: 18 }) %></span>
+              </a>
+            </li>
+          <% } %>
+        </ul>
+      <% } %>
+    </div>
+  </section>
+<% } %>

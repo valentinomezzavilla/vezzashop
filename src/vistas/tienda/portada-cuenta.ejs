@@ -1,0 +1,22 @@
+<%#
+  Bloque de la portada: una cuenta regresiva hasta el cierre de una promo. El servidor la dibuja con lo que falta en ese momento y tienda.js la hace correr; al llegar a cero el
+  bloque se oculta solo (y el servidor ya no lo dibuja: ver estadoDeBloque en portada.js). Recibe: bloque ({ id, props, estilo, fin, finTexto, falta: { dias, horas, minutos, segundos } }).
+%>
+<% const p = bloque.props; const e = bloque.estilo ?? { clase: '', estilo: '' }; %>
+<% const dos = (n) => String(n).padStart(2, '0'); %>
+<section class="bloque bloque-cuenta<%= e.clase ? ` ${e.clase}` : '' %>"<%- e.estilo ? ` style="${e.estilo}"` : '' %><% if (p.titulo) { %> aria-labelledby="titulo-<%= bloque.id %>"<% } %>>
+  <div class="bloque-interior cuenta-interior">
+    <div class="bloque-contenido">
+      <% if (p.antetitulo) { %><p class="antetitulo"><%= p.antetitulo %></p><% } %>
+      <% if (p.titulo) { %><h2 id="titulo-<%= bloque.id %>" class="titulo-seccion"><%= p.titulo %></h2><% } %>
+      <% if (p.texto) { %><p class="bloque-parrafo"><%= p.texto %></p><% } %>
+    </div>
+    <div class="cuenta-reloj" data-cuenta="<%= bloque.fin %>">
+      <p class="visualmente-oculto">Termina el <%= bloque.finTexto %>.</p>
+      <% for (const [clave, nombre, valor] of [['dias', 'días', bloque.falta.dias], ['horas', 'horas', bloque.falta.horas], ['minutos', 'min', bloque.falta.minutos], ['segundos', 'seg', bloque.falta.segundos]]) { %>
+        <span class="cuenta-caja" aria-hidden="true"><span class="cuenta-numero" data-<%= clave %>><%= dos(valor) %></span><span class="cuenta-nombre"><%= nombre %></span></span>
+      <% } %>
+    </div>
+    <% if (p.botonTexto && p.botonEnlace) { %><a class="boton boton-grande" href="<%= p.botonEnlace %>"><%= p.botonTexto %></a><% } %>
+  </div>
+</section>

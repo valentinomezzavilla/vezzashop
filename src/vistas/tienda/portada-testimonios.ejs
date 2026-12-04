@@ -1,0 +1,21 @@
+<%# Bloque de la portada: hasta tres opiniones de clientes, con su nombre y, si se eligió, cinco estrellas. Recibe: bloque ({ id, props, estilo }). Sin ninguna opinión no se ve. %>
+<% const p = bloque.props; const e = bloque.estilo ?? { clase: '', estilo: '' }; %>
+<% const opiniones = [1, 2, 3].map((n) => ({ texto: p[`texto${n}`], nombre: p[`nombre${n}`] })).filter((o) => o.texto); %>
+<% if (opiniones.length) { %>
+  <section class="bloque bloque-testimonios<%= e.clase ? ` ${e.clase}` : '' %>"<%- e.estilo ? ` style="${e.estilo}"` : '' %> aria-labelledby="titulo-<%= bloque.id %>">
+    <div class="bloque-interior">
+      <h2 id="titulo-<%= bloque.id %>" class="<%= p.titulo ? 'titulo-seccion' : 'visualmente-oculto' %>"><%= p.titulo || 'Opiniones de clientes' %></h2>
+      <ul class="testimonios testimonios-<%= opiniones.length %>">
+        <% for (const o of opiniones) { %>
+          <li>
+            <figure class="testimonio">
+              <% if (p.estrellas) { %><span class="testimonio-estrellas" role="img" aria-label="Cinco estrellas"><% for (let i = 0; i < 5; i++) { %><%- icono('estrella', { tamano: 16 }) %><% } %></span><% } %>
+              <blockquote><p><%= o.texto %></p></blockquote>
+              <% if (o.nombre) { %><figcaption><%= o.nombre %></figcaption><% } %>
+            </figure>
+          </li>
+        <% } %>
+      </ul>
+    </div>
+  </section>
+<% } %>

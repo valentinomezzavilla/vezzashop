@@ -260,7 +260,7 @@ categorías), sobre la tienda, contacto y banners (hasta el tope del plan). Las 
 | --- | --- |
 | **Colores de la tienda** | Colores de fondo, texto, tarjetas y cabecera (el texto tiene que leerse: se exige un contraste mínimo de 4,5 a 1 y, si solo se cambia el fondo, el texto se ajusta solo). |
 | **Logo y cabecera** | El logo a la izquierda, al centro o a la derecha; cabecera fija o que se va con el scroll. |
-| **Diseño dinámico** | El editor **Diseñar** (ver [Diseñar](#diseñar-el-editor-de-la-portada)): la portada se arma con bloques (banners, destacados, **ofertas** —los productos con precio promocional—, texto, imagen y texto, tres puntos fuertes y el catálogo) en el orden que se elija y con sus colores, con vista previa; desde ahí se cambia también todo lo demás de la página según las otras funciones del plan. |
+| **Diseño dinámico** | El editor **Diseñar** (ver [Diseñar](#diseñar-el-editor-de-la-portada)): la portada se arma con 19 tipos de bloque (portada con foto, banners, galería, video, destacados, ofertas, productos de una categoría, categorías, textos, puntos fuertes, preguntas frecuentes, opiniones, números, WhatsApp, cuenta regresiva, cinta en movimiento, espacios y el catálogo), plantillas por rubro, bloques ya diseñados y combinaciones de colores; cada bloque con sus colores y degradés, forma, animación, y cuándo y dónde se ve; con deshacer, vista de celular y vista previa. Desde ahí se cambia también todo lo demás de la página según las otras funciones del plan. |
 | **Tarjetas de producto** | Sin marco, con borde o con sombra; foto vertical, cuadrada o apaisada; texto a la izquierda o centrado. |
 | **Pie de página** | Claro, oscuro, del color de la marca o de otro color. |
 | **Tipografías a elección** | Cualquier tipografía de Google Fonts para los títulos y para el texto. |
@@ -325,19 +325,40 @@ la letra, la cabecera, la franja de anuncios, el pie, el catálogo y las tarjeta
 La **cabecera** (con la franja de anuncios) va **siempre arriba** y el **pie siempre abajo**: están dibujados fijos y no son bloques (se eligen con un toque para cambiar su aspecto, pero no se mueven; si se suelta un bloque encima, queda primero o
 último y la pantalla lo avisa).
 
-| Bloque | Qué es | Cuántos |
-| --- | --- | --- |
-| **Banners de bienvenida** | El carrusel. Sus imágenes se suben, se ordenan y se borran desde las propiedades del bloque (al instante), y cada banner puede tener **otra imagen para los celulares** (se sube, se cambia o se quita desde su fila; sin ella, el celular usa la misma); el ancho (dentro de la página o de punta a punta) se guarda con el diseño. | 1 |
-| **Productos destacados** | Los productos marcados como destacados, con título opcional. | 1 |
-| **Ofertas** | Los productos con precio promocional, con título opcional. | 1 |
-| **Texto** | Título, párrafo (hasta 600 caracteres), alineación a la izquierda o centrada y un botón opcional (texto y link). | hasta 6 |
-| **Imagen y texto** | Una imagen al lado de un título y un párrafo, a la izquierda o a la derecha, con botón opcional. | hasta 6 |
-| **Tres puntos fuertes** | Tres frases cortas (título de hasta 40 y texto de hasta 120 caracteres), por ejemplo envíos, garantía y atención. | hasta 3 |
-| **Catálogo de productos** | Todos los productos, con buscador, filtros y categorías. **Siempre está, una sola vez**: se puede poner antes o después de los demás y no se puede quitar. Sus propiedades traen el título, el orden, qué hacer con los productos sin stock y las tarjetas. | 1 |
+Los bloques están agrupados por sección en la lista de la izquierda, que tiene un **buscador** ("video", "opiniones", "promo"...). En toda la portada entran hasta **30 bloques**.
 
-**Colores.** Todos los bloques de contenido (menos banners y catálogo) pueden tener **color de fondo** (uno de la paleta, el que se quiera o *el color de tu marca*, que sigue al color principal), **color del texto** (si no se elige, el que mejor se lee sobre el
-fondo) y que el fondo llegue **de punta a punta** de la pantalla. Cada color se elige con un toque en una paleta, con el selector del navegador o escribiendo su código (`#rrggbb`), y **si el texto no se lee bien se avisa en el momento** (contraste
-mínimo de 4,5 a 1, el mismo control que en Diseño); el servidor lo vuelve a revisar y no deja guardar una combinación que no se lee.
+| Sección | Bloque | Qué es | Cuántos |
+| --- | --- | --- | --- |
+| Portada e imágenes | **Portada con foto** | Foto grande con antetítulo, título, texto y hasta **dos botones**. Texto **sobre la foto** (con un velo oscuro, fuerte, claro o del color de la marca) o **foto al costado**; alto mediano, alto o de pantalla completa. | hasta 3 |
+| | **Banners de bienvenida** | El carrusel. Sus imágenes se suben, se ordenan y se borran desde las propiedades del bloque (al instante), y cada banner puede tener **otra imagen para los celulares**; el ancho se guarda con el diseño. | 1 |
+| | **Imagen y texto** | Una imagen (horizontal, cuadrada o vertical) al lado de un antetítulo, un título y un párrafo, a la izquierda o a la derecha, con botón opcional. | hasta 8 |
+| | **Galería de fotos** | Hasta 6 fotos en **grilla**, en **mosaico** o en una **tira que se desliza**. | hasta 4 |
+| | **Video** | Un video de YouTube o de Vimeo. La tienda muestra la foto del video y lo carga recién al tocarla (la página sigue rápida). | hasta 3 |
+| Productos | **Productos destacados** · **Ofertas** | Los destacados y los que tienen precio promocional, en grilla o en una **tira que se desliza** con flechas. | 1 cada uno |
+| | **Productos de una categoría** | La categoría que se elija (o toda la tienda), ordenada por los más nuevos, el nombre o el precio, 4, 8 o 12 productos, con "Ver todo". | hasta 8 |
+| | **Categorías** | Las categorías principales con la **foto** de uno de sus productos, o como **botones**. | hasta 2 |
+| Textos | **Texto** | Antetítulo, título (normal, **grande** o **enorme**), párrafo y botón, a la izquierda o centrado. | hasta 8 |
+| | **Puntos fuertes** | Hasta cuatro frases con **íconos a elección** (12), **numeradas** (pasos para comprar) o en **tarjetas**. | hasta 4 |
+| | **Preguntas frecuentes** | Hasta 6 preguntas que se abren con un toque; además, van como datos estructurados (`FAQPage`) para Google. | hasta 2 |
+| Confianza y contacto | **Opiniones de clientes** | Hasta tres opiniones con su nombre y, si se quiere, cinco estrellas. | hasta 2 |
+| | **Números** | Hasta cuatro cifras ("+1.500 clientes", "4,9 de puntaje") que **se cuentan solas** al aparecer. | hasta 2 |
+| | **Escribinos por WhatsApp** | Un llamado con el botón de WhatsApp de la tienda y un mensaje ya escrito. Sin el número de la tienda (se carga en el pie) no se muestra, y el editor lo avisa con un atajo para cargarlo. | hasta 2 |
+| Promociones | **Cuenta regresiva** | Días, horas, minutos y segundos hasta la fecha de cierre de una promo; al llegar a cero **se oculta sola**. | hasta 2 |
+| | **Cinta en movimiento** | Hasta cinco frases que pasan de punta a punta (lenta, normal o rápida; con estrellas, puntos o rayas entre ellas). Se frena al pasar el mouse. | hasta 3 |
+| Estructura | **Espacio o línea** | Aire chico, mediano o grande entre dos bloques, con una línea o tres puntos. | hasta 10 |
+| | **Catálogo de productos** | Todos los productos, con buscador, filtros y categorías. **Siempre está, una sola vez**: se puede poner antes o después de los demás y no se puede quitar. Sus propiedades traen el título, el orden, qué hacer con los productos sin stock y las tarjetas. | 1 |
+
+Ningún bloque nuevo trae **texto de relleno**: lo que se ve en los campos vacíos son ejemplos (*Por ejemplo: …*) y un bloque que no tiene lo suyo (un video sin link, una galería sin fotos) no se muestra en la tienda.
+
+**El diseño de cada bloque.** Además de su contenido, los bloques tienen, en grupos que se pliegan:
+
+- **Colores y fondo**: **estilos rápidos** de un toque (sin fondo, suave, recuadro, tu marca, oscuro o claro y degradé, calculados con los colores de la tienda), **color de fondo** (uno de la paleta, el que se quiera o *el color de tu marca*, que sigue al color
+  principal), un **segundo color para un degradé**, **color del texto** (si no se elige, el que mejor se lee sobre el fondo, o sobre los dos colores del degradé) y que el fondo llegue **de punta a punta** de la pantalla. Cada color se elige con un toque, con el
+  selector del navegador o escribiendo su código (`#rrggbb`), y **si el texto no se lee bien se avisa en el momento** (contraste mínimo de 4,5 a 1, el mismo control que en Diseño); el servidor lo vuelve a revisar y no deja guardar una combinación que no se lee.
+- **Espacio y movimiento**: el **aire** arriba y abajo (compacto, normal o amplio), la **forma del borde de abajo** (recta, en **ola**, en **curva** o en **diagonal**; dos bandas de color seguidas se encastran) y una **animación al aparecer** (aparecer, subir o
+  acercarse). Las animaciones respetan *reducir movimiento* del sistema y, si el script no llega a cargar, todo se ve igual.
+- **Cuándo y dónde se ve**: **solo en el celular**, **solo en la computadora** o en los dos; **desde** y **hasta** qué día y hora (hora de la Argentina) para programar una promo; y **ocultarlo** sin borrarlo. La tienda lo resuelve al dibujar la página: lo
+  programado aparece solo en su momento y lo vencido deja de verse.
 
 **Qué se cambia desde ahí** (los mismos ajustes de siempre, ver `src/diseno-editor.js`; solo con el diseño dinámico en uso, ver *Un solo diseño a la vez*):
 
@@ -352,9 +373,23 @@ mínimo de 4,5 a 1, el mismo control que en Diseño); el servidor lo vuelve a re
 Cada ajuste sigue la **función de su plan** (colores, logo y cabecera, tarjetas, pie, tipografías, ancho, CSS propio): lo que el plan no incluye se ve **bloqueado**, con un aviso que dice qué planes sí lo incluyen, y el servidor lo ignora aunque se arme el
 pedido a mano. Lo que sigue solo en Diseño es el recorte fino de los banners, qué categorías van en el menú y los pagos.
 
-- **Cómo se arma.** Los bloques se **arrastran** (con el mouse o con el dedo) desde la lista de la izquierda hasta el lugar que se quiera, o se suman con el **+** (quedan debajo del bloque elegido, o al final). Los que ya están se reordenan arrastrando
-  el asa, con las flechas de subir y bajar de cada bloque o con las flechas del teclado sobre el asa; se quitan con la cruz. Cada bloque, la cabecera y el pie se dibujan como un **boceto** con los colores, la letra y las esquinas que se van eligiendo
-  (cambian al instante). En el celular todo se apila (bloques, portada, propiedades) y la lista de bloques para sumar empieza cerrada.
+- **Cómo se arma.** Los bloques se **arrastran** (con el mouse o con el dedo, desde su ícono) desde la lista de la izquierda hasta el lugar que se quiera, o se suman con el **+** (quedan debajo del bloque elegido, o al final). Los que ya están se reordenan
+  arrastrando el asa, con las flechas de subir y bajar de cada bloque o con las flechas del teclado sobre el asa; se quitan con la cruz. Cada bloque, la cabecera y el pie se dibujan como un **boceto** con los colores, la letra, las esquinas, el degradé y la
+  forma que se van eligiendo (cambian al instante), y cada tarjeta muestra sus avisos: *Oculto*, *Aparece el 20/06 09:00*, *Ya no se ve: venció*, *Solo en celular*... En el celular todo se apila (bloques, portada, propiedades) y la lista de bloques para
+  sumar empieza cerrada.
+- **Bloques ya diseñados.** En cada sección de la lista, arriba, hay bloques con el diseño ya pensado (marcados *Diseñado*): *Portada dividida*, *Novedades* (una tira que se desliza), *Llamado a la acción*, *Cómo comprar*, *Beneficios con íconos*, *Promo con
+  cuenta regresiva* y *Cinta de anuncios* (`RECETAS` en `src/portada.js`). Traen colores, fondo y movimiento, nunca texto; si su degradé no se lee con el color de la tienda, entran de un solo color.
+- **Plantillas.** *Empezá con una plantilla* arma **la portada entera** pensada para un rubro (moda, hogar y deco, tecnología, comida y bebidas, belleza, ofertas y outlet, minimalista y lujo; `PLANTILLAS` en `src/plantillas-diseno.js`), cada una con su
+  miniatura dibujada con sus colores y su letra. Lo que la tienda ya escribió o subió (textos, fotos, links, video, categoría, fechas) **pasa a los bloques del mismo tipo** de la plantilla; el aviso dice qué bloques con contenido quedaron afuera. Con *Cambiar
+  también los colores, la letra y las tarjetas* (marcado por defecto) cambia además el estilo, respetando lo que el plan incluye.
+- **Combinaciones de colores.** En *Toda la página*, 12 combinaciones pensadas para tiendas (Clásica, Grafito, Arena, Bosque, Océano, Rosa empolvado, Noche dorada, Cítrico, Lavanda, Menta, Vino y Pop) cambian de un toque el color principal, el fondo, el texto,
+  las tarjetas, la cabecera, la franja y el pie. Las dos cosas acomodan solas los bloques que dejarían de leerse (un degradé pasa a un solo color; un texto elegido vuelve al automático), así lo que se aplica siempre se puede guardar.
+- **Acciones de cada bloque.** Desde su tarjeta o arriba de sus propiedades: **duplicar** (la copia queda justo debajo, con todo), **ocultar o mostrar** sin borrar, y **copiar el diseño** para **pegarlo** en otro bloque (colores, fondo, aire, forma y
+  movimiento; el contenido y cuándo se ve no cambian).
+- **Deshacer y rehacer.** Todo lo que se cambia en la pantalla se deshace y se rehace (los botones de la barra, *Ctrl+Z* y *Ctrl+Y*), hasta 100 pasos; lo que se escribe seguido en un mismo campo cuenta como un paso. Lo grande (quitar, duplicar, una
+  plantilla, una combinación) muestra además un aviso con su propio botón *Deshacer*. Es distinto de *Volver a la versión anterior*, que deja la tienda como antes del último guardado.
+- **Computadora o celular.** Arriba de la portada se elige cómo mirarla: en *Celular* se angosta como un teléfono, los bocetos se acomodan como en la tienda y lo que es solo para la computadora queda apagado (y al revés).
+- **Atajos de teclado.** *Ctrl+S* guarda, *Ctrl+D* duplica el bloque elegido, *Alt+↑/↓* lo sube o lo baja, *Supr* lo quita, *Esc* deja de elegir y *?* muestra la lista. Dentro de un texto, *Ctrl+Z* deshace lo escrito, como siempre.
 - **Vista previa.** El botón *Vista previa* muestra la **tienda de verdad** con lo que se armó, sin guardar, en una ventana (con el tamaño de la computadora o del celular). La arma el servidor con el mismo código de la vidriera (`POST /admin/disenar/vista`
   le pide la portada a `rutasTienda` con un estilo de prueba), así que es igual a lo que va a ver el visitante; no se indexa, no guarda nada y adentro no hay links vivos.
 - **Guardar.** Nada cambia en la tienda hasta tocar **Guardar cambios**; mientras tanto la pantalla dice "Hay cambios sin guardar" y el navegador avisa si se quiere salir. Al guardar, los bloques y el estilo viajan como JSON y el servidor los **vuelve a
@@ -372,11 +407,15 @@ pedido a mano. Lo que sigue solo en Diseño es el recorte fino de los banners, q
   tienda suspendida solo puede mirar. La vista previa va en un `<iframe>` con `sandbox` y la vidriera solo la dibuja con un estilo de prueba cuando se lo pide el panel (`req.vistaPrevia`), nunca desde la dirección pública.
 
 Para sumar un tipo de bloque nuevo alcanza con definirlo en `BLOQUES` (`src/portada.js`: título, ayuda, máximo y sus campos; los colores se suman con `camposDeEstilo`) y hacer su vista `vistas/tienda/portada-<tipo>.ejs`: el editor arma el formulario de propiedades
-solo a partir de sus campos (`texto`, `parrafo`, `opciones`, `enlace`, `imagen` o `color`); si se quiere, se le dibuja un boceto propio en `bocetoDeBloque()` de `publico/disenar/lienzo.js`. Para sumar un ajuste de la tienda, se agrega su campo al esquema (`ELEMENTOS` en `src/diseno-editor.js`).
-El código del navegador son módulos ES en `src/publico/disenar/` (`editor.js` los junta; `colores.js` y `tema.js` no tocan el DOM y los prueba `test/disenar-cliente.test.js` contra las cuentas del servidor). Guardar, la versión anterior y las imágenes están
+solo a partir de sus campos (`texto`, `parrafo`, `opciones` —con `vista: 'iconos'` para elegir un ícono—, `enlace`, `imagen`, `color`, `interruptor`, `fecha`, `categoria` o `video`; cada campo dice su `grupo` y, con `mostrarSi`, cuándo se muestra);
+si se quiere, se le dibuja un boceto propio en `bocetoDeBloque()` de `publico/disenar/lienzo.js`. Para sumar un ajuste de la tienda, se agrega su campo al esquema (`ELEMENTOS` en `src/diseno-editor.js`). Una receta o una plantilla nueva se suma en
+`RECETAS` o en `PLANTILLAS` (sus tests revisan que se puedan guardar tal cual).
+El código del navegador son módulos ES en `src/publico/disenar/` (`editor.js` los junta; `paleta.js` dibuja la lista de bloques y su buscador y `plantillas.js` las miniaturas de las plantillas; `colores.js`, `tema.js` y `acciones.js` —duplicar, copiar el diseño,
+estilos rápidos, recetas, plantillas, combinaciones, deshacer— no tocan el DOM y los prueban `test/disenar-cliente.test.js` y `test/disenar-acciones.test.js` contra las cuentas del servidor). Guardar, la versión anterior y las imágenes están
 en `src/portada-editor.js`, la pantalla y sus rutas en `src/rutas/admin-disenar.js`. Las migraciones `022` y `023` agregan `ajustes_tienda.portada_bloques`, `portada_anterior` (con los ajustes de la versión anterior) y `portada_imagenes`. Lo cubren
 `test/portada.test.js` (el modelo, los colores de los bloques y cómo se dibuja la vidriera), `test/disenar.test.js` (los bloques: rutas, guardar, versión anterior e imágenes), `test/disenar-estilo.test.js` (el estilo, el logo y los banners),
-`test/disenar-vista.test.js` (la vista previa) y `test/disenar-cliente.test.js`.
+`test/disenar-vista.test.js` (la vista previa), `test/portada-bloques.test.js` (los bloques nuevos: cómo se validan, cuándo se ven y cómo los dibuja la tienda), `test/plantillas-diseno.test.js` (las plantillas y las combinaciones),
+`test/disenar-cliente.test.js` y `test/disenar-acciones.test.js`.
 
 ### Dominio propio
 
@@ -925,6 +964,7 @@ src/
   portada.js             la portada como lista de bloques: el catálogo de bloques, la limpieza de cada campo, los colores de cada bloque y la validación (lo comparten la vidriera y el editor)
   diseno-editor.js       lo que se cambia desde Diseñar además de los bloques (colores, letra, cabecera, franja, pie, catálogo): el esquema de cada campo y su validación (reusa la de Diseño)
   portada-editor.js      guardar lo que arma el cliente en Diseñar (bloques y estilo), la versión anterior y las imágenes (de los bloques y el logo)
+  plantillas-diseno.js   las plantillas de Diseñar (portadas enteras por rubro) y las combinaciones de colores
   diseno-por-plan.js     funciones de diseño de cada plan (colores, portada, CSS propio, dominio...) y sus puntos de partida (esencial, acompañado, a medida): qué puede personalizar cada plan, validaciones y el estilo que se genera
   dominios-propios.js    dominio propio de una tienda: validar, pedir, verificar el DNS, activar
   pagos.js               formas de entrega y de pago (Envíos y pagos)

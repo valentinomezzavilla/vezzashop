@@ -27,6 +27,11 @@ export const FUENTES = {
   elegante: { titulo: 'Elegante', ayuda: 'Títulos con serifa (Playfair Display) y texto limpio.', google: 'Playfair+Display:wght@600;700', titulos: '"Playfair Display", Georgia, "Times New Roman", serif', texto: null },
   geometrica: { titulo: 'Geométrica', ayuda: 'Montserrat: firme y de líneas rectas.', google: 'Montserrat:wght@400;500;600;700', titulos: `"Montserrat", ${SIN_SERIFA}`, texto: `"Montserrat", ${SIN_SERIFA}` },
   suave: { titulo: 'Suave', ayuda: 'Nunito: terminaciones redondeadas, cercana.', google: 'Nunito:wght@400;500;600;700', titulos: `"Nunito", ${SIN_SERIFA}`, texto: `"Nunito", ${SIN_SERIFA}` },
+  editorial: { titulo: 'Editorial', ayuda: 'Cormorant Garamond: títulos finos de revista de moda, con texto limpio.', google: 'Cormorant+Garamond:wght@600;700', titulos: '"Cormorant Garamond", Georgia, "Times New Roman", serif', texto: null },
+  clasica: { titulo: 'Clásica', ayuda: 'Lora: una serifa cálida y fácil de leer, para marcas con historia.', google: 'Lora:wght@500;600;700', titulos: '"Lora", Georgia, "Times New Roman", serif', texto: null },
+  artesanal: { titulo: 'Artesanal', ayuda: 'Fraunces: títulos con carácter, de taller y de hecho a mano.', google: 'Fraunces:wght@600;700', titulos: '"Fraunces", Georgia, "Times New Roman", serif', texto: null },
+  tecnica: { titulo: 'Técnica', ayuda: 'Space Grotesk: precisa y actual, ideal para tecnología.', google: 'Space+Grotesk:wght@400;500;600;700', titulos: `"Space Grotesk", ${SIN_SERIFA}`, texto: `"Space Grotesk", ${SIN_SERIFA}` },
+  impacto: { titulo: 'Impacto', ayuda: 'Oswald: títulos altos y angostos que se leen de lejos, para ofertas y deportes.', google: 'Oswald:wght@500;600;700', titulos: `"Oswald", ${SIN_SERIFA}`, texto: null },
 };
 
 // Redondeo de botones, tarjetas y fotos (en px). 'redondeadas' son los valores de tienda.css.

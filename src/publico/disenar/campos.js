@@ -4,8 +4,9 @@
 //   campo: su definición. opciones: { id, valor, error, bloqueado, alCambiar(valor, entrada), referencia }.
 //     id: base de los ids del DOM (tiene que ser única). bloqueado: el plan no lo incluye (se ve, pero no se toca).
 //     referencia (solo colores): () => el color sobre el que se tiene que leer este (para avisar del contraste en el momento).
-import { cargarHojas, decimal, el } from './dom.js';
+import { cargarHojas, decimal, el, plural } from './dom.js';
 import { CONTRASTE_MINIMO, PALETA, PALETA_FIRME, contraste, esColor } from './colores.js';
+import { proveedorDeVideo } from './acciones.js';
 
 // Los campos de las propiedades se arman acá y viajan en `bloques` y `estilo`: se les dice que no son de ningún formulario (`form` con un id que no existe), así no se mandan de más
 // y apretar Enter en uno no guarda todo por error.
@@ -28,6 +29,8 @@ function campoDeTexto(ctx, campo, { id, valor, error, bloqueado, alCambiar }) {
   const entrada = largo
     ? el('textarea', { ...comunes, rows: campo.tipo === 'codigo' ? '8' : '5', maxlength: String(campo.max), spellcheck: campo.tipo === 'codigo' ? 'false' : null, clase: campo.tipo === 'codigo' ? 'campo-codigo' : null, texto: valor ?? '' })
     : el('input', { ...comunes, type: 'text', value: valor ?? '', maxlength: String(campo.max ?? 300), ...(campo.tipo === 'enlace' ? { inputmode: 'url', placeholder: '/categoria/ofertas o https://…', autocapitalize: 'off', spellcheck: 'false' } : {}) });
+  // Un ejemplo de lo que va (lo sugiere el diseño del bloque): se ve en gris mientras el campo está vacío y nunca se publica.
+  if (campo.ejemplo) entrada.setAttribute('placeholder', `Por ejemplo: ${campo.ejemplo}`);
   entrada.addEventListener('input', () => alCambiar(entrada.value, entrada));
   return el('div', { clase: 'campo' }, el('label', { for: id, texto: campo.etiqueta }), entrada, ayudaDe(id, campo), lineaDeError(id, error));
 }
@@ -37,7 +40,9 @@ function campoDeTexto(ctx, campo, { id, valor, error, bloqueado, alCambiar }) {
 // Las opciones pueden ser { clave: 'Título' } (las de los bloques) o { clave: { titulo, ayuda, vista } } (las de los ajustes de la tienda).
 const opcionNormal = (valor) => (typeof valor === 'string' ? { titulo: valor } : valor);
 
-function campoDeOpciones(ctx, campo, { id, valor, error, bloqueado, alCambiar }) {
+function campoDeOpciones(ctx, campo, opciones) {
+  if (campo.vista === 'iconos') return campoDeIconos(ctx, campo, opciones);
+  const { id, valor, error, bloqueado, alCambiar } = opciones;
   // Pocas opciones y cortas (Chico, Mediano, Grande): se ponen en una fila, como botones. Las largas, o con su ayuda propia, van en lista.
   const entradas = Object.values(campo.opciones).map(opcionNormal);
   const segmentada = entradas.length <= 4 && entradas.reduce((suma, o) => suma + o.titulo.length, 0) <= 40 && campo.clave !== 'fuente';
@@ -58,17 +63,103 @@ function campoDeOpciones(ctx, campo, { id, valor, error, bloqueado, alCambiar })
     });
     const letra = conLetra && opcion.vista?.titulos ? el('span', { clase: 'opcion-letra', texto: opcion.titulo }) : null;
     if (letra) letra.style.fontFamily = opcion.vista.titulos;
-    // Esquinas: un cuadradito con el redondeo que tendrían.
+    // Esquinas: un cuadradito con el redondeo que tendrían. Forma del borde de un bloque: un dibujito del borde de abajo.
     let muestra = null;
     if (campo.clave === 'esquinas') {
       muestra = el('span', { clase: 'opcion-muestra', 'aria-hidden': 'true' });
       muestra.style.borderRadius = `${Math.min(opcion.vista?.radios?.grande ?? 20, 12)}px`;
+    } else if (campo.clave === 'forma' && FORMAS[clave]) {
+      muestra = dibujo(FORMAS[clave]);
     }
     grupo.append(el('label', { clase: 'casilla' }, radio, muestra, letra ?? ` ${opcion.titulo}`));
   }
   mostrarAyuda(valor);
   grupo.append(ayudaElegida, lineaDeError(id, error));
   return grupo;
+}
+
+// Los dibujitos de la forma del borde de abajo de un bloque (como los recorta tienda.css).
+const FORMAS = {
+  recta: 'M2 3h20v13H2z',
+  ola: 'M2 3h20v11c-3 2-5 2-7 0s-4-3-6-1-4 3-7 1z',
+  curva: 'M2 3h20v10Q12 22 2 13z',
+  diagonal: 'M2 3h20v9L2 17z',
+};
+function dibujo(trazo) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 20');
+  svg.setAttribute('class', 'opcion-forma');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', trazo);
+  svg.append(path);
+  return svg;
+}
+
+// Un ícono a elección (los de los puntos fuertes): una grilla de íconos para tocar. Cada uno dice su nombre al lector de pantalla y al pasar el mouse.
+function campoDeIconos(ctx, campo, { id, valor, error, bloqueado, alCambiar }) {
+  const grupo = el('fieldset', { clase: 'campo opciones-campo opciones-iconos', disabled: bloqueado }, el('legend', { clase: 'etiqueta', texto: campo.etiqueta }));
+  const grilla = el('div', { clase: 'iconos-grilla' });
+  for (const [clave, titulo] of Object.entries(campo.opciones)) {
+    const radio = el('input', { type: 'radio', form: SIN_FORMULARIO, name: id, value: clave, checked: valor === clave, 'aria-describedby': idError(id) });
+    radio.addEventListener('change', () => alCambiar(clave, radio));
+    grilla.append(el('label', { clase: 'icono-opcion', title: opcionNormal(titulo).titulo }, radio, ctx.icono(clave), el('span', { clase: 'visualmente-oculto', texto: opcionNormal(titulo).titulo })));
+  }
+  grupo.append(grilla, lineaDeError(id, error));
+  return grupo;
+}
+
+// ---------- Categoría, fecha y video ----------
+
+// La categoría de un bloque "Productos de una categoría": una lista con las de la tienda (con cuántos productos tiene cada una). Vacío es "todos los productos".
+function campoDeCategoria(ctx, campo, { id, valor, error, bloqueado, alCambiar }) {
+  const categorias = ctx.datos.categorias ?? [];
+  const lista = el('select', { id, form: SIN_FORMULARIO, disabled: bloqueado, 'aria-describedby': describe(id, campo), 'aria-invalid': error ? 'true' : null },
+    el('option', { value: '', texto: 'Todos los productos de la tienda' }),
+    ...categorias.map((c) => el('option', { value: c.id, selected: c.id === valor, texto: `${c.nombre} (${plural(c.productos, 'producto', 'productos')})` })),
+  );
+  // Una categoría guardada que ya no existe: queda a la vista para que se note que hay que elegir otra.
+  if (valor && !categorias.some((c) => c.id === valor)) lista.append(el('option', { value: valor, selected: true, disabled: true, texto: 'Una categoría que ya no existe' }));
+  lista.addEventListener('change', () => alCambiar(lista.value, lista));
+  const sinCategorias = categorias.length ? null : el('p', { clase: 'ayuda' }, 'Todavía no tenés categorías. ', el('a', { href: '/admin/categorias', texto: 'Crealas acá' }), ' y van a aparecer en esta lista.');
+  return el('div', { clase: 'campo' }, el('label', { for: id, texto: campo.etiqueta }), lista, sinCategorias, ayudaDe(id, campo), lineaDeError(id, error));
+}
+
+// Una fecha y hora (de Argentina), con un botón para borrarla.
+function campoDeFecha(ctx, campo, { id, valor, error, bloqueado, alCambiar }) {
+  const entrada = el('input', { type: 'datetime-local', id, form: SIN_FORMULARIO, value: valor ?? '', step: '60', disabled: bloqueado, 'aria-describedby': describe(id, campo), 'aria-invalid': error ? 'true' : null });
+  const borrar = el('button', { type: 'button', clase: 'boton boton-chico boton-secundario', hidden: !valor, disabled: bloqueado, 'aria-label': `Borrar «${campo.etiqueta}»` }, 'Borrar');
+  const cambiar = () => {
+    const nueva = entrada.value.slice(0, 16);
+    borrar.hidden = !nueva;
+    alCambiar(nueva, entrada);
+  };
+  entrada.addEventListener('change', cambiar);
+  borrar.addEventListener('click', () => {
+    entrada.value = '';
+    cambiar();
+    entrada.focus();
+  });
+  return el('div', { clase: 'campo' }, el('label', { for: id, texto: campo.etiqueta }), el('div', { clase: 'fecha-fila' }, entrada, borrar), ayudaDe(id, campo), lineaDeError(id, error));
+}
+
+// El link de un video: avisa en el momento si es de YouTube o de Vimeo (el servidor lo vuelve a revisar al guardar).
+function campoDeVideo(ctx, campo, { id, valor, error, bloqueado, alCambiar }) {
+  const entrada = el('input', { type: 'url', id, form: SIN_FORMULARIO, value: valor ?? '', inputmode: 'url', autocapitalize: 'off', spellcheck: 'false', placeholder: 'https://www.youtube.com/watch?v=…', maxlength: '300', disabled: bloqueado, 'aria-describedby': `${describe(id, campo)} ${id}-video`, 'aria-invalid': error ? 'true' : null });
+  const estado = el('p', { clase: 'ayuda video-estado', id: `${id}-video`, role: 'status' });
+  const revisar = () => {
+    const texto = entrada.value.trim();
+    const proveedor = proveedorDeVideo(texto);
+    estado.textContent = !texto ? '' : proveedor ? `Listo: es un video de ${proveedor}.` : 'Pegá el link de un video de YouTube o de Vimeo (el que copiás desde «Compartir»).';
+    estado.classList.toggle('contraste-malo', Boolean(texto) && !proveedor);
+    estado.classList.toggle('video-ok', Boolean(proveedor));
+  };
+  entrada.addEventListener('input', () => {
+    revisar();
+    alCambiar(entrada.value.trim(), entrada);
+  });
+  revisar();
+  return el('div', { clase: 'campo' }, el('label', { for: id, texto: campo.etiqueta }), entrada, estado, ayudaDe(id, campo), lineaDeError(id, error));
 }
 
 // ---------- Interruptor ----------
@@ -208,6 +299,9 @@ const CONTROLES = {
   color: campoDeColor,
   imagen: campoDeImagen,
   logo: campoDeImagen,
+  categoria: campoDeCategoria,
+  fecha: campoDeFecha,
+  video: campoDeVideo,
 };
 
 export function crearCampo(ctx, campo, opciones) {

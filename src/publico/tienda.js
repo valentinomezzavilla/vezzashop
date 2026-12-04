@@ -671,6 +671,149 @@ function carrusel() {
   setInterval(() => !pausado && !document.hidden && ir(actual() + 1), 6000);
 }
 
+// ---------- Portada: los bloques que arma la tienda en Diseñar ----------
+
+const MENOS_MOVIMIENTO = matchMedia('(prefers-reduced-motion: reduce)');
+
+// Los bloques con "Al aparecer en pantalla" entran con un movimiento corto la primera vez que se ven. La cabecera pone la clase js-anima en <html>
+// (que los esconde) y la saca sola si este archivo no avisa a tiempo que llegó: así, sin JavaScript o con una conexión que falla, nada queda escondido.
+function animacionesDeEntrada() {
+  window.tiendaLista = true;
+  const bloques = $$('.anima');
+  if (!bloques.length || !document.documentElement.classList.contains('js-anima')) return;
+  if (!('IntersectionObserver' in window)) {
+    for (const bloque of bloques) bloque.classList.add('visible');
+    return;
+  }
+  const observador = new IntersectionObserver((entradas) => {
+    for (const entrada of entradas) {
+      if (!entrada.isIntersecting) continue;
+      entrada.target.classList.add('visible');
+      observador.unobserve(entrada.target);
+    }
+  }, { rootMargin: '0px 0px -8% 0px' });
+  for (const bloque of bloques) observador.observe(bloque);
+}
+
+// Las tiras que se deslizan (productos y fotos): en la computadora, flechas que aparecen solo si hay más de lo que entra y se esconden en cada punta.
+function tirasDeslizables() {
+  for (const tira of $$('[data-deslizable]')) {
+    const pista = $('[data-pista]', tira);
+    const anterior = $('[data-anterior]', tira);
+    const siguiente = $('[data-siguiente]', tira);
+    if (!pista || !anterior || !siguiente) continue;
+    const mover = (sentido) => pista.scrollBy({ left: sentido * Math.max(pista.clientWidth * 0.85, 200), behavior: MENOS_MOVIMIENTO.matches ? 'auto' : 'smooth' });
+    anterior.addEventListener('click', () => mover(-1));
+    siguiente.addEventListener('click', () => mover(1));
+    const actualizar = () => {
+      const sobra = pista.scrollWidth - pista.clientWidth;
+      const enfocada = document.activeElement;
+      anterior.hidden = sobra <= 2 || pista.scrollLeft <= 2;
+      siguiente.hidden = sobra <= 2 || pista.scrollLeft >= sobra - 2;
+      // Si la flecha que tenía el foco se escondió (se llegó a la punta), el foco pasa a la otra.
+      if (enfocada === siguiente && siguiente.hidden && !anterior.hidden) anterior.focus();
+      if (enfocada === anterior && anterior.hidden && !siguiente.hidden) siguiente.focus();
+    };
+    let cuadro;
+    pista.addEventListener('scroll', () => {
+      cancelAnimationFrame(cuadro);
+      cuadro = requestAnimationFrame(actualizar);
+    }, { passive: true });
+    if ('ResizeObserver' in window) new ResizeObserver(actualizar).observe(pista);
+    else addEventListener('resize', actualizar);
+    actualizar();
+  }
+}
+
+// Las cuentas regresivas corren cada segundo (el servidor las dibuja con lo que faltaba al abrir la página). Al llegar a cero, el bloque se esconde.
+function cuentasRegresivas() {
+  const relojes = $$('[data-cuenta]');
+  if (!relojes.length) return;
+  const dos = (n) => String(n).padStart(2, '0');
+  const tic = () => {
+    const ahora = Date.now();
+    for (const reloj of relojes) {
+      const fin = Date.parse(reloj.dataset.cuenta);
+      if (Number.isNaN(fin)) continue;
+      const falta = Math.max(0, Math.floor((fin - ahora) / 1000));
+      if (!falta) {
+        const bloque = reloj.closest('.bloque');
+        if (bloque) bloque.hidden = true;
+        continue;
+      }
+      const valores = { dias: Math.floor(falta / 86400), horas: Math.floor((falta % 86400) / 3600), minutos: Math.floor((falta % 3600) / 60), segundos: falta % 60 };
+      for (const [clave, valor] of Object.entries(valores)) {
+        const numero = $(`[data-${clave}]`, reloj);
+        if (numero && numero.textContent !== dos(valor)) numero.textContent = dos(valor);
+      }
+    }
+  };
+  tic();
+  setInterval(tic, 1000);
+}
+
+// Separa una cifra escrita por la tienda en lo que va antes, el número y lo que va después: "+1.500" → "+", 1500, ""; "4,9" → 4.9 (un decimal);
+// "24 hs" → 24, " hs". Un año ("2010") no lleva punto de miles. Sin un número adentro, null.
+function partesDeCifra(texto) {
+  const partes = /^(\D*?)(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?(.*)$/s.exec(String(texto ?? ''));
+  if (!partes) return null;
+  const [, antes, entero, decimales = '', despues] = partes;
+  const valor = Number(entero.replaceAll('.', '') + (decimales ? `.${decimales}` : ''));
+  if (!Number.isFinite(valor)) return null;
+  return { antes, valor, decimales: decimales.length, miles: entero.includes('.'), despues };
+}
+
+// Los números de un bloque "Números" cuentan desde cero la primera vez que se ven, respetando lo que rodea a la cifra y su formato.
+function numerosQueCuentan() {
+  const cifras = $$('[data-cifra]');
+  if (!cifras.length || MENOS_MOVIMIENTO.matches || !('IntersectionObserver' in window)) return;
+  const contar = (cifra) => {
+    const original = cifra.textContent;
+    const partes = partesDeCifra(original.trim());
+    if (!partes || partes.valor === 0) return;
+    const formato = new Intl.NumberFormat('es-AR', { minimumFractionDigits: partes.decimales, maximumFractionDigits: partes.decimales, useGrouping: partes.miles });
+    const inicio = performance.now();
+    const DURACION = 1400;
+    const paso = (ahora) => {
+      const avance = Math.min(1, (ahora - inicio) / DURACION);
+      const suave = 1 - (1 - avance) ** 3;
+      cifra.textContent = avance < 1 ? `${partes.antes}${formato.format(partes.valor * suave)}${partes.despues}` : original;
+      if (avance < 1) requestAnimationFrame(paso);
+    };
+    requestAnimationFrame(paso);
+  };
+  const observador = new IntersectionObserver((entradas) => {
+    for (const entrada of entradas) {
+      if (!entrada.isIntersecting) continue;
+      observador.unobserve(entrada.target);
+      contar(entrada.target);
+    }
+  }, { threshold: 0.6 });
+  for (const cifra of cifras) observador.observe(cifra);
+}
+
+// Videos: la portada con el botón de reproducir se cambia por el reproductor recién al tocarla (hasta entonces la página no carga nada de YouTube ni de Vimeo).
+// Con Ctrl o Cmd se abre el video en otra pestaña, como cualquier enlace.
+function videos() {
+  for (const caja of $$('[data-video]')) {
+    const portada = $('.video-portada', caja);
+    if (!portada || !/^https:\/\//.test(caja.dataset.video)) continue;
+    portada.addEventListener('click', (evento) => {
+      if (evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.button !== 0) return;
+      evento.preventDefault();
+      const reproductor = el('iframe', {
+        src: caja.dataset.video,
+        title: caja.dataset.videoTitulo || 'Video',
+        allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen',
+        allowfullscreen: true,
+        referrerpolicy: 'strict-origin-when-cross-origin',
+      });
+      portada.replaceWith(reproductor);
+      reproductor.focus();
+    });
+  }
+}
+
 // ---------- Ficha: galería y visor de fotos ----------
 
 function galeria() {
@@ -808,6 +951,7 @@ function menuMovil() {
   desplegable($('[data-filtros]'));
 }
 
+animacionesDeEntrada();
 const panel = panelCarrito();
 fichaDeProducto(panel);
 checkout(panel);
@@ -818,6 +962,10 @@ selectorDeOrden();
 verMas();
 fotosAlternativas();
 carrusel();
+tirasDeslizables();
+cuentasRegresivas();
+numerosQueCuentan();
+videos();
 galeria();
 menuMovil();
 menuDeCategorias();

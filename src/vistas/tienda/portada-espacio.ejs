@@ -1,0 +1,3 @@
+<%# Bloque de la portada: aire entre dos bloques, solo o con una línea o tres puntos. Es decoración: no se lee. Recibe: bloque ({ props, estilo }). %>
+<% const p = bloque.props; const e = bloque.estilo ?? { clase: '' }; %>
+<div class="bloque-espacio espacio-<%= p.alto || 'mediano' %> espacio-<%= p.linea || 'nada' %><%= e.clase ? ` ${e.clase}` : '' %>" aria-hidden="true"><% if (p.linea === 'puntos') { %><i></i><i></i><i></i><% } else if (p.linea === 'linea') { %><i></i><% } %></div>

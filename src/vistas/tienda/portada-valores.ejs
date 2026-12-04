@@ -1,19 +1,24 @@
-<%# Bloque de la portada: hasta tres puntos fuertes (un título y una frase cada uno). Recibe: bloque ({ id, props, estilo }). Sin ningún punto no se ve. %>
+<%# Bloque de la portada: hasta cuatro puntos fuertes (un título y una frase cada uno), con un ícono a elección, numerados como pasos o en tarjetas. Recibe: bloque ({ id, props, estilo }). Sin ningún punto no se ve. %>
 <% const p = bloque.props; const e = bloque.estilo ?? { clase: '', estilo: '' }; %>
-<% const puntos = [1, 2, 3].map((n) => ({ titulo: p[`titulo${n}`], texto: p[`texto${n}`] })).filter((punto) => punto.titulo || punto.texto); %>
+<% const puntos = [1, 2, 3, 4].map((n) => ({ titulo: p[`titulo${n}`], texto: p[`texto${n}`], icono: p[`icono${n}`] || 'check' })).filter((punto) => punto.titulo || punto.texto); %>
+<% const estiloPuntos = p.estilo || 'iconos'; %>
 <% if (puntos.length) { %>
-  <section class="bloque bloque-valores<%= e.clase ? ` ${e.clase}` : '' %>"<%- e.estilo ? ` style="${e.estilo}"` : '' %><% if (p.titulo) { %> aria-labelledby="titulo-<%= bloque.id %>"<% } %>>
+  <section class="bloque bloque-valores valores-<%= estiloPuntos %><%= e.clase ? ` ${e.clase}` : '' %>"<%- e.estilo ? ` style="${e.estilo}"` : '' %><% if (p.titulo) { %> aria-labelledby="titulo-<%= bloque.id %>"<% } %>>
     <div class="bloque-interior">
       <% if (p.titulo) { %><h2 id="titulo-<%= bloque.id %>" class="titulo-seccion"><%= p.titulo %></h2><% } %>
-      <ul class="valores-lista">
-        <% for (const punto of puntos) { %>
+      <<%= estiloPuntos === 'numeros' ? 'ol' : 'ul' %> class="valores-lista valores-<%= puntos.length %>">
+        <% for (const [n, punto] of puntos.entries()) { %>
           <li class="valor">
-            <span class="valor-marca" aria-hidden="true"><%- icono('check', { tamano: 18 }) %></span>
+            <% if (estiloPuntos === 'numeros') { %>
+              <span class="valor-marca valor-numero" aria-hidden="true"><%= n + 1 %></span>
+            <% } else { %>
+              <span class="valor-marca" aria-hidden="true"><%- icono(punto.icono, { tamano: 20 }) %></span>
+            <% } %>
             <% if (punto.titulo) { %><h3><%= punto.titulo %></h3><% } %>
             <% if (punto.texto) { %><p><%= punto.texto %></p><% } %>
           </li>
         <% } %>
-      </ul>
+      </<%= estiloPuntos === 'numeros' ? 'ol' : 'ul' %>>
     </div>
   </section>
 <% } %>

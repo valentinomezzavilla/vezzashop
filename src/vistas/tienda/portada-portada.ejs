@@ -1,0 +1,30 @@
+<%#
+  Bloque de la portada: la portada con foto (lo primero que ve quien entra). Con la foto de fondo y el texto encima (con una capa oscura, clara o del color de la
+  marca para que se lea sobre cualquier foto), o con la foto al costado sobre el color del bloque. Sin foto, el texto va sobre el color del bloque.
+  Recibe bloque ({ id, props, estilo, imagenes }) y esPrimero: si abre la página, la foto es la imagen principal (sin lazy y con prioridad). Sin título, texto ni foto no se ve.
+%>
+<% const p = bloque.props; const e = bloque.estilo ?? { clase: '', estilo: '' }; const foto = bloque.imagenes?.imagen; %>
+<% if (foto || p.titulo || p.texto) { %>
+  <% const sobre = Boolean(foto) && p.disposicion !== 'dividido'; %>
+  <%# Con el texto sobre la foto, el color lo pone la capa: del bloque quedan su diseño (forma, aire, animación, dónde se ve). %>
+  <% const clases = sobre ? e.clase.split(' ').filter((c) => c && !['bloque-con-fondo', 'bloque-con-color', 'bloque-completo'].includes(c)) : e.clase.split(' ').filter(Boolean); %>
+  <% const prioridad = locals.esPrimero ? ' fetchpriority="high"' : ' loading="lazy"'; %>
+  <section class="bloque hero hero-<%= sobre ? 'sobre' : foto ? 'dividido' : 'solo-texto' %> hero-alto-<%= p.alto %> hero-alinea-<%= p.alineacion %><%= sobre ? ` hero-velo-${p.velo}` : '' %><%= sobre && p.ancho === 'completo' ? ' hero-completo' : '' %><%= clases.length ? ` ${clases.join(' ')}` : '' %>"<%- !sobre && e.estilo ? ` style="${e.estilo}"` : '' %><% if (p.titulo) { %> aria-labelledby="titulo-<%= bloque.id %>"<% } %>>
+    <% if (foto) { %>
+      <div class="hero-foto">
+        <img src="<%= foto.grande %>" srcset="<%= foto.mediana %> 540w, <%= foto.grande %> 1600w" sizes="<%= sobre ? '100vw' : '(max-width: 760px) 100vw, 50vw' %>" alt="" decoding="async"<%- prioridad %>>
+      </div>
+    <% } %>
+    <div class="hero-contenido bloque-interior">
+      <% if (p.antetitulo) { %><p class="antetitulo"><%= p.antetitulo %></p><% } %>
+      <% if (p.titulo) { %><h2 id="titulo-<%= bloque.id %>" class="hero-titulo"><%= p.titulo %></h2><% } %>
+      <% if (p.texto) { %><p class="hero-texto"><%= p.texto %></p><% } %>
+      <% if ((p.botonTexto && p.botonEnlace) || (p.boton2Texto && p.boton2Enlace)) { %>
+        <div class="hero-botones">
+          <% if (p.botonTexto && p.botonEnlace) { %><a class="boton boton-grande hero-boton" href="<%= p.botonEnlace %>"><%= p.botonTexto %></a><% } %>
+          <% if (p.boton2Texto && p.boton2Enlace) { %><a class="boton boton-grande hero-boton-secundario" href="<%= p.boton2Enlace %>"><%= p.boton2Texto %></a><% } %>
+        </div>
+      <% } %>
+    </div>
+  </section>
+<% } %>

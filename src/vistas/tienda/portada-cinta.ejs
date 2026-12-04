@@ -1,0 +1,21 @@
+<%# Bloque de la portada: frases cortas que pasan de punta a punta (solo CSS). Para quien pidió menos movimiento quedan quietas, una al lado de la otra. Recibe: bloque ({ id, props, estilo }). Sin frases no se ve. %>
+<% const p = bloque.props; const e = bloque.estilo ?? { clase: '', estilo: '' }; %>
+<% const frases = [1, 2, 3, 4, 5].map((n) => p[`frase${n}`]).filter(Boolean); %>
+<% const separador = { estrella: '✦', punto: '•', raya: '—' }[p.separador] ?? '✦'; %>
+<% if (frases.length) { %>
+  <%# Las frases se repiten hasta llenar el ancho de una pantalla grande; el segundo grupo es una copia (para que la vuelta no se note) y no se lee dos veces. %>
+  <% const vueltas = Math.max(2, Math.ceil(12 / frases.length)); %>
+  <section class="bloque bloque-cinta cinta-<%= p.velocidad || 'normal' %><%= e.clase ? ` ${e.clase}` : '' %>"<%- e.estilo ? ` style="${e.estilo}"` : '' %> aria-label="Anuncios">
+    <div class="cinta">
+      <div class="cinta-pista">
+        <% for (const copia of [false, true]) { %>
+          <ul class="cinta-grupo"<%- copia ? ' aria-hidden="true"' : '' %>>
+            <% for (let v = 0; v < vueltas; v++) { %>
+              <% for (const frase of frases) { %><li<%- !copia && v > 0 ? ' aria-hidden="true"' : '' %>><%= frase %></li><li class="cinta-separador" aria-hidden="true"><%= separador %></li><% } %>
+            <% } %>
+          </ul>
+        <% } %>
+      </div>
+    </div>
+  </section>
+<% } %>

@@ -32,6 +32,12 @@ export function textoLegibleSobre(hex) {
 }
 export const esOscuro = (hex) => textoLegibleSobre(hex) === '#ffffff';
 
+// El texto que mejor se lee sobre los dos colores de un degradé (el que tiene el peor contraste más alto), como textoLegibleSobreAmbos en src/portada.js.
+export function textoLegibleSobreAmbos(a, b) {
+  if (a === b) return textoLegibleSobre(a);
+  return ['#111111', '#ffffff', '#000000'].reduce((mejor, color) => (Math.min(contraste(color, a), contraste(color, b)) > Math.min(contraste(mejor, a), contraste(mejor, b)) ? color : mejor));
+}
+
 // Texto sobre el color principal de la tienda (botones, franja): blanco o casi negro según el brillo, como en la vidriera.
 export function colorDeTextoSobre(hex) {
   const [r, g, b] = canales(hex);

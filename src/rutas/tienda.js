@@ -25,7 +25,7 @@ import {
 import { aplicarFunciones, funcionesDeTienda } from '../diseno-por-plan.js';
 import { modoDe } from '../diseno-activo.js';
 import { ajustesConMaqueta, estiloDeMaqueta, leerDisenoMaqueta, textosDeLaPortada } from '../tema-maqueta.js';
-import { bloquesDeAjustes, estiloDeBloque } from '../portada.js';
+import { bloqueVisible, bloquesDeAjustes, datosDeVideo, estiloDeBloque, imagenesDeBloque, instanteDe } from '../portada.js';
 import { dimensionesDe, urlImagen, urlMiniatura } from '../imagenes.js';
 import { formatearFecha, formatearPrecio } from '../util/formato.js';
 import { leerEventos, armarSeguimiento, tituloParaCliente } from '../envios.js';
@@ -63,6 +63,8 @@ export function estadoStock(stock) {
 }
 
 const urlCategoria = (categoria) => `/categoria/${categoria.ruta.join('/')}`;
+// Cuándo cierra una cuenta regresiva, en palabras ("24 de diciembre, 20:00"), en la hora de la Argentina.
+const FECHA_DE_CIERRE = new Intl.DateTimeFormat('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
 function indexarCategorias(arbol, indice = new Map()) {
   for (const categoria of arbol) {
@@ -282,14 +284,54 @@ export function rutasTienda({ db, config, notificar = async () => false }) {
     // es lo único que hay. Por defecto, los banners, los destacados y el catálogo, como siempre.
     const portada = !req.query.orden && !datos.hayFiltros && datos.pagina === 1;
     if (portada && res.locals.temaMaqueta) return portadaMaqueta(req, res, datos);
-    const bloques = (portada ? bloquesDeAjustes(req.ajustes) : [{ id: 'catalogo', tipo: 'catalogo', props: {} }]).map((bloque) => ({
+    // Los bloques ocultos, programados para más adelante o vencidos (y las cuentas regresivas que ya terminaron) no se dibujan: quedan guardados.
+    const ahora = Date.now();
+    const bloques = (portada ? bloquesDeAjustes(req.ajustes).filter((bloque) => bloqueVisible(bloque, ahora)) : [{ id: 'catalogo', tipo: 'catalogo', props: {} }]).map((bloque) => ({
       ...bloque,
-      // Sus colores (fondo, texto y si llega de punta a punta), ya resueltos para pintarlo.
+      // Sus colores (fondo, degradé, texto y si llega de punta a punta) y su diseño (aire, borde, animación, dónde se ve), ya resueltos para pintarlo.
       estilo: estiloDeBloque(bloque.props, req.ajustes),
-      // Las direcciones de la imagen de un bloque "Imagen y texto".
+      // Las direcciones de cada imagen del bloque: la mediana (540 px) y la grande.
+      imagenes: Object.fromEntries(imagenesDeBloque(bloque).map(([clave, archivo]) => [clave, { mediana: urlMiniatura(req.tienda.id, archivo, 'm'), grande: urlImagen(req.tienda.id, archivo) }])),
+      // Las de un bloque "Imagen y texto", como las usaba su vista.
       ...(bloque.props.imagen && { urlMediana: urlMiniatura(req.tienda.id, bloque.props.imagen, 'm'), urlGrande: urlImagen(req.tienda.id, bloque.props.imagen) }),
     }));
     const hay = (tipo) => bloques.some((b) => b.tipo === tipo);
+    const opcionesDeStock = { sinStock: req.ajustes.sinStock };
+    // Lo que cada bloque necesita de la tienda: los productos de una categoría, las categorías con una foto, el video, la fecha de la cuenta regresiva...
+    for (const bloque of bloques) {
+      const p = bloque.props;
+      if (bloque.tipo === 'coleccion') {
+        const elegida = p.categoria ? indexarCategorias(req.arbol).get(Number(p.categoria)) ?? null : null;
+        // Una categoría elegida que ya no tiene productos a la vista: el bloque no muestra nada (y no se ve).
+        bloque.categoria = elegida ? { nombre: elegida.nombre, url: urlCategoria(elegida) } : null;
+        bloque.productos = p.categoria && !elegida ? [] : conFotos(req.tienda.id, await productosVisibles(db, req.tienda.id, { categoriaId: elegida ? elegida.id : null, orden: p.orden, limite: Number(p.cantidad) || 4, ...opcionesDeStock }));
+      } else if (bloque.tipo === 'categorias') {
+        bloque.categorias = await Promise.all(
+          req.arbol.slice(0, Number(p.cantidad) || 4).map(async (c) => {
+            const [producto] = p.estilo === 'fotos' ? await productosVisibles(db, req.tienda.id, { categoriaId: c.id, orden: 'nuevos', limite: 1, ...opcionesDeStock }) : [];
+            return { nombre: c.nombre, url: urlCategoria(c), foto: producto?.foto ? urlMiniatura(req.tienda.id, producto.foto, 'm') : null };
+          }),
+        );
+      } else if (bloque.tipo === 'video') {
+        bloque.video = datosDeVideo(p.video);
+      } else if (bloque.tipo === 'cuenta') {
+        const fin = instanteDe(p.fin);
+        bloque.fin = new Date(fin).toISOString();
+        bloque.finTexto = FECHA_DE_CIERRE.format(fin);
+        const segundos = Math.max(0, Math.floor((fin - ahora) / 1000));
+        bloque.falta = { dias: Math.floor(segundos / 86400), horas: Math.floor((segundos % 86400) / 3600), minutos: Math.floor((segundos % 3600) / 60), segundos: segundos % 60 };
+      } else if (bloque.tipo === 'preguntas') {
+        bloque.preguntas = [1, 2, 3, 4, 5, 6].map((n) => ({ pregunta: p[`pregunta${n}`], respuesta: p[`respuesta${n}`] })).filter((q) => q.pregunta && q.respuesta);
+        // Para los buscadores (FAQPage): las mismas preguntas, como datos estructurados.
+        bloque.datosEstructurados = jsonEnScript({
+          '@context': 'https://schema.org',
+          '@type': 'FAQPage',
+          mainEntity: bloque.preguntas.map((q) => ({ '@type': 'Question', name: q.pregunta, acceptedAnswer: { '@type': 'Answer', text: q.respuesta } })),
+        });
+      } else if (bloque.tipo === 'contacto') {
+        bloque.whatsapp = req.ajustes.whatsapp ? `https://wa.me/${req.ajustes.whatsapp}${p.mensaje ? `?text=${encodeURIComponent(p.mensaje)}` : ''}` : null;
+      }
+    }
     const banners = hay('banners')
       ? await Promise.all(
           (await listarBanners(db, req.tienda.id)).map(async (b) => ({
@@ -310,10 +352,17 @@ export function rutasTienda({ db, config, notificar = async () => false }) {
       : [];
     // Las primeras fotos del catálogo van sin lazy solo si arriba no hay nada con imágenes (la página 2 siempre tiene algo arriba).
     const arriba = bloques.slice(0, bloques.findIndex((b) => b.tipo === 'catalogo'));
-    const hayArriba =
-      datos.pagina !== 1 ||
-      arriba.some((b) => (b.tipo === 'banners' && banners.length) || (b.tipo === 'destacados' && destacados.length) || (b.tipo === 'ofertas' && ofertas.length) || (b.tipo === 'imagen_texto' && b.props.imagen));
-    res.locals.meta.imagen = banners[0]?.urlImagen ?? res.locals.urlLogo;
+    const conImagenes = (b) =>
+      (b.tipo === 'banners' && banners.length) ||
+      (b.tipo === 'destacados' && destacados.length) ||
+      (b.tipo === 'ofertas' && ofertas.length) ||
+      Object.keys(b.imagenes).length > 0 ||
+      (b.tipo === 'coleccion' && b.productos.length) ||
+      (b.tipo === 'categorias' && b.categorias.some((c) => c.foto)) ||
+      (b.tipo === 'video' && b.video);
+    const hayArriba = datos.pagina !== 1 || arriba.some(conImagenes);
+    // La imagen al compartir el link: la del primer banner o la de la primera portada con foto.
+    res.locals.meta.imagen = banners[0]?.urlImagen ?? bloques.find((b) => b.tipo === 'portada' && b.imagenes.imagen)?.imagenes.imagen.grande ?? res.locals.urlLogo;
     res.render('tienda/catalogo', {
       titulo: req.tienda.nombre,
       migas: [],

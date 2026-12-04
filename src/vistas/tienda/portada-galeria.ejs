@@ -1,0 +1,23 @@
+<%# Bloque de la portada: hasta seis fotos en grilla, en mosaico (una grande y las demás alrededor) o en una tira que se desliza. Recibe: bloque ({ id, props, estilo, imagenes }). Sin fotos no se ve. %>
+<% const p = bloque.props; const e = bloque.estilo ?? { clase: '', estilo: '' }; %>
+<% const fotos = [1, 2, 3, 4, 5, 6].map((n) => bloque.imagenes?.[`imagen${n}`]).filter(Boolean); %>
+<% if (fotos.length) { %>
+  <section class="bloque bloque-galeria<%= e.clase ? ` ${e.clase}` : '' %>"<%- e.estilo ? ` style="${e.estilo}"` : '' %> aria-labelledby="titulo-<%= bloque.id %>">
+    <div class="bloque-interior">
+      <h2 id="titulo-<%= bloque.id %>" class="<%= p.titulo ? 'titulo-seccion' : 'visualmente-oculto' %>"><%= p.titulo || 'Galería de fotos' %></h2>
+      <% if (p.disposicion === 'tira') { %>
+        <div class="deslizable" data-deslizable>
+          <ul class="collage collage-tira" data-pista>
+            <% for (const foto of fotos) { %><li><figure class="collage-foto"><img src="<%= foto.mediana %>" srcset="<%= foto.mediana %> 540w, <%= foto.grande %> 1600w" sizes="(max-width: 760px) 80vw, 420px" alt="" loading="lazy" decoding="async"></figure></li><% } %>
+          </ul>
+          <button class="deslizable-flecha deslizable-anterior" type="button" data-anterior aria-label="Ver las fotos anteriores" hidden><%- icono('izquierda', { tamano: 20 }) %></button>
+          <button class="deslizable-flecha deslizable-siguiente" type="button" data-siguiente aria-label="Ver más fotos" hidden><%- icono('derecha', { tamano: 20 }) %></button>
+        </div>
+      <% } else { %>
+        <ul class="collage collage-<%= p.disposicion === 'grilla' ? 'grilla' : 'mosaico' %> collage-<%= fotos.length %>">
+          <% for (const foto of fotos) { %><li><figure class="collage-foto"><img src="<%= foto.mediana %>" srcset="<%= foto.mediana %> 540w, <%= foto.grande %> 1600w" sizes="(max-width: 760px) 50vw, 33vw" alt="" loading="lazy" decoding="async"></figure></li><% } %>
+        </ul>
+      <% } %>
+    </div>
+  </section>
+<% } %>

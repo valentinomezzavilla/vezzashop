@@ -1,6 +1,7 @@
 <%# Bloque de la portada: los banners de bienvenida (se cargan en Diseñar, desde las propiedades de este bloque, o en Diseño; el lugar lo elige la tienda en Diseñar, función "Diseño dinámico" del plan). Recibe esPrimero: si es lo primero de la portada, su primera imagen es la principal (sin lazy y con prioridad); si no, todas cargan cuando se acercan. %>
+<% const e = locals.bloque?.estilo ?? { clase: '' }; %>
 <% if (banners.length) { %>
-  <section class="carrusel" aria-roledescription="carrusel" aria-label="Novedades" data-carrusel>
+  <section class="carrusel<%= e.clase ? ` ${e.clase}` : '' %>" aria-roledescription="carrusel" aria-label="Novedades" data-carrusel>
     <div class="carrusel-pista" data-pista>
       <% banners.forEach((banner, n) => { %>
         <div class="carrusel-diapositiva" role="group" aria-roledescription="diapositiva" aria-label="<%= n + 1 %> de <%= banners.length %>">

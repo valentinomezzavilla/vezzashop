@@ -1,0 +1,18 @@
+<%# Bloque de la portada: preguntas frecuentes que se abren con un toque (sin JavaScript: <details>). También van como datos estructurados para los buscadores (FAQPage). Recibe: bloque ({ id, props, estilo, preguntas, datosEstructurados }). Sin preguntas con respuesta no se ve. %>
+<% const p = bloque.props; const e = bloque.estilo ?? { clase: '', estilo: '' }; %>
+<% if (bloque.preguntas.length) { %>
+  <section class="bloque bloque-preguntas<%= e.clase ? ` ${e.clase}` : '' %>"<%- e.estilo ? ` style="${e.estilo}"` : '' %> aria-labelledby="titulo-<%= bloque.id %>">
+    <div class="bloque-interior">
+      <h2 id="titulo-<%= bloque.id %>" class="titulo-seccion"><%= p.titulo || 'Preguntas frecuentes' %></h2>
+      <div class="preguntas">
+        <% for (const q of bloque.preguntas) { %>
+          <details class="pregunta">
+            <summary><span><%= q.pregunta %></span><span class="pregunta-signo" aria-hidden="true"></span></summary>
+            <div class="pregunta-respuesta"><p><%= q.respuesta %></p></div>
+          </details>
+        <% } %>
+      </div>
+    </div>
+    <script type="application/ld+json"><%- bloque.datosEstructurados %></script>
+  </section>
+<% } %>

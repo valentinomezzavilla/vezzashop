@@ -1,4 +1,4 @@
-<%# Bloque de la portada: los productos destacados. El título es el del bloque o, si no tiene, el que se eligió en Diseño. Los colores son los del bloque (ver estiloDeBloque en portada.js). %>
+<%# Bloque de la portada: los productos destacados, en grilla o en una tira que se desliza. El título es el del bloque o, si no tiene, el que se eligió en Diseño. Los colores y el diseño son los del bloque (ver estiloDeBloque en portada.js). %>
 <% const e = locals.bloque?.estilo ?? { clase: '', estilo: '' }; %>
 <% if (destacados.length) { %>
   <section class="seccion-destacados<%= e.clase ? ` ${e.clase}` : '' %>"<%- e.estilo ? ` style="${e.estilo}"` : '' %> aria-labelledby="titulo-destacados">
@@ -6,9 +6,7 @@
       <div class="encabezado-catalogo">
         <h2 id="titulo-destacados" class="titulo-seccion"><%= locals.bloque?.props?.titulo || ajustes.tituloDestacados %></h2>
       </div>
-      <ul class="grilla">
-        <% for (const p of destacados) { %><%- include('tarjeta-producto', { p }) %><% } %>
-      </ul>
+      <%- include('fila-productos', { productos: destacados, deslizable: locals.bloque?.props?.disposicion === 'carrusel' }) %>
     </div>
   </section>
 <% } %>

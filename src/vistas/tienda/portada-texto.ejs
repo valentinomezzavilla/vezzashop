@@ -1,8 +1,9 @@
-<%# Bloque de la portada: un título y un párrafo, con un botón opcional. Recibe: bloque ({ id, props, estilo }): estilo son los colores del bloque (ver estiloDeBloque en portada.js). Sin título ni texto no se ve. %>
+<%# Bloque de la portada: un título (con un texto chico arriba, si se quiere) y un párrafo, con un botón opcional. El título puede ser normal, grande o enorme. Recibe: bloque ({ id, props, estilo }): estilo son los colores y el diseño del bloque (ver estiloDeBloque en portada.js). Sin título ni texto no se ve. %>
 <% const p = bloque.props; const e = bloque.estilo ?? { clase: '', estilo: '' }; %>
 <% if (p.titulo || p.texto) { %>
-  <section class="bloque bloque-texto<%= e.clase ? ` ${e.clase}` : '' %>"<%- e.estilo ? ` style="${e.estilo}"` : '' %><% if (p.titulo) { %> aria-labelledby="titulo-<%= bloque.id %>"<% } %>>
+  <section class="bloque bloque-texto<%= p.tamano === 'grande' || p.tamano === 'enorme' ? ` bloque-titulo-${p.tamano}` : '' %><%= e.clase ? ` ${e.clase}` : '' %>"<%- e.estilo ? ` style="${e.estilo}"` : '' %><% if (p.titulo) { %> aria-labelledby="titulo-<%= bloque.id %>"<% } %>>
     <div class="bloque-interior bloque-contenido bloque-alinea-<%= p.alineacion %>">
+      <% if (p.antetitulo) { %><p class="antetitulo"><%= p.antetitulo %></p><% } %>
       <% if (p.titulo) { %><h2 id="titulo-<%= bloque.id %>" class="titulo-seccion"><%= p.titulo %></h2><% } %>
       <% if (p.texto) { %><p class="bloque-parrafo"><%= p.texto %></p><% } %>
       <% if (p.botonTexto && p.botonEnlace) { %><a class="boton" href="<%= p.botonEnlace %>"><%= p.botonTexto %></a><% } %>

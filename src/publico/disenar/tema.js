@@ -1,6 +1,6 @@
 // El "tema" con el que el editor dibuja lo que se está armando: de los ajustes de la tienda (colores, letra, esquinas...) salen las variables CSS con las que se pintan los bocetos y los
 // marcos de la cabecera y el pie. Son cuentas simples y sin DOM (se pueden probar solas): lo que vale es lo que después muestra la vidriera, con las reglas de src/diseno-por-plan.js.
-import { colorDeTextoSobre, esColor, mezclar, textoLegibleSobre } from './colores.js';
+import { colorDeTextoSobre, esColor, mezclar, textoLegibleSobre, textoLegibleSobreAmbos } from './colores.js';
 
 // Lo de siempre en la vidriera (tienda.css): blanco, tinta casi negra y esquinas bien redondeadas.
 const FONDO = '#ffffff';
@@ -78,12 +78,16 @@ export function temaDe(estilo, esquema) {
   };
 }
 
-// Los colores de un bloque (de su fondo y su texto), o null si no tiene: { fondo, texto, completo }. `fondo` puede ser '' (solo cambió el texto).
-// Es la misma regla que estiloDeBloque en src/portada.js: sin texto elegido, el que mejor se lee sobre el fondo (o sobre el de la página, si el bloque no tiene).
+// Los colores de un bloque (de su fondo y su texto), o null si no tiene: { fondo, texto, completo } y, con un degradé, también fondo2. `fondo` puede ser '' (solo cambió el texto).
+// Es la misma regla que estiloDeBloque en src/portada.js: sin texto elegido, el que mejor se lee sobre el fondo (sobre los dos colores, en un degradé; o sobre el de la página, si el
+// bloque no tiene).
 export function temaDeBloque(props, estilo, tema) {
   const fondo = resolverColor(props.colorFondo, estilo.colorPrincipal);
+  const fondo2 = fondo ? resolverColor(props.colorFondo2, estilo.colorPrincipal) : '';
+  const degrade = Boolean(fondo2) && fondo2 !== fondo;
   const elegido = esColor(props.colorTexto) ? props.colorTexto : '';
   if (!fondo && !elegido) return null;
   const base = fondo || tema['--pv-fondo'];
-  return { fondo, texto: elegido || textoLegibleSobre(base), completo: Boolean(fondo) && props.ancho === 'completo' };
+  const texto = elegido || (degrade ? textoLegibleSobreAmbos(fondo, fondo2) : textoLegibleSobre(base));
+  return { fondo, texto, completo: Boolean(fondo) && props.ancho === 'completo', ...(degrade && { fondo2 }) };
 }

@@ -42,6 +42,8 @@
   <% if (estilo.css) { %><style><%- estilo.css %></style><% } %>
   <%# Sin JavaScript no se puede juntar lo que no entra en "Más": las categorías pasan a una segunda línea en vez de quedar tapadas. %>
   <noscript><style>.navegacion { overflow: visible; } .navegacion-lista { flex-wrap: wrap; }</style></noscript>
+  <%# Los bloques de la portada que entran con movimiento esperan escondidos a que tienda.js los muestre. Si tienda.js no llega en 4 segundos, se muestran igual. %>
+  <script>document.documentElement.classList.add('js-anima'); setTimeout(function () { if (!window.tiendaLista) document.documentElement.classList.remove('js-anima'); }, 4000);</script>
   <script src="/tienda.js" defer></script>
   <%# Código de seguimiento (píxeles, analítica) que carga quien administra la plataforma: solo con el plan a medida. %>
   <% if (locals.codigoCabecera) { %><%- codigoCabecera %><% } %>
