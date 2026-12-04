@@ -1,18 +1,20 @@
 // "Ajustar diseño de maqueta": una maqueta lista pasa a ser el punto de partida del diseño dinámico (el editor Diseñar), para cambiarla con las mismas
 // herramientas que la portada: mover, agregar y quitar bloques, cambiar sus textos y sus fotos, los colores, la letra, la cabecera, el pie...
 //
-//  - La maqueta se traduce a lo que entiende Diseñar: la portada (foto, eslogan y botón), los destacados, el catálogo, los tres puntos fuertes, el "sobre"
-//    y el cierre como bloques; sus colores, su letra y sus esquinas como los ajustes de diseño más parecidos (y los exactos, si el plan los incluye).
+//  - La maqueta se traduce a lo que entiende Diseñar: la portada (foto, eslogan y botón), la franja que corre, las categorías, los destacados, el catálogo, los tres puntos fuertes, el "sobre",
+//    la galería y el cierre como bloques; sus colores, su letra y sus esquinas como los ajustes de diseño más parecidos (y los exactos, si el plan los incluye).
 //  - La tienda pasa a usar el diseño dinámico (ver diseno-activo.js) y la traducción se guarda como cualquier guardado de Diseñar: lo que tenía el diseño
 //    dinámico queda como "versión anterior", así que se puede volver con "Volver a la versión anterior".
 //  - Las fotos (y el logo, si la tienda no tiene) se copian como imágenes de Diseñar (portada_imagenes): son de la portada y se borran solas cuando ya
-//    nadie las usa. Lo que la maqueta tiene y Diseñar no (la cinta de palabras, la galería) no pasa.
+//    nadie las usa. Todo lo de la maqueta tiene su bloque en Diseñar. Si la maqueta no tiene foto de portada, la decoración de su lado de la imagen
+//    (los óvalos y el aro) pasa como una imagen (ver decoracion-maqueta.js), que se cambia por una foto cuando se quiera.
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { activarDiseno } from './diseno-activo.js';
 import { leerAjustes } from './diseno.js';
 import { validarEstilo } from './diseno-editor.js';
 import { ErrorDeImagen } from './imagenes.js';
+import { decoracionDeLaPortada } from './decoracion-maqueta.js';
 import { datosParaUsar } from './maquetas.js';
 import { normalizarBloques } from './portada.js';
 import { guardarDiseno, subirImagenDelEditor } from './portada-editor.js';
@@ -51,14 +53,20 @@ export function estiloDeLaMaqueta({ estilo, colores, textos }) {
 }
 
 // Los bloques de la portada que corresponden a la maqueta, en su orden. `fotos`: los archivos ya copiados (la de la portada y la del "sobre").
-export function bloquesDeLaMaqueta({ colores, textos }, { fotos = [] } = {}) {
+export function bloquesDeLaMaqueta({ colores, textos, nombre = '' }, { fotos = [] } = {}) {
   const c = coloresDeMaqueta(colores);
-  const [fotoPortada, fotoSobre] = fotos;
+  // Las dos primeras fotos son la de la portada y la del "sobre"; el resto, la galería ("En imágenes").
+  const [fotoPortada, fotoSobre, ...fotosGaleria] = fotos;
   const conBoton = (texto) => (texto ? { botonTexto: texto, botonEnlace: AL_CATALOGO } : {});
   const bloques = [];
   // La portada: con foto, imagen y texto; sin foto, solo el texto. Va sobre el color de la marca, de punta a punta, como en la maqueta.
   const portada = { titulo: textos.eslogan, texto: textos.bajada, ...conBoton(textos.boton), colorFondo: 'marca', ancho: 'completo' };
   bloques.push(fotoPortada ? { id: 'portada', tipo: 'imagen_texto', props: { ...portada, imagen: fotoPortada, lado: 'derecha' } } : { id: 'portada', tipo: 'texto', props: portada });
+  // La franja que corre (la cinta de palabras de la maqueta): el anuncio, los puntos fuertes y el nombre de la tienda, sobre el color de la franja de la maqueta.
+  const frases = [textos.anuncio, ...textos.valores.map((v) => v.titulo), nombre].filter(Boolean).slice(0, 5);
+  if (frases.length) bloques.push({ id: 'cinta', tipo: 'cinta', props: { ...Object.fromEntries(frases.map((f, i) => [`frase${i + 1}`, f])), colorFondo: c.fr, ancho: 'completo' } });
+  // Las categorías de la tienda, como en la maqueta (sin categorías, el bloque no se ve).
+  bloques.push({ id: 'categorias', tipo: 'categorias', props: { titulo: 'Categorías' } });
   bloques.push({ id: 'destacados', tipo: 'destacados', props: { titulo: 'Productos destacados' } });
   bloques.push({ id: 'catalogo', tipo: 'catalogo', props: {} });
   if (textos.valores.length === 3) {
@@ -69,6 +77,8 @@ export function bloquesDeLaMaqueta({ colores, textos }, { fotos = [] } = {}) {
     const sobre = { titulo: textos.sobreTitulo, texto: textos.sobreTexto };
     bloques.push(fotoSobre ? { id: 'sobre', tipo: 'imagen_texto', props: { ...sobre, imagen: fotoSobre, lado: 'izquierda' } } : { id: 'sobre', tipo: 'texto', props: sobre });
   }
+  const imagenesGaleria = fotosGaleria.filter(Boolean).slice(0, 6);
+  if (imagenesGaleria.length) bloques.push({ id: 'galeria', tipo: 'galeria', props: { titulo: 'En imágenes', disposicion: imagenesGaleria.length === 3 || imagenesGaleria.length === 6 ? 'mosaico' : 'grilla', ...Object.fromEntries(imagenesGaleria.map((f, i) => [`imagen${i + 1}`, f])) } });
   if (textos.cierre) {
     bloques.push({ id: 'cierre', tipo: 'texto', props: { titulo: textos.cierre, alineacion: 'centro', ...conBoton(textos.boton), colorFondo: 'marca', ancho: 'completo' } });
   }
@@ -107,14 +117,17 @@ export async function ajustarMaqueta({ db, dirSubidas, tiendaId, maquetaId, func
       throw error;
     }
   };
+  // Por lugar: [la de la portada, la del "sobre"]. Si una no está, su lugar queda vacío (no se corre la otra).
   const fotos = [];
-  for (const foto of base.fotos.slice(0, 2)) {
-    const copia = await copiar(foto, 'foto');
-    if (copia) fotos.push(copia);
+  for (const foto of base.fotos.slice(0, 8)) fotos.push(await copiar(foto, 'foto'));
+  // Una maqueta sin foto de portada tiene del lado de la imagen una decoración (los óvalos y el aro): se guarda como imagen para que el bloque de la portada la lleve.
+  if (!fotos[0]) {
+    const decoracion = await subirImagenDelEditor({ db, dirSubidas, tiendaId, buffer: await decoracionDeLaPortada(base.colores), perfil: 'foto' });
+    fotos[0] = decoracion.archivo ?? null;
   }
   const logo = actuales.logo ? null : await copiar(base.logo, 'logo');
 
-  const bloques = bloquesDeLaMaqueta({ colores: base.colores, textos: textosMaqueta }, { fotos });
+  const bloques = bloquesDeLaMaqueta({ colores: base.colores, textos: textosMaqueta, nombre: tienda.nombre }, { fotos });
   await activarDiseno(db, tiendaId, 'dinamico');
   // Se valida como un guardado de Diseñar, contra lo que quedó al pasar al dinámico. Lo que no pasa (un texto de más, un color que no se lee) queda como estaba.
   const enDinamico = await leerAjustes(db, tiendaId);

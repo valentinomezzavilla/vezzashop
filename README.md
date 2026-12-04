@@ -416,7 +416,7 @@ estilos rápidos, recetas, plantillas, combinaciones, deshacer— no tocan el DO
 en `src/portada-editor.js`, la pantalla y sus rutas en `src/rutas/admin-disenar.js`. Las migraciones `022` y `023` agregan `ajustes_tienda.portada_bloques`, `portada_anterior` (con los ajustes de la versión anterior) y `portada_imagenes`. Lo cubren
 `test/portada.test.js` (el modelo, los colores de los bloques y cómo se dibuja la vidriera), `test/disenar.test.js` (los bloques: rutas, guardar, versión anterior e imágenes), `test/disenar-estilo.test.js` (el estilo, el logo y los banners),
 `test/disenar-vista.test.js` (la vista previa), `test/portada-bloques.test.js` (los bloques nuevos: cómo se validan, cuándo se ven y cómo los dibuja la tienda), `test/plantillas-diseno.test.js` (las plantillas y las combinaciones),
-`test/disenar-cliente.test.js`, `test/disenar-acciones.test.js` y `test/forma-borde.test.js` (el borde de abajo: lo que avisa el editor, lo que dibuja la tienda y que cada vista de bloque lo permita).
+`test/disenar-cliente.test.js`, `test/disenar-acciones.test.js` y `test/forma-borde.test.js` (el borde de abajo: lo que avisa el editor, lo que dibuja la tienda y que cada vista de bloque lo permita) y `test/ajustar-maqueta.test.js` (la maqueta pasa a Diseñar con su imagen, su franja, sus categorías y su galería).
 
 ### Dominio propio
 
@@ -695,10 +695,10 @@ bloqueada (explica qué es y qué planes la incluyen) y nada se guarda ni se pid
 - **Usar este diseño.** Con una maqueta lista, el botón pasa la tienda a verse **entera** como la maqueta (con sus productos reales) y desactiva el diseño manual y el dinámico, que quedan guardados para volver
   (ver *Un solo diseño a la vez*). La maqueta en uso se marca **En uso**; si después se vuelve a otro diseño, la pantalla ofrece **Volver a usar tu maqueta**.
 - **Ajustar diseño de maqueta.** Con una maqueta lista y el *Diseño dinámico* en el plan, el botón (`POST /admin/marca/maqueta/:id/ajustar`, ver `src/ajustar-maqueta.js`)
-  traduce la maqueta al editor **Diseñar** y lo abre: la portada (foto, eslogan y botón al catálogo), los destacados, el catálogo, los tres puntos fuertes, el "sobre" y el cierre
+  traduce la maqueta al editor **Diseñar** y lo abre: la portada (foto, eslogan y botón al catálogo), la franja que corre, las categorías, los destacados, el catálogo, los tres puntos fuertes, el "sobre", la galería y el cierre
   como bloques; sus colores, la franja, el pie, y la tipografía y las esquinas más parecidas (las tipografías exactas si el plan incluye *Tipografías a elección*). La tienda pasa a
   usar el **diseño dinámico** y desde ahí se cambia todo como cualquier portada. Lo que había en Diseñar queda como **versión anterior** (*Volver a la versión anterior*). Las fotos
-  (y el logo, solo si la tienda no tiene) se copian como imágenes de Diseñar. Si la maqueta es la que está en uso, parte de lo guardado al usarla. La cinta de palabras y la galería no tienen bloque en Diseñar y no pasan.
+  (y el logo, solo si la tienda no tiene) se copian como imágenes de Diseñar; las que sobran después de la portada y el "sobre" forman la galería. Una maqueta sin foto de portada tiene del lado de la imagen una decoración (óvalos y aro): pasa como una imagen con los colores de la marca (`src/decoracion-maqueta.js`), que se cambia por una foto cuando se quiera. Si la maqueta es la que está en uso, parte de lo guardado al usarla.
 
 Límites: una maqueta en camino por tienda (la base rechaza el segundo pedido aunque lleguen a la vez), **3 cada 24 horas** (cuentan las que llegaron a n8n; las que no pudo recibir, no),
 y una que n8n nunca entrega pasa a *con problemas* a los 15 minutos. Hace falta al menos un logo o una foto en el kit (o el logo que ya tiene la tienda en Diseño).

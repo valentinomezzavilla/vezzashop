@@ -392,13 +392,14 @@ test('"Ajustar diseño de maqueta" pasa la tienda al diseño dinámico con la ma
   assert.ok(a.logo, 'sin logo en la tienda, usa el de la maqueta');
 
   const bloques = JSON.parse(a.portadaBloques);
-  assert.deepEqual(bloques.map((b) => b.tipo), ['imagen_texto', 'destacados', 'catalogo', 'valores', 'texto', 'texto']);
+  assert.deepEqual(bloques.map((b) => b.tipo), ['imagen_texto', 'cinta', 'categorias', 'destacados', 'catalogo', 'valores', 'texto', 'texto']);
   assert.equal(bloques[0].props.titulo, TEXTOS.eslogan);
   assert.equal(bloques[0].props.botonEnlace, '/#catalogo');
   assert.ok(bloques[0].props.imagen && hayArchivo(t, bloques[0].props.imagen), 'la foto se copió como imagen de Diseñar');
-  assert.equal(bloques[3].props.titulo2, 'Dos');
-  assert.equal(bloques[4].props.titulo, TEXTOS.sobreTitulo, 'el kit tiene una sola foto: el "sobre" va como texto');
-  assert.equal(bloques[5].props.titulo, TEXTOS.cierre);
+  const porId = (id) => bloques.find((b) => b.id === id);
+  assert.equal(porId('valores').props.titulo2, 'Dos');
+  assert.equal(porId('sobre').props.titulo, TEXTOS.sobreTitulo, 'el kit tiene una sola foto: el "sobre" va como texto');
+  assert.equal(porId('cierre').props.titulo, TEXTOS.cierre);
 
   // Se abre en Diseñar, se ve en la tienda y se puede volver a lo que había.
   const disenar = await pagina(t, '/admin/disenar');
