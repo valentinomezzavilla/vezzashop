@@ -6,10 +6,10 @@
 <% const p = bloque.props; const e = bloque.estilo ?? { clase: '', estilo: '' }; const foto = bloque.imagenes?.imagen; %>
 <% if (foto || p.titulo || p.texto) { %>
   <% const sobre = Boolean(foto) && p.disposicion !== 'dividido'; %>
-  <%# Con el texto sobre la foto, el color lo pone la capa: del bloque quedan su diseño (forma, aire, animación, dónde se ve). %>
+  <%# Con el texto sobre la foto, el color lo pone la capa: del bloque quedan su diseño (forma, aire, animación, dónde se ve) y su lugar en la pila de formas (--capa). %>
   <% const clases = sobre ? e.clase.split(' ').filter((c) => c && !['bloque-con-fondo', 'bloque-con-color', 'bloque-completo'].includes(c)) : e.clase.split(' ').filter(Boolean); %>
   <% const prioridad = locals.esPrimero ? ' fetchpriority="high"' : ' loading="lazy"'; %>
-  <section class="bloque hero hero-<%= sobre ? 'sobre' : foto ? 'dividido' : 'solo-texto' %> hero-alto-<%= p.alto %> hero-alinea-<%= p.alineacion %><%= sobre ? ` hero-velo-${p.velo}` : '' %><%= sobre && p.ancho === 'completo' ? ' hero-completo' : '' %><%= clases.length ? ` ${clases.join(' ')}` : '' %>"<%- !sobre && e.estilo ? ` style="${e.estilo}"` : '' %><% if (p.titulo) { %> aria-labelledby="titulo-<%= bloque.id %>"<% } %>>
+  <section class="bloque hero hero-<%= sobre ? 'sobre' : foto ? 'dividido' : 'solo-texto' %> hero-alto-<%= p.alto %> hero-alinea-<%= p.alineacion %><%= sobre ? ` hero-velo-${p.velo}` : '' %><%= sobre && p.ancho === 'completo' ? ' hero-completo' : '' %><%= clases.length ? ` ${clases.join(' ')}` : '' %>"<%- (sobre ? (e.estilo.match(/--capa: \d+;/) ?? [''])[0] : e.estilo) ? ` style="${sobre ? e.estilo.match(/--capa: \d+;/)[0] : e.estilo}"` : '' %><% if (p.titulo) { %> aria-labelledby="titulo-<%= bloque.id %>"<% } %>>
     <% if (foto) { %>
       <div class="hero-foto">
         <img src="<%= foto.grande %>" srcset="<%= foto.mediana %> 540w, <%= foto.grande %> 1600w" sizes="<%= sobre ? '100vw' : '(max-width: 760px) 100vw, 50vw' %>" alt="" decoding="async"<%- prioridad %>>

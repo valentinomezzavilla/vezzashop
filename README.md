@@ -355,7 +355,7 @@ Ningún bloque nuevo trae **texto de relleno**: lo que se ve en los campos vací
 - **Colores y fondo**: **estilos rápidos** de un toque (sin fondo, suave, recuadro, tu marca, oscuro o claro y degradé, calculados con los colores de la tienda), **color de fondo** (uno de la paleta, el que se quiera o *el color de tu marca*, que sigue al color
   principal), un **segundo color para un degradé**, **color del texto** (si no se elige, el que mejor se lee sobre el fondo, o sobre los dos colores del degradé) y que el fondo llegue **de punta a punta** de la pantalla. Cada color se elige con un toque, con el
   selector del navegador o escribiendo su código (`#rrggbb`), y **si el texto no se lee bien se avisa en el momento** (contraste mínimo de 4,5 a 1, el mismo control que en Diseño); el servidor lo vuelve a revisar y no deja guardar una combinación que no se lee.
-- **Espacio y movimiento**: el **aire** arriba y abajo (compacto, normal o amplio), la **forma del borde de abajo** (recta, en **ola**, en **curva** o en **diagonal**; dos bandas de color seguidas se encastran) y una **animación al aparecer** (aparecer, subir o
+- **Espacio y movimiento**: el **aire** arriba y abajo (compacto, normal o amplio), la **forma del borde de abajo** (recta, en **ola**, en **curva** o en **diagonal**; dos bandas de color seguidas se encastran y, si hay varias con forma una tras otra, cada curva queda a la vista; se nota cuando el color de fondo del bloque se distingue del de la página) y una **animación al aparecer** (aparecer, subir o
   acercarse). Las animaciones respetan *reducir movimiento* del sistema y, si el script no llega a cargar, todo se ve igual.
 - **Cuándo y dónde se ve**: **solo en el celular**, **solo en la computadora** o en los dos; **desde** y **hasta** qué día y hora (hora de la Argentina) para programar una promo; y **ocultarlo** sin borrarlo. La tienda lo resuelve al dibujar la página: lo
   programado aparece solo en su momento y lo vencido deja de verse.
@@ -389,6 +389,7 @@ pedido a mano. Lo que sigue solo en Diseño es el recorte fino de los banners, q
 - **Deshacer y rehacer.** Todo lo que se cambia en la pantalla se deshace y se rehace (los botones de la barra, *Ctrl+Z* y *Ctrl+Y*), hasta 100 pasos; lo que se escribe seguido en un mismo campo cuenta como un paso. Lo grande (quitar, duplicar, una
   plantilla, una combinación) muestra además un aviso con su propio botón *Deshacer*. Es distinto de *Volver a la versión anterior*, que deja la tienda como antes del último guardado.
 - **Computadora o celular.** Arriba de la portada se elige cómo mirarla: en *Celular* se angosta como un teléfono, los bocetos se acomodan como en la tienda y lo que es solo para la computadora queda apagado (y al revés).
+- **Lo elegido se tiene que ver.** El borde con forma y el fondo de punta a punta solo existen con color de fondo: al elegirlos sin fondo, el editor le pone el color de la marca (con «Deshacer» en el aviso) y, si el fondo es casi igual al de la página, avisa que el borde no se va a notar. El boceto de cada bloque se dibuja sobre el fondo de la página, como la tienda.
 - **Atajos de teclado.** *Ctrl+S* guarda, *Ctrl+D* duplica el bloque elegido, *Alt+↑/↓* lo sube o lo baja, *Supr* lo quita, *Esc* deja de elegir y *?* muestra la lista. Dentro de un texto, *Ctrl+Z* deshace lo escrito, como siempre.
 - **Vista previa.** El botón *Vista previa* muestra la **tienda de verdad** con lo que se armó, sin guardar, en una ventana (con el tamaño de la computadora o del celular). La arma el servidor con el mismo código de la vidriera (`POST /admin/disenar/vista`
   le pide la portada a `rutasTienda` con un estilo de prueba), así que es igual a lo que va a ver el visitante; no se indexa, no guarda nada y adentro no hay links vivos.
@@ -415,7 +416,7 @@ estilos rápidos, recetas, plantillas, combinaciones, deshacer— no tocan el DO
 en `src/portada-editor.js`, la pantalla y sus rutas en `src/rutas/admin-disenar.js`. Las migraciones `022` y `023` agregan `ajustes_tienda.portada_bloques`, `portada_anterior` (con los ajustes de la versión anterior) y `portada_imagenes`. Lo cubren
 `test/portada.test.js` (el modelo, los colores de los bloques y cómo se dibuja la vidriera), `test/disenar.test.js` (los bloques: rutas, guardar, versión anterior e imágenes), `test/disenar-estilo.test.js` (el estilo, el logo y los banners),
 `test/disenar-vista.test.js` (la vista previa), `test/portada-bloques.test.js` (los bloques nuevos: cómo se validan, cuándo se ven y cómo los dibuja la tienda), `test/plantillas-diseno.test.js` (las plantillas y las combinaciones),
-`test/disenar-cliente.test.js` y `test/disenar-acciones.test.js`.
+`test/disenar-cliente.test.js`, `test/disenar-acciones.test.js` y `test/forma-borde.test.js` (el borde de abajo: lo que avisa el editor, lo que dibuja la tienda y que cada vista de bloque lo permita).
 
 ### Dominio propio
 

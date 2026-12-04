@@ -286,10 +286,10 @@ export function rutasTienda({ db, config, notificar = async () => false }) {
     if (portada && res.locals.temaMaqueta) return portadaMaqueta(req, res, datos);
     // Los bloques ocultos, programados para más adelante o vencidos (y las cuentas regresivas que ya terminaron) no se dibujan: quedan guardados.
     const ahora = Date.now();
-    const bloques = (portada ? bloquesDeAjustes(req.ajustes).filter((bloque) => bloqueVisible(bloque, ahora)) : [{ id: 'catalogo', tipo: 'catalogo', props: {} }]).map((bloque) => ({
+    const bloques = (portada ? bloquesDeAjustes(req.ajustes).filter((bloque) => bloqueVisible(bloque, ahora)) : [{ id: 'catalogo', tipo: 'catalogo', props: {} }]).map((bloque, lugar, todos) => ({
       ...bloque,
       // Sus colores (fondo, degradé, texto y si llega de punta a punta) y su diseño (aire, borde, animación, dónde se ve), ya resueltos para pintarlo.
-      estilo: estiloDeBloque(bloque.props, req.ajustes),
+      estilo: estiloDeBloque(bloque.props, req.ajustes, { capa: todos.length - lugar }),
       // Las direcciones de cada imagen del bloque: la mediana (540 px) y la grande.
       imagenes: Object.fromEntries(imagenesDeBloque(bloque).map(([clave, archivo]) => [clave, { mediana: urlMiniatura(req.tienda.id, archivo, 'm'), grande: urlImagen(req.tienda.id, archivo) }])),
       // Las de un bloque "Imagen y texto", como las usaba su vista.

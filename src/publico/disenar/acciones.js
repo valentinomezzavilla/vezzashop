@@ -106,6 +106,27 @@ export function coloresQueSeLeen(props, { colorPrincipal, colorFondoPagina } = {
   return true;
 }
 
+// Dos colores que casi no se distinguen: por debajo de esta razón de contraste, el borde de un bloque que se recorta sobre el fondo de la página no se nota.
+export const COLORES_PARECIDOS = 1.15;
+
+// Lo que hace que un ajuste de diseño no se vea en la tienda aunque esté elegido (la misma regla que estiloDeBloque en src/portada.js: la forma del borde y el fondo de punta a punta
+// solo existen con color de fondo, y un borde recortado sobre un fondo casi igual al de la página no se distingue). Cada uno { clave, texto, arreglo }; arreglo: 'poner-fondo' si se
+// resuelve poniendo un fondo, o null.
+export function avisosDeDiseno(props, { colorPrincipal, colorFondoPagina } = {}) {
+  const p = props ?? {};
+  const avisos = [];
+  const fondo = resolverColor(p.colorFondo, colorPrincipal);
+  const conForma = Boolean(p.forma) && p.forma !== 'recta';
+  const completo = p.ancho === 'completo';
+  if (!fondo) {
+    if (conForma) avisos.push({ clave: 'forma', texto: 'El borde de abajo se dibuja sobre el color de fondo del bloque, y este no tiene.', arreglo: 'poner-fondo' });
+    if (completo) avisos.push({ clave: 'ancho', texto: 'De punta a punta se nota cuando el bloque tiene color de fondo.', arreglo: 'poner-fondo' });
+  } else if (conForma && esColor(colorFondoPagina) && contraste(fondo, colorFondoPagina) < COLORES_PARECIDOS) {
+    avisos.push({ clave: 'forma', texto: 'El fondo de este bloque es casi igual al de tu página, por eso el borde no se nota. Probá con un color más distinto.', arreglo: null });
+  }
+  return avisos;
+}
+
 // Deja legibles los colores de los bloques después de un cambio grande (una plantilla, una combinación de colores, otro color de marca): un degradé que ya no se lee pasa a un
 // solo color y un texto elegido que no se lee vuelve al automático. Devuelve cuántos bloques tocó.
 export function arreglarColores(bloques, opciones) {

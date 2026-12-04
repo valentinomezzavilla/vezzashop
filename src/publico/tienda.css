@@ -564,7 +564,7 @@ body:has(.bloque-completo) { overflow-x: clip; }
 .contenido > :is(.bloque-completo, .hero-completo):first-child { margin-top: -1.5rem; }
 
 /* Forma del borde de abajo (solo en bloques con fondo): ola, curva o diagonal. El recorte se come el final del bloque, así que se suma ese alto al relleno. */
-.bloque { --forma-alto: clamp(18px, 4vw, 56px); }
+:is(.bloque, .seccion-destacados) { --forma-alto: clamp(18px, 4vw, 56px); }
 .bloque-forma-diagonal, .bloque-forma-ola, .bloque-forma-curva { padding-bottom: calc(clamp(1.75rem, 5vw, 3.5rem) + var(--forma-alto)); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .bloque-forma-diagonal { clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--forma-alto)), 0 100%); }
 .bloque-forma-ola {
@@ -577,8 +577,14 @@ body:has(.bloque-completo) { overflow-x: clip; }
 }
 .bloque-forma-ola.bloque-aire-amplio, .bloque-forma-curva.bloque-aire-amplio, .bloque-forma-diagonal.bloque-aire-amplio { padding-bottom: calc(clamp(3.25rem, 9vw, 6.5rem) + var(--forma-alto)); }
 .bloque-forma-ola.bloque-aire-compacto, .bloque-forma-curva.bloque-aire-compacto, .bloque-forma-diagonal.bloque-aire-compacto { padding-bottom: calc(clamp(1.1rem, 3vw, 1.75rem) + var(--forma-alto)); }
-/* Una franja con forma deja ver el fondo de la página por debajo: la siguiente sube un poco para meterse en la curva. */
-:is(.bloque-forma-ola, .bloque-forma-curva, .bloque-forma-diagonal).bloque-completo + .bloque-completo { margin-top: calc(-1 * var(--forma-alto)); padding-top: calc(clamp(1.75rem, 5vw, 3.5rem) + var(--forma-alto)); position: relative; z-index: -1; }
+/* Una franja con forma deja ver lo que hay por debajo (la que sigue, o el fondo de la página): la siguiente sube un poco para meterse en la curva. Cada franja con forma queda por encima
+   de las que le siguen (--capa baja de una a otra, lo pone la vidriera), así varias seguidas no se tapan las curvas entre sí. */
+.contenido { isolation: isolate; }
+:is(.bloque-forma-ola, .bloque-forma-curva, .bloque-forma-diagonal):is(.bloque-completo, .hero-completo) { position: relative; z-index: var(--capa, 1); }
+:is(.bloque-forma-ola, .bloque-forma-curva, .bloque-forma-diagonal):is(.bloque-completo, .hero-completo) + .hero-completo { margin-top: calc(-1 * var(--forma-alto)); position: relative; }
+:is(.bloque-forma-ola, .bloque-forma-curva, .bloque-forma-diagonal):is(.bloque-completo, .hero-completo) + .bloque-completo { margin-top: calc(-1 * var(--forma-alto)); padding-top: calc(clamp(1.75rem, 5vw, 3.5rem) + var(--forma-alto)); position: relative; }
+:is(.bloque-forma-ola, .bloque-forma-curva, .bloque-forma-diagonal):is(.bloque-completo, .hero-completo) + .bloque-completo.bloque-aire-compacto { padding-top: calc(clamp(1.1rem, 3vw, 1.75rem) + var(--forma-alto)); }
+:is(.bloque-forma-ola, .bloque-forma-curva, .bloque-forma-diagonal):is(.bloque-completo, .hero-completo) + .bloque-completo.bloque-aire-amplio { padding-top: calc(clamp(3.25rem, 9vw, 6.5rem) + var(--forma-alto)); }
 
 /* En qué pantalla se ve. El corte es el mismo que usa el editor para la vista de celular. */
 @media (max-width: 759.98px) { .solo-computadora { display: none !important; } }

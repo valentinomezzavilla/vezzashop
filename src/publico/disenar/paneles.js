@@ -5,7 +5,7 @@ import { crearCampo } from './campos.js';
 import { seccionDeBanners } from './banners.js';
 import { resolverColor, temaDe } from './tema.js';
 import { esColor, textoLegibleSobre, textoLegibleSobreAmbos } from './colores.js';
-import { GRUPOS_DE_BLOQUE, estiloRapidoActual, estilosRapidos, grupoDe, paletaActual, seMuestra } from './acciones.js';
+import { GRUPOS_DE_BLOQUE, avisosDeDiseno, estiloRapidoActual, estilosRapidos, grupoDe, paletaActual, seMuestra } from './acciones.js';
 
 const idDeCampoDeBloque = (bloque, campo) => `campo-${bloque.id}-${campo.clave}`;
 const idDeCampoDeEstilo = (campo) => `estilo-${campo.clave}`;
@@ -103,6 +103,21 @@ function avisoDeWhatsapp(bloque, ctx) {
   );
 }
 
+// Lo que está elegido en el diseño del bloque pero no se va a ver en la tienda (un borde sin color de fondo, por ejemplo), con un atajo cuando se arregla con un toque.
+// Se vuelve a armar cada vez que cambia algo del bloque (el contenedor se queda en el panel).
+export function refrescarAvisosDeDiseno(contenedor, bloque, ctx) {
+  const { estilo } = ctx.estado();
+  const tema = temaDe(estilo, ctx.esquema);
+  const avisos = avisosDeDiseno(bloque.props, { colorPrincipal: estilo.colorPrincipal, colorFondoPagina: tema['--pv-fondo'] });
+  contenedor.replaceChildren(
+    ...avisos.map((aviso) => el('div', { clase: 'aviso-mini', role: 'note' },
+      ctx.icono('alerta', { tamano: 16 }),
+      el('span', {}, aviso.texto, ' '),
+      aviso.arreglo ? el('button', { type: 'button', clase: 'enlace', 'data-poner-fondo': true, texto: 'Usar el color de mi marca' }) : null,
+    )),
+  );
+}
+
 // Las propiedades de un bloque de la portada: sus acciones, su contenido y, en grupos que se pliegan, sus colores, su espacio y movimiento y cuándo se ve. El catálogo y los
 // banners, además, con lo de la tienda que tiene que ver con ellos.
 export function panelDeBloque(bloque, ctx) {
@@ -127,11 +142,14 @@ export function panelDeBloque(bloque, ctx) {
     return [grupoPlegable(ctx, titulo, [clave === 'estilo' ? estilosRapidosDe(bloque, ctx) : null, ...campos.map(crear)].filter(Boolean))];
   });
   const titulo = el('div', { clase: 'panel-titulo-bloque' }, def.icono ? ctx.icono(def.icono) : null, el('h3', { clase: 'panel-bloque', texto: def.titulo }));
+  const contenedorDeAvisos = el('div', { clase: 'avisos-diseno', 'data-avisos-diseno': true });
+  refrescarAvisosDeDiseno(contenedorDeAvisos, bloque, ctx);
   return [
     titulo,
     el('p', { clase: 'ayuda', texto: def.ayuda }),
     accionesDeBloque(bloque, ctx),
     avisoDeWhatsapp(bloque, ctx),
+    contenedorDeAvisos,
     general ? el('p', { clase: 'error-campo', role: 'alert', texto: general }) : null,
     ...grupos,
     def.campos.length === 0 && !ctx.datos.esquema[bloque.tipo] ? el('p', { clase: 'ayuda', texto: 'Este bloque no tiene nada para completar acá.' }) : null,

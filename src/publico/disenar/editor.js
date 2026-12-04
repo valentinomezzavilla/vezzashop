@@ -11,7 +11,7 @@ import { cargarHojas, crearIcono, el, unaVezPorCuadro } from './dom.js';
 import { iniciarArrastre } from './arrastre.js';
 import { iniciarVista } from './vista.js';
 import { dibujarCabecera, dibujarPie, tarjetaDeBloque } from './lienzo.js';
-import { panelDeBloque, panelDeElemento, refrescarContrastes } from './paneles.js';
+import { panelDeBloque, panelDeElemento, refrescarAvisosDeDiseno, refrescarContrastes } from './paneles.js';
 import { hojasDeFuente, temaDe } from './tema.js';
 import { dibujarPaleta as dibujarListaDeBloques, filtrarPaleta } from './paleta.js';
 import { hojasDePlantillas, tarjetasDePlantillas } from './plantillas.js';
@@ -484,9 +484,21 @@ function iniciar(raiz, datos) {
       if (campo.clave === 'oculto') document.getElementById(entrada.id)?.focus({ preventScroll: true });
       return;
     }
+    // Un borde con forma o un fondo de punta a punta solo existen con color de fondo: sin uno, se pone el de la marca (todo en un mismo paso para deshacer) y se dice.
+    const pideFondo = (campo.clave === 'forma' && valor !== 'recta') || (campo.clave === 'ancho' && valor === 'completo');
+    if (pideFondo && !bloque.props.colorFondo && catalogo[bloque.tipo].campos.some((c) => c.clave === 'colorFondo')) {
+      bloque.props.colorFondo = 'marca';
+      arreglarColores([bloque], opcionesDeColor());
+      redibujar();
+      document.getElementById(entrada.id)?.focus({ preventScroll: true });
+      avisar('Para que se note, le puse de fondo el color de tu marca. Podés cambiarlo en «Colores y fondo».', { conDeshacer: true });
+      return;
+    }
     const tarjeta = lista.querySelector(`[data-id="${bloque.id}"]`);
     if (tarjeta) tarjeta.replaceWith(tarjetaDeBloque(bloque, bloques.indexOf(bloque), ctx));
     refrescarContrastes(panelCampos);
+    const avisosDiseno = panelCampos.querySelector('[data-avisos-diseno]');
+    if (avisosDiseno) refrescarAvisosDeDiseno(avisosDiseno, bloque, ctx);
     marcarCambios();
   }
 
@@ -564,6 +576,15 @@ function iniciar(raiz, datos) {
       else if (cual === 'copiar-diseno') copiarDisenoDe(bloque);
       else if (cual === 'pegar-diseno') pegarDisenoEn(bloque);
       return volverAlBoton(`[data-accion="${cual}"]`);
+    }
+    // El atajo de un aviso de diseño: ponerle al bloque el color de la marca de fondo.
+    if (evento.target.closest('[data-poner-fondo]') && bloque) {
+      conHistoria(() => {
+        bloque.props.colorFondo = 'marca';
+        arreglarColores([bloque], opcionesDeColor());
+      });
+      redibujar();
+      return anunciar('Listo: el bloque tiene de fondo el color de tu marca.');
     }
     const rapido = evento.target.closest('[data-estilo-rapido]');
     if (rapido && bloque) {

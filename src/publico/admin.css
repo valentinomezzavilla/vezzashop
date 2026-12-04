@@ -2643,6 +2643,11 @@ button.enlace:focus-visible { outline: none; border-radius: 4px; box-shadow: var
   mask: linear-gradient(#000 0 0) top / 100% calc(100% - 13px) no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 60' preserveAspectRatio='none'%3E%3Cpath d='M0 0h1200v4Q600 112 0 4z'/%3E%3C/svg%3E") bottom / 100% 14px no-repeat;
 }
 
+/* Un borde con forma deja ver lo que hay debajo: en la tienda, el fondo de la página. El boceto lo muestra igual (y no el fondo oscuro de la tarjeta) para que se vea cuando el borde no se nota. */
+.boceto-caja:has(:is(.boceto-forma-ola, .boceto-forma-curva, .boceto-forma-diagonal)) { background: var(--pv-fondo); border-radius: min(var(--pv-radio-grande), 14px); }
+.avisos-diseno { display: grid; gap: .5rem; }
+.avisos-diseno:empty { display: none; }
+
 /* ---- El panel de propiedades de un bloque ---- */
 .panel-titulo-bloque { display: flex; gap: .55rem; align-items: center; }
 .panel-titulo-bloque > .icono-caja { flex-shrink: 0; width: 34px; height: 34px; border-radius: 10px; background: var(--primario-suave); color: var(--primario-texto); }

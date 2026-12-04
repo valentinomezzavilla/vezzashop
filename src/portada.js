@@ -649,7 +649,7 @@ export const resolverColorDeBloque = (valor, colorPrincipal) => (valor === 'marc
 // Con fondo se redefinen las variables de texto y de bordes de ese bloque (como en el pie), así todo lo que lleva adentro se lee: las tarjetas de producto
 // de unos destacados, un botón... Sin texto elegido, el que mejor se lee sobre el fondo (sobre los dos colores, si es un degradé). Además, las clases de su
 // diseño (aire, forma del borde, animación) y de dónde se ve. Todo sale de colores ya validados (#rrggbb) y de opciones cerradas, así que se imprime tal cual.
-export function estiloDeBloque(props, ajustes = {}) {
+export function estiloDeBloque(props, ajustes = {}, { capa = 0 } = {}) {
   const p = props ?? {};
   const clases = [];
   let estilo = '';
@@ -670,7 +670,9 @@ export function estiloDeBloque(props, ajustes = {}) {
   if (Object.hasOwn(OPCIONES.animacion, p.animacion) && p.animacion !== 'ninguna') clases.push('anima', `anima-${p.animacion}`);
   if (p.mostrarEn === 'computadora') clases.push('solo-computadora');
   if (p.mostrarEn === 'celular') clases.push('solo-celular');
-  return { clase: clases.join(' '), estilo };
+  // Las franjas con forma de borde se apilan de arriba hacia abajo (cada una sobre las que le siguen: ver tienda.css); `capa` es su lugar en la pila, un entero.
+  if (clases.some((c) => c.startsWith('bloque-forma-')) && Number.isInteger(capa) && capa > 0) estilo = `${estilo.trim().replace(/;?$/, ';')} --capa: ${capa};`.trim();
+  return { clase: clases.join(' '), estilo: estilo.trim() };
 }
 
 // Los colores de los bloques tienen que leerse: el texto elegido sobre su fondo (o sobre el de la página, si el bloque no tiene), y en un degradé sobre sus
