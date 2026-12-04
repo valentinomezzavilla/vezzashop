@@ -6,6 +6,7 @@ import express from 'express';
 import multer from 'multer';
 import { verificarCsrf, verificarCsrfJson } from '../csrf.js';
 import { buscarTienda } from '../tiendas.js';
+import { leerMarca } from '../marca.js';
 import { agregarBanner, borrarBanner, cambiarImagenMovil, leerAjustes, listarBanners, moverBanner, validarEnlace } from '../diseno.js';
 import { ampliarPlan, limitesDeTienda } from '../limites.js';
 import { planDeDiseno } from '../plataforma.js';
@@ -98,13 +99,14 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
     const { tiendaId } = req.session.usuario;
     const plan = await planDeDiseno(db, tiendaId);
     if (!plan.puede.portada) return res.status(status).render('admin/disenar', { seccionActual: 'diseno', plan, datos: null });
-    const [portada, ajustes, tienda, banners, limites, categorias] = await Promise.all([
+    const [portada, ajustes, tienda, banners, limites, categorias, marca] = await Promise.all([
       leerPortada(db, tiendaId),
       leerAjustes(db, tiendaId),
       buscarTienda(db, tiendaId),
       listarBanners(db, tiendaId),
       limitesDeTienda(db, tiendaId),
       categoriasParaElEditor(db, tiendaId),
+      leerMarca(db, tiendaId),
     ]);
     // Qué diseño usa la tienda: con otro en uso, el editor no se abre (la pantalla lo explica y ofrece usar este).
     const diseno = await estadoDelDiseno(db, tiendaId, { ajustes, funciones: plan.funciones });
@@ -123,6 +125,8 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
       plantillas: plantillasParaElEditor(),
       paletas: paletasParaElEditor(),
       categorias,
+      // Los colores del kit de marca, para tenerlos a mano en cada selector de color.
+      marca: { colorPrincipal: marca.colorPrincipal, colorSecundario: marca.colorSecundario, colorAcento: marca.colorAcento },
       zonaHoraria: ZONA_HORARIA,
       esquema: esquemaParaElEditor(),
       bloques: bloquesEnPantalla,

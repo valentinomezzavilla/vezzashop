@@ -106,6 +106,35 @@ export function coloresQueSeLeen(props, { colorPrincipal, colorFondoPagina } = {
   return true;
 }
 
+// Los colores a mano en cada selector de color, para no tener que ir a buscar el código de un color de la marca cada vez: arriba, los de la marca (el principal de la página y los
+// del kit de marca) y, abajo, los que ya se usan en la tienda (la página y los bloques). Cada uno { color: '#rrggbb', nombre }, sin repetirse (los de los bloques se nombran con su código).
+const COLORES_DE_PAGINA = [
+  ['colorFondo', 'Fondo de la página'],
+  ['colorTexto', 'Texto de la página'],
+  ['colorTarjetas', 'Tarjetas'],
+  ['colorCabecera', 'Cabecera'],
+  ['colorFranja', 'Franja de arriba'],
+  ['colorPie', 'Pie'],
+];
+export function coloresDeLaMarca({ marca = {}, estilo = {}, bloques = [] } = {}, { maxUsados = 8 } = {}) {
+  const vistos = new Set();
+  const agregar = (lista, color, nombre) => {
+    const valor = typeof color === 'string' ? color.toLowerCase() : '';
+    if (!esColor(valor) || vistos.has(valor)) return;
+    vistos.add(valor);
+    lista.push({ color: valor, nombre });
+  };
+  const deLaMarca = [];
+  agregar(deLaMarca, estilo.colorPrincipal || marca.colorPrincipal, 'Principal');
+  agregar(deLaMarca, marca.colorSecundario, 'Secundario');
+  agregar(deLaMarca, marca.colorAcento, 'Acento');
+  agregar(deLaMarca, marca.colorPrincipal, 'Principal del kit');
+  const usados = [];
+  for (const [clave, nombre] of COLORES_DE_PAGINA) agregar(usados, estilo[clave], nombre);
+  for (const bloque of bloques) for (const clave of ['colorFondo', 'colorFondo2', 'colorTexto']) agregar(usados, bloque.props?.[clave], String(bloque.props?.[clave]).toLowerCase());
+  return { marca: deLaMarca, usados: usados.slice(0, maxUsados) };
+}
+
 // Dos colores que casi no se distinguen: por debajo de esta razón de contraste, el borde de un bloque que se recorta sobre el fondo de la página no se nota.
 export const COLORES_PARECIDOS = 1.15;
 

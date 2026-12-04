@@ -6,6 +6,7 @@
 //     referencia (solo colores): () => el color sobre el que se tiene que leer este (para avisar del contraste en el momento).
 import { cargarHojas, decimal, el, plural } from './dom.js';
 import { CONTRASTE_MINIMO, PALETA, PALETA_FIRME, contraste, esColor } from './colores.js';
+import { coloresDeLaMarca } from './acciones.js';
 import { proveedorDeVideo } from './acciones.js';
 
 // Los campos de las propiedades se arman acá y viajan en `bloques` y `estilo`: se les dice que no son de ningún formulario (`form` con un id que no existe), así no se mandan de más
@@ -198,8 +199,13 @@ function campoDeColor(ctx, campo, { id, valor, error, bloqueado, alCambiar, refe
   const hex = el('input', { type: 'text', id, form: SIN_FORMULARIO, clase: 'color-hex', value: actual === 'marca' ? '' : actual, placeholder: '#rrggbb', maxlength: '7', autocapitalize: 'off', spellcheck: 'false', disabled: bloqueado, 'aria-describedby': `${idError(id)} ${id}-contraste${campo.ayuda ? ` ${idAyuda(id)}` : ''}`, 'aria-invalid': error ? 'true' : null });
   const selector = el('input', { type: 'color', form: SIN_FORMULARIO, clase: 'visualmente-oculto', value: esColor(actual) ? actual : esColor(campo.defecto) ? campo.defecto : '#888888', disabled: bloqueado, 'aria-label': `${campo.etiqueta}: elegir otro color`, tabindex: '-1' });
   const lineaDeColor = el('div', { clase: 'color-muestras', role: 'group', 'aria-label': campo.etiqueta });
+  // Los colores de la marca y los ya usados, a mano arriba de todo (ver coloresDeLaMarca en acciones.js).
+  const { estilo: estiloActual, bloques: bloquesActuales } = ctx.estado();
+  const propios = coloresDeLaMarca({ marca: ctx.datos.marca, estilo: estiloActual, bloques: bloquesActuales });
+  const colorDeLaMarca = new Set([...propios.marca, ...propios.usados].map((c) => c.color));
+  const grupoDeMarca = el('div', { clase: 'color-propios', 'data-colores-propios': true });
   const error_ = lineaDeError(id, error);
-  const otro = el('button', { type: 'button', clase: 'muestra muestra-otro', 'aria-pressed': String(esColor(actual) && !paleta.includes(actual)), 'aria-label': 'Elegir otro color', title: 'Elegir otro color', disabled: bloqueado }, ctx.icono('lapiz', { tamano: 14 }));
+  const otro = el('button', { type: 'button', clase: 'muestra muestra-otro', 'aria-pressed': String(esColor(actual) && !paleta.includes(actual) && !colorDeLaMarca.has(actual)), 'aria-label': 'Elegir otro color', title: 'Elegir otro color', disabled: bloqueado }, ctx.icono('lapiz', { tamano: 14 }));
 
   let vigente = actual;
   // El aviso de contraste (solo en los colores de texto): se vuelve a calcular cuando cambia este color o el del fondo contra el que se compara.
@@ -209,8 +215,8 @@ function campoDeColor(ctx, campo, { id, valor, error, bloqueado, alCambiar, refe
   };
   const actualizar = (nuevo, { origen = null } = {}) => {
     vigente = nuevo;
-    lineaDeColor.querySelectorAll('[data-valor]').forEach((boton) => boton.setAttribute('aria-pressed', String(boton.dataset.valor === nuevo)));
-    otro.setAttribute('aria-pressed', String(esColor(nuevo) && !paleta.includes(nuevo)));
+    todas.querySelectorAll('[data-valor]').forEach((boton) => boton.setAttribute('aria-pressed', String(boton.dataset.valor === nuevo)));
+    otro.setAttribute('aria-pressed', String(esColor(nuevo) && !paleta.includes(nuevo) && !colorDeLaMarca.has(nuevo)));
     if (origen !== 'hex') hex.value = nuevo === 'marca' ? '' : nuevo;
     if (esColor(nuevo)) selector.value = nuevo;
     hex.removeAttribute('aria-invalid');
@@ -225,6 +231,17 @@ function campoDeColor(ctx, campo, { id, valor, error, bloqueado, alCambiar, refe
     boton.addEventListener('click', () => actualizar(valorDeMuestra));
     return boton;
   };
+  // Un color con su nombre al lado (y el código a la vista al pasar el mouse): el de la marca o uno ya usado.
+  const chip = ({ color, nombre }) => {
+    const boton = el('button', { type: 'button', clase: 'muestra-chip', 'data-valor': color, 'aria-pressed': String(actual === color), title: `${nombre} ${color}`, disabled: bloqueado }, el('i', { 'aria-hidden': 'true' }), el('span', { texto: nombre }));
+    boton.querySelector('i').style.background = color;
+    boton.setAttribute('aria-label', `${nombre}: ${color}`);
+    boton.addEventListener('click', () => actualizar(color));
+    return boton;
+  };
+  const filaDeChips = (titulo, lista) => (lista.length ? el('div', { clase: 'color-propios-fila', role: 'group', 'aria-label': titulo }, el('span', { clase: 'color-propios-titulo', texto: titulo }), ...lista.map(chip)) : null);
+  grupoDeMarca.append(...[filaDeChips('Tu marca', propios.marca), filaDeChips('Ya usados', propios.usados)].filter(Boolean));
+  const todas = el('div', { clase: 'color-todas' }, grupoDeMarca, lineaDeColor);
   if (opcional) lineaDeColor.append(muestra('', `Automático${campo.defecto ? '' : ' (sin color)'}`, esColor(campo.defecto) ? campo.defecto : null, { clase: 'muestra-auto' }));
   if (marca) lineaDeColor.append(muestra('marca', 'Color de tu marca', esColor(colorPrincipal) ? colorPrincipal : '#1a1a1a', { clase: 'muestra-marca' }));
   for (const color of paleta) lineaDeColor.append(muestra(color, color, color));
@@ -249,7 +266,7 @@ function campoDeColor(ctx, campo, { id, valor, error, bloqueado, alCambiar, refe
     contraste_.classList.add('contraste-malo');
   });
   avisar();
-  const control = el('div', { clase: 'campo campo-color' }, el('label', { for: id, texto: campo.etiqueta }), lineaDeColor, hex, contraste_, ayudaDe(id, campo), error_);
+  const control = el('div', { clase: 'campo campo-color' }, el('label', { for: id, texto: campo.etiqueta }), todas, hex, contraste_, ayudaDe(id, campo), error_);
   control.refrescarContraste = avisar;
   return control;
 }

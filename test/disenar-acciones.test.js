@@ -14,6 +14,7 @@ import {
   avisosDeBloque,
   bloqueDeReceta,
   cambiosDePaleta,
+  coloresDeLaMarca,
   coloresQueSeLeen,
   copiarDiseno,
   crearHistorial,
@@ -311,4 +312,22 @@ test('el link de un video: el editor avisa lo mismo que acepta el servidor, y mu
   assert.equal(miniaturaDeVideo('https://www.youtube.com/shorts/dQw4w9WgXcQ'), 'https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg');
   assert.equal(miniaturaDeVideo('https://vimeo.com/76979871'), null);
   assert.equal(miniaturaDeVideo('nada'), null);
+});
+
+test('los colores de la marca y los ya usados van a mano en cada selector: sin repetirse y solo colores válidos', () => {
+  const bloques = [
+    { id: 'a', tipo: 'texto', props: { colorFondo: 'marca', colorFondo2: '#111111', colorTexto: '#FFFFFF' } },
+    { id: 'b', tipo: 'texto', props: { colorFondo: '#ABCDEF', colorTexto: 'rojo' } },
+  ];
+  const marca = { colorPrincipal: '#4300c9', colorSecundario: '#ede9fe', colorAcento: '#ff8800' };
+  const estilo = { colorPrincipal: '#4300c9', colorFondo: '#ffffff', colorTexto: '', colorFranja: '#111111', colorPie: 'no-es-color' };
+  const { marca: deLaMarca, usados } = coloresDeLaMarca({ marca, estilo, bloques });
+  assert.deepEqual(deLaMarca.map((c) => [c.color, c.nombre]), [['#4300c9', 'Principal'], ['#ede9fe', 'Secundario'], ['#ff8800', 'Acento']]);
+  // Los de la página primero, después los de los bloques; el #111111 de la franja no se repite en el degradé del bloque y el blanco escrito en mayúsculas ya estaba.
+  assert.deepEqual(usados.map((c) => [c.color, c.nombre]), [['#ffffff', 'Fondo de la página'], ['#111111', 'Franja de arriba'], ['#abcdef', '#abcdef']]);
+  // El principal de la página manda sobre el del kit; si son distintos, el del kit también queda a mano.
+  assert.deepEqual(coloresDeLaMarca({ marca, estilo: { colorPrincipal: '#123456' } }).marca.map((c) => c.color), ['#123456', '#ede9fe', '#ff8800', '#4300c9']);
+  // Sin nada cargado, no hay nada que mostrar (y no se rompe).
+  assert.deepEqual(coloresDeLaMarca(), { marca: [], usados: [] });
+  assert.equal(coloresDeLaMarca({ estilo: Object.fromEntries(['colorFondo', 'colorTexto', 'colorTarjetas', 'colorCabecera', 'colorFranja', 'colorPie'].map((k, i) => [k, `#00000${i}`])) }, { maxUsados: 3 }).usados.length, 3);
 });
