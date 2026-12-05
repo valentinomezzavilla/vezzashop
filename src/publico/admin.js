@@ -702,7 +702,7 @@ document.addEventListener('input', (evento) => {
 const entradaCss = document.querySelector('[data-css-archivo-entrada]');
 if (entradaCss) {
   const zona = entradaCss.closest('[data-css-archivo]');
-  const estado = zona.querySelector('[data-css-archivo-estado]');
+  const estado = document.querySelector('[data-css-archivo-estado]');
   const campo = document.getElementById('cssPropio');
   const textoInicial = estado.textContent;
   zona.hidden = false;

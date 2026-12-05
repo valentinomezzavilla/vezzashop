@@ -58,6 +58,7 @@ import { MODOS, activarDiseno, esDeDiseno, esModo, estadoDelDiseno, modoDe, modo
 import { limitesDeTienda, ampliarPlan } from '../limites.js';
 import { guardarImagen, borrarImagen, urlImagen, ErrorDeImagen, TAMANO_MAXIMO_IMAGEN, PROPORCION_BANNER, leerRecorte } from '../imagenes.js';
 import { ORDENES } from '../vidriera.js';
+import { generarPlantillaDeCss } from '../plantilla-css.js';
 import { listarRecursos, guardarRecurso, borrarRecurso, ErrorDeRecurso, MAX_RECURSOS, TAMANO_MAXIMO_RECURSO } from '../recursos-css.js';
 
 // El Excel puede traer fotos pegadas: por eso el límite es mucho más alto que el de una foto sola.
@@ -449,6 +450,26 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
     if (!funciones.includes('css')) return res.status(403).json({ error: 'Tu plan no incluye el CSS propio.' });
     next();
   };
+
+  // "Descargar plantilla": el HTML de la tienda tal como se ve hoy, en un .zip, para escribir un CSS propio que coincida (ver plantilla-css.js).
+  router.get('/diseno/plantilla.zip', async (req, res) => {
+    const { tiendaId } = req.session.usuario;
+    const volver = (texto) => {
+      req.session.aviso = { tipo: 'error', texto };
+      res.redirect('/admin/diseno');
+    };
+    if (!(await datosDeDiseno(db, tiendaId)).funciones.includes('css')) return volver('Tu plan no incluye el CSS propio.');
+    if (!vidriera) return volver('La plantilla no está disponible en este momento.');
+    const tienda = await buscarTienda(db, tiendaId);
+    let zip;
+    try {
+      zip = await generarPlantillaDeCss({ db, vidriera, req, res, tienda, origen: urlPublicaDeTienda(req, config, tienda), cssPropio: (await leerAjustes(db, tiendaId)).cssPropio });
+    } catch (error) {
+      console.error('No se pudo armar la plantilla:', error);
+      return volver('No pudimos armar la plantilla. Probá de nuevo en un momento.');
+    }
+    res.set('Cache-Control', 'no-store').attachment(`plantilla-${tienda.slug}.zip`).send(zip);
+  });
 
   router.post('/diseno/recursos', conRecurso, verificarCsrfJson, exigirCssPropio, async (req, res) => {
     if (!req.file) return res.status(400).json({ error: 'Elegí un archivo.' });

@@ -141,11 +141,15 @@
         <textarea id="cssPropio" class="codigo-css" name="cssPropio" rows="10" maxlength="<%= opciones.maxCss %>" spellcheck="false" autocapitalize="off" aria-describedby="ayuda-cssPropio"<%- invalido('cssPropio') %>><%= sinFuente('cssPropio') %></textarea>
         <span class="ayuda" id="ayuda-cssPropio">Se agrega al final de la hoja de estilos de tu tienda, así que pisa lo demás (hasta <%= opciones.maxCss.toLocaleString('es-AR') %> caracteres). No se puede usar <code>@import</code> ni el signo <code>&lt;</code>; los <code>url()</code> tienen que ser https. En el checkout y la página del pedido también se aplica: probalo antes de comprar.</span>
         <%- err('cssPropio') %>
-        <%# Con JavaScript: elegir un archivo .css lo pone en el campo (sin subirlo al servidor: se guarda con el formulario y pasa por la misma validación). %>
-        <div class="css-archivo" data-css-archivo hidden>
-          <label class="boton boton-secundario boton-chico" for="cssArchivo">Cargar un archivo .css</label>
-          <input id="cssArchivo" class="visualmente-oculto" type="file" accept=".css,text/css" data-css-archivo-entrada>
-          <span class="ayuda" data-css-archivo-estado aria-live="polite">Reemplaza lo que haya en el campo. Revisalo y guardá los cambios.</span>
+        <%# Dos botones juntos: "Cargar un archivo .css" (con JavaScript: lo lee el navegador y lo pone en el campo, sin subirlo: se guarda con el formulario y pasa por la misma
+            validación) y "Descargar plantilla" (un .zip con el HTML de la tienda para escribir el CSS contra él; es un link común y no necesita JavaScript). %>
+        <div class="css-archivo">
+          <span class="css-archivo-cargar" data-css-archivo hidden>
+            <label class="boton boton-secundario boton-chico" for="cssArchivo">Cargar un archivo .css</label>
+            <input id="cssArchivo" class="visualmente-oculto" type="file" accept=".css,text/css" data-css-archivo-entrada>
+          </span>
+          <% if (puede.css) { %><a class="boton boton-secundario boton-chico" href="/admin/diseno/plantilla.zip" download data-plantilla>Descargar plantilla</a><% } %>
+          <span class="ayuda" data-css-archivo-estado aria-live="polite">Cargar reemplaza lo que haya en el campo; revisalo y guardá. La plantilla es el HTML de tu tienda para que tu CSS coincida.</span>
         </div>
       </div>
       <div class="campo recursos-css" data-recursos data-csrf="<%= csrf %>" data-max="<%= plan.maxRecursos %>" data-tienda="<%= plan.recursosBase %>">
