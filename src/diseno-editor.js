@@ -5,9 +5,8 @@
 //    del plan que lo desbloquea (colores, tipografías, pie...). Acá solo se los ordena en "elementos" de la página (la página entera, la franja, la cabecera, el pie y
 //    lo que se elige con el catálogo y los banners) y se describe cada campo para que el editor arme sus propiedades solo, sin código por cada uno.
 //  - Lo que el plan no incluye se muestra bloqueado y el servidor lo ignora aunque llegue en el pedido (validarAvanzados).
-import { ESQUINAS, ESTILOS_MENU, FUENTES, SIN_STOCK, TAMANOS_LOGO, TARJETAS, CATEGORIAS_PORTADA, validarAjustes } from './diseno.js';
+import { AJUSTES_POR_DEFECTO, ESTILOS_MENU, FUENTES, SIN_STOCK, CATEGORIAS_PORTADA, validarAjustes } from './diseno.js';
 import {
-  ANCHOS_PAGINA,
   BANNERS_ANCHOS,
   COLORES,
   FUNCION_DE_AJUSTE,
@@ -15,11 +14,11 @@ import {
   MAX_CSS_PROPIO,
   PIE_ESTILOS,
   TARJETA_ESTILOS,
-  TARJETA_FOTOS,
   TARJETA_TEXTOS,
   aplicarFunciones,
   validarAvanzados,
 } from './diseno-por-plan.js';
+import { RANGOS } from './publico/rangos.js';
 import { ORDENES } from './vidriera.js';
 
 // De un catálogo de opciones ({ clave: { titulo, ayuda, ...otras cosas internas } }) a lo que necesita el editor. `vista`: de cada opción, lo que hace falta para dibujarla
@@ -27,8 +26,12 @@ import { ORDENES } from './vidriera.js';
 const opciones = (catalogo, vista = null) =>
   Object.fromEntries(Object.entries(catalogo).map(([clave, valor]) => [clave, { titulo: valor.titulo, ...(valor.ayuda && { ayuda: valor.ayuda }), ...(vista && { vista: vista(valor) }) }]));
 
+// Una barra (ver RANGOS en publico/rangos.js): hasta dónde llega, sus extremos, cómo se lee lo elegido y su miniatura salen de ahí, igual que en la pantalla de Diseño.
+const barra = (clave, extra = {}) => ({ clave, tipo: 'rango', ...RANGOS[clave], ...extra });
+
 // Un campo: { clave, tipo, etiqueta, ayuda?, funcion?, ... }.
-//  tipo: 'color' (vacío = el de siempre, o #rrggbb), 'texto', 'parrafo', 'enlace', 'opciones' (con `opciones`), 'interruptor', 'codigo' o 'logo' (la imagen del logo).
+//  tipo: 'color' (vacío = el de siempre, o #rrggbb), 'texto', 'parrafo', 'enlace', 'opciones' (con `opciones`), 'rango' (un número entero que se elige con una barra: `min`, `max`, `paso`,
+//        `extremos` con el nombre de cada punta y `muestra`, la miniatura que la acompaña; cómo se lee lo elegido está en lectura() de publico/rangos.js), 'interruptor', 'codigo' o 'logo' (la imagen del logo).
 //  funcion: la función del plan que lo desbloquea (sin ella, lo tienen todos los planes).
 //  mostrarSi: { campo: valor }: solo se muestra con ese valor en otro campo (por ejemplo, el color del pie solo si el pie es "de otro color").
 //  defecto: en un color, el que se usa mientras no se elige otro (el editor lo muestra como "Automático"). paleta: 'firme' ofrece solo colores firmes (botones, franja), no los claros de fondo.
@@ -57,8 +60,8 @@ export const ELEMENTOS = {
       {
         titulo: 'Forma',
         campos: [
-          { clave: 'esquinas', tipo: 'opciones', etiqueta: 'Esquinas', opciones: opciones(ESQUINAS, (e) => ({ radios: e.radios })) },
-          { clave: 'anchoPagina', tipo: 'opciones', etiqueta: 'Ancho de la página', funcion: 'ancho', opciones: opciones(ANCHOS_PAGINA, (a) => ({ px: a.px })) },
+          barra('esquinas'),
+          barra('anchoPagina', { funcion: 'ancho' }),
         ],
       },
       {
@@ -87,7 +90,7 @@ export const ELEMENTOS = {
       {
         campos: [
           { clave: 'logo', tipo: 'logo', etiqueta: 'Logo', ayuda: 'JPG, PNG o WEBP de hasta 5 MB. Sin logo se muestra el nombre de tu tienda.' },
-          { clave: 'logoTamano', tipo: 'opciones', etiqueta: 'Tamaño del logo', opciones: opciones(TAMANOS_LOGO, (t) => ({ alto: t.alto })) },
+          barra('logoTamano'),
           { clave: 'logoPosicion', tipo: 'opciones', etiqueta: 'Dónde va el logo', funcion: 'logo_cabecera', opciones: opciones(LOGO_POSICIONES) },
           { clave: 'cabeceraFija', tipo: 'interruptor', etiqueta: 'Cabecera fija', ayuda: 'Queda arriba mientras se baja por la página. Apagada, se va con el scroll.', funcion: 'logo_cabecera' },
           { clave: 'colorCabecera', tipo: 'color', etiqueta: 'Color de la cabecera', ayuda: 'Si no elegís uno, va del color del fondo de la página.', funcion: 'colores', defecto: COLORES.colorCabecera.defecto },
@@ -151,9 +154,9 @@ export const ELEMENTOS = {
       {
         titulo: 'Tarjetas de producto',
         campos: [
-          { clave: 'tarjetas', tipo: 'opciones', etiqueta: 'Tamaño', opciones: opciones(TARJETAS, (t) => ({ columnas: t.columnas })) },
+          barra('tarjetas'),
           { clave: 'tarjetaEstilo', tipo: 'opciones', etiqueta: 'Marco', funcion: 'tarjetas', opciones: opciones(TARJETA_ESTILOS) },
-          { clave: 'tarjetaFoto', tipo: 'opciones', etiqueta: 'Proporción de la foto', funcion: 'tarjetas', opciones: opciones(TARJETA_FOTOS, (f) => ({ proporcion: f.proporcion })) },
+          barra('tarjetaFoto', { funcion: 'tarjetas' }),
           { clave: 'tarjetaTexto', tipo: 'opciones', etiqueta: 'Alineación del nombre y el precio', funcion: 'tarjetas', opciones: opciones(TARJETA_TEXTOS) },
         ],
       },
@@ -177,13 +180,14 @@ for (const campo of CAMPOS) {
   if ((FUNCION_DE_AJUSTE[campo.clave] ?? undefined) !== campo.funcion) throw new Error(`Diseñar: la función del plan de "${campo.clave}" no coincide con diseno-por-plan.js`);
 }
 
-// Los valores de los ajustes tal como los maneja el editor: textos (los colores, '' si no hay), el interruptor de la cabecera y el logo (nombre de archivo o null).
+// Los valores de los ajustes tal como los maneja el editor: textos (los colores, '' si no hay), números enteros (las barras), el interruptor de la cabecera y el logo (nombre de archivo o null).
 export function estiloParaElEditor(ajustes) {
   const estilo = {};
   for (const clave of CLAVES_DEL_ESTILO) {
     const valor = ajustes[clave];
     if (clave === 'cabeceraFija') estilo[clave] = valor !== false;
     else if (clave === 'logo') estilo[clave] = typeof valor === 'string' && valor ? valor : null;
+    else if (TIPO_DE_CAMPO[clave] === 'rango') estilo[clave] = Number.isInteger(valor) ? valor : AJUSTES_POR_DEFECTO[clave];
     else estilo[clave] = typeof valor === 'string' ? valor : '';
   }
   return estilo;
@@ -200,6 +204,8 @@ export function limpiarEstiloEnviado(entrada) {
       if (typeof valor === 'boolean') limpio[clave] = valor;
     } else if (clave === 'logo') {
       if (valor === null || typeof valor === 'string') limpio[clave] = valor || null;
+    } else if (TIPO_DE_CAMPO[clave] === 'rango') {
+      if (Number.isInteger(valor)) limpio[clave] = valor;
     } else if (typeof valor === 'string') {
       limpio[clave] = valor;
     }

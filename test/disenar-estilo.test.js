@@ -11,7 +11,7 @@ import { abrirBase } from '../src/db.js';
 import { crearApp } from '../src/app.js';
 import { crearTienda } from '../src/tiendas.js';
 import { crearPlan } from '../src/plataforma.js';
-import { actualizarAjustes, leerAjustes } from '../src/diseno.js';
+import { AJUSTES_POR_DEFECTO, actualizarAjustes, leerAjustes } from '../src/diseno.js';
 import { funcionesDePreset } from '../src/diseno-por-plan.js';
 import { CLAVES_DEL_ESTILO, ELEMENTOS, ELEMENTO_DE_CAMPO, estiloParaElEditor, limpiarEstiloEnviado, validarEstilo } from '../src/diseno-editor.js';
 import { PORTADA_POR_DEFECTO } from '../src/portada.js';
@@ -79,9 +79,16 @@ test('esquema: cada campo dice a qué parte de la página pertenece, y su funci�
     assert.ok(titulo && grupos.length > 0, elemento);
     for (const { campos } of grupos) {
       for (const campo of campos) {
-        assert.ok(campo.etiqueta && ['color', 'texto', 'parrafo', 'enlace', 'opciones', 'interruptor', 'codigo', 'logo'].includes(campo.tipo), campo.clave);
+        assert.ok(campo.etiqueta && ['color', 'texto', 'parrafo', 'enlace', 'opciones', 'rango', 'interruptor', 'codigo', 'logo'].includes(campo.tipo), campo.clave);
         assert.equal(ELEMENTO_DE_CAMPO[campo.clave], elemento);
         if (campo.tipo === 'opciones') assert.ok(Object.keys(campo.opciones).length >= 2 && Object.values(campo.opciones).every((o) => o.titulo), campo.clave);
+        if (campo.tipo === 'rango') {
+          assert.ok(Number.isInteger(campo.min) && Number.isInteger(campo.max) && campo.min < campo.max && campo.paso > 0 && campo.extremos?.length === 2 && typeof campo.etiqueta === 'string', campo.clave);
+          assert.ok(!('unidad' in campo), 'cómo se lee lo elegido sale de lectura() en rangos.js');
+          assert.ok(campo.defecto >= campo.min && campo.defecto <= campo.max && (campo.defecto - campo.min) % campo.paso === 0, `${campo.clave}: lo de siempre cae en un paso de la barra`);
+          assert.equal(campo.defecto, AJUSTES_POR_DEFECTO[campo.clave], campo.clave);
+          assert.ok(Number.isInteger(AJUSTES_POR_DEFECTO[campo.clave]), `${campo.clave}: el valor por defecto es un número`);
+        }
         if (['texto', 'parrafo', 'enlace', 'codigo'].includes(campo.tipo)) assert.ok(campo.max > 0, campo.clave);
       }
     }
@@ -92,8 +99,11 @@ test('esquema: cada campo dice a qué parte de la página pertenece, y su funci�
 });
 
 test('estiloParaElEditor y limpiarEstiloEnviado: cada campo con el tipo que le toca, y lo que llega con otro tipo se descarta', () => {
-  const guardado = estiloParaElEditor({ colorPrincipal: '#aa3300', cabeceraFija: false, logo: null, franjaTexto: 'Hola', fuente: undefined });
+  const guardado = estiloParaElEditor({ colorPrincipal: '#aa3300', cabeceraFija: false, logo: null, franjaTexto: 'Hola', fuente: undefined, logoTamano: 72 });
   assert.equal(guardado.cabeceraFija, false);
+  assert.equal(guardado.logoTamano, 72, 'las barras son números');
+  assert.equal(estiloParaElEditor({}).logoTamano, 40, 'sin valor, el de siempre');
+  assert.equal(estiloParaElEditor({ logoTamano: 'grande' }).logoTamano, 40, 'y un nombre de los de antes tampoco vale');
   assert.equal(guardado.logo, null);
   assert.equal(guardado.franjaTexto, 'Hola');
   assert.equal(guardado.fuente, '', 'lo que no hay es un texto vacío');
@@ -101,6 +111,8 @@ test('estiloParaElEditor y limpiarEstiloEnviado: cada campo con el tipo que le t
   const limpio = limpiarEstiloEnviado({ colorFondo: '#ffffff', cabeceraFija: 'si', logo: 7, franjaTexto: 3, intruso: 'x', cssPropio: 'a{}', logoTamano: ['grande'] });
   assert.deepEqual(limpio, { colorFondo: '#ffffff', cssPropio: 'a{}' });
   assert.deepEqual(limpiarEstiloEnviado({ logo: '', cabeceraFija: false }), { logo: null, cabeceraFija: false });
+  assert.deepEqual(limpiarEstiloEnviado({ logoTamano: 80 }), { logoTamano: 80 }, 'un número entero pasa');
+  for (const raro of ['80', 80.5, NaN, null, true, 'grande']) assert.deepEqual(limpiarEstiloEnviado({ logoTamano: raro }), {}, String(raro));
   for (const raro of [null, undefined, 'texto', 5, [1, 2]]) assert.deepEqual(limpiarEstiloEnviado(raro), {}, String(raro));
 });
 
@@ -147,9 +159,9 @@ test('guardar: los colores, la letra, la franja, la cabecera y el pie quedan gua
   const t = await tienda(funcionesDePreset('a_medida'));
   const respuesta = await guardar(t, {
     colorPrincipal: '#aa3300', colorFondo: '#111111', colorTexto: '#ffffff', colorTarjetas: '#1f1f1f', colorCabecera: '#222222',
-    fuente: 'moderna', fuenteTitulos: 'Lora', esquinas: 'rectas', anchoPagina: 'angosto', tarjetas: 'grandes', tarjetaEstilo: 'borde', tarjetaFoto: 'cuadrada',
+    fuente: 'moderna', fuenteTitulos: 'Lora', esquinas: 0, anchoPagina: 960, tarjetas: 3, tarjetaEstilo: 'borde', tarjetaFoto: 75,
     franjaTexto: 'Envíos gratis desde $50.000', franjaEnlace: '/categoria/ofertas', colorFranja: '#ffd166',
-    logoPosicion: 'centro', cabeceraFija: false, logoTamano: 'grande', menuEstilo: 'desplegable',
+    logoPosicion: 'centro', cabeceraFija: false, logoTamano: 100, menuEstilo: 'desplegable',
     pieEstilo: 'propio', colorPie: '#0a2540', descripcion: 'Velas de soja hechas a mano.', notaPie: 'Cambios hasta 30 días.',
     whatsapp: '5493511234567', emailContacto: 'hola@mitienda.com', instagram: '@mitienda', horarios: 'Lun a Vie 9 a 18',
     tituloCatalogo: 'Nuestras velas', ordenCatalogo: 'precio-menor', sinStock: 'ocultar', categoriasPortada: 'todas',
@@ -160,6 +172,7 @@ test('guardar: los colores, la letra, la franja, la cabecera y el pie quedan gua
   assert.equal(guardado.colorPrincipal, '#aa3300');
   assert.equal(guardado.colorFondo, '#111111');
   assert.equal(guardado.cabeceraFija, false);
+  assert.equal(guardado.logoTamano, 100);
   assert.equal(guardado.instagram, 'https://www.instagram.com/mitienda', '@usuario se guarda como link, como en Diseño');
   assert.equal(guardado.pieEstilo, 'propio');
   assert.equal(guardado.sinStock, 'ocultar');
@@ -168,8 +181,9 @@ test('guardar: los colores, la letra, la franja, la cabecera y el pie quedan gua
   assert.ok(html.includes('--acento: #aa3300') && html.includes('--fondo: #111111') && html.includes('--texto: #ffffff'), 'colores de la página');
   assert.ok(html.includes('--tarjeta: #1f1f1f') && html.includes('#222222'), 'tarjetas y cabecera');
   assert.ok(html.includes('Envíos gratis desde $50.000') && html.includes('--franja: #ffd166'), 'la franja y su color');
-  assert.ok(html.includes('data-logo="centro"') && html.includes('data-cabecera="estatica"') && html.includes('data-menu="desplegable"'), 'la cabecera');
-  assert.ok(html.includes('data-tarjeta="borde"') && html.includes('data-foto="cuadrada"') && html.includes('--ancho: 960px') && html.includes('--radio: 0px'), 'tarjetas, ancho y esquinas');
+  assert.ok(html.includes('data-logo="centro"') && html.includes('data-cabecera="estatica"') && html.includes('data-menu="desplegable"') && html.includes('--logo-alto: 100px'), 'la cabecera');
+  assert.ok(html.includes('data-tarjeta="borde"') && html.includes('--foto-alto: 75') && html.includes('--ancho: 960px') && html.includes('--radio: 0px') && html.includes('--columnas-media: 2; --columnas: 3'), 'tarjetas, foto, ancho, esquinas y productos por fila');
+  assert.deepEqual([guardado.esquinas, guardado.tarjetas, guardado.tarjetaFoto, guardado.anchoPagina], [0, 3, 75, 960], 'las barras se guardan como números');
   assert.ok(html.includes('#0a2540') && html.includes('Velas de soja hechas a mano.') && html.includes('Cambios hasta 30 días.') && html.includes('hola@mitienda.com'), 'el pie');
   assert.ok(html.includes('"Lora"') && html.includes('family=Lora'), 'la tipografía a elección');
   assert.ok(html.includes('Nuestras velas'), 'el título del catálogo');
@@ -177,11 +191,11 @@ test('guardar: los colores, la letra, la franja, la cabecera y el pie quedan gua
 
 test('guardar: cada ajuste sigue la función de su plan; lo que el plan no incluye no se guarda aunque se arme el pedido a mano', async () => {
   const t = await tienda(funcionesDePreset('acompanado')); // sin tipografías a elección, ancho ni CSS propio
-  const respuesta = await guardar(t, { fuenteTitulos: 'Lora', anchoPagina: 'angosto', cssPropio: 'body { background: red }', colorFondo: '#fef3c7', franjaTexto: 'Esto sí' });
+  const respuesta = await guardar(t, { fuenteTitulos: 'Lora', anchoPagina: 960, cssPropio: 'body { background: red }', colorFondo: '#fef3c7', franjaTexto: 'Esto sí' });
   assert.equal(respuesta.status, 302);
   const guardado = await ajustes(t);
   assert.equal(guardado.fuenteTitulos, '');
-  assert.equal(guardado.anchoPagina, 'normal');
+  assert.equal(guardado.anchoPagina, 1240);
   assert.equal(guardado.cssPropio, '');
   assert.equal(guardado.colorFondo, '#fef3c7', 'los colores sí los incluye');
   assert.equal(guardado.franjaTexto, 'Esto sí', 'y lo básico, todos los planes');
@@ -282,21 +296,22 @@ test('guardar: con Diseñar en uso, Diseño muestra su diseño desactivado y no 
 test('versión anterior: vuelve también el estilo, junto con los bloques, y volver a tocarlo deshace el deshacer', async () => {
   const t = await tienda();
   const nuevos = [{ id: 'x', tipo: 'texto', props: { titulo: 'Nuevo bloque' } }, { id: 'catalogo', tipo: 'catalogo', props: {} }];
-  await actualizarAjustes(db, t.tiendaId, { colorPrincipal: '#336699', franjaTexto: 'Antes' });
-  assert.equal((await guardar(t, { colorPrincipal: '#aa3300', colorFondo: '#fef3c7', franjaTexto: 'Después', pieEstilo: 'oscuro' }, nuevos)).status, 302);
+  await actualizarAjustes(db, t.tiendaId, { colorPrincipal: '#336699', franjaTexto: 'Antes', logoTamano: 72 });
+  assert.equal((await guardar(t, { colorPrincipal: '#aa3300', colorFondo: '#fef3c7', franjaTexto: 'Después', pieEstilo: 'oscuro', logoTamano: 104 }, nuevos)).status, 302);
   assert.equal((await leerPortada(db, t.tiendaId)).anteriorEstilo.colorPrincipal, '#336699');
+  assert.equal((await leerPortada(db, t.tiendaId)).anteriorEstilo.logoTamano, 72);
 
   const volver = () => t.nav.enviar('/admin/disenar/deshacer', {}, { desde: '/admin/disenar' });
   assert.equal((await volver()).status, 302);
   let g = await ajustes(t);
-  assert.deepEqual([g.colorPrincipal, g.colorFondo, g.franjaTexto, g.pieEstilo], ['#336699', '', 'Antes', 'claro']);
+  assert.deepEqual([g.colorPrincipal, g.colorFondo, g.franjaTexto, g.pieEstilo, g.logoTamano], ['#336699', '', 'Antes', 'claro', 72]);
   assert.ok(!g.portadaBloques.includes('Nuevo bloque'));
   assert.ok(!(await vidriera(t)).includes('Nuevo bloque'));
   assert.ok((await pagina(t)).includes('Volvimos a la versión anterior'));
 
   assert.equal((await volver()).status, 302);
   g = await ajustes(t);
-  assert.deepEqual([g.colorPrincipal, g.colorFondo, g.franjaTexto, g.pieEstilo], ['#aa3300', '#fef3c7', 'Después', 'oscuro']);
+  assert.deepEqual([g.colorPrincipal, g.colorFondo, g.franjaTexto, g.pieEstilo, g.logoTamano], ['#aa3300', '#fef3c7', 'Después', 'oscuro', 104]);
   assert.ok(g.portadaBloques.includes('Nuevo bloque'));
 });
 

@@ -1,0 +1,157 @@
+<!doctype html>
+<html
+  lang="es-AR"
+  data-resolution="portrait"
+  data-composition-variables='[
+    {"id":"color-ground","type":"color","label":"Fondo principal","default":"#F5F3EE"},
+    {"id":"color-ink","type":"color","label":"Texto principal","default":"#15131C"},
+    {"id":"color-accent","type":"color","label":"Acento VEZZA","default":"#3D2FE0"},
+    {"id":"cta-headline","type":"string","label":"Titular final","default":"Probá 7 días gratis"},
+    {"id":"cta-url","type":"string","label":"Dominio","default":"vezzashop.com"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>VEZZA Shop · Historia 1: Del Excel al pedido</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face {
+        font-family: 'Manrope';
+        font-style: normal;
+        font-weight: 400 800;
+        font-display: block;
+        src: url('assets/fonts/Manrope-latin.woff2') format('woff2'),
+             url('assets/fonts/Manrope-latin-ext.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Sora';
+        font-style: normal;
+        font-weight: 600 700;
+        font-display: block;
+        src: url('assets/fonts/Sora-latin.woff2') format('woff2'),
+             url('assets/fonts/Sora-latin-ext.woff2') format('woff2');
+      }
+      :root {
+        --color-ground: #F5F3EE;
+        --color-ink: #15131C;
+        --color-accent: #3D2FE0;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--color-ground);
+        font-family: 'Manrope', sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+      }
+      #h1-bg {
+        position: absolute;
+        inset: 0;
+        background: var(--color-ground);
+        z-index: 0;
+      }
+      .scene-host {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1080px;
+        height: 1920px;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="15"
+      data-fps="30"
+      data-width="1080"
+      data-height="1920"
+    >
+      <div id="h1-bg" data-layout-ignore></div>
+
+      <div
+        id="h1-s1"
+        class="clip scene-host"
+        data-composition-id="h1-s1"
+        data-composition-src="compositions/h1-s1.html"
+        data-start="0"
+        data-duration="3.6"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-beat="hook-excel"
+        data-width="1080"
+        data-height="1920"
+        style="z-index: 1"
+      ></div>
+
+      <div
+        id="h1-s2"
+        class="clip scene-host"
+        data-composition-id="h1-s2"
+        data-composition-src="compositions/h1-s2.html"
+        data-start="3.6"
+        data-duration="3.8"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-beat="vidriera-movil"
+        data-width="1080"
+        data-height="1920"
+        style="z-index: 2"
+      ></div>
+
+      <div
+        id="h1-s3"
+        class="clip scene-host"
+        data-composition-id="h1-s3"
+        data-composition-src="compositions/h1-s3.html"
+        data-start="7.4"
+        data-duration="4.0"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-beat="payoff-pagado"
+        data-width="1080"
+        data-height="1920"
+        style="z-index: 3"
+      ></div>
+
+      <div
+        id="h1-s4"
+        class="clip scene-host"
+        data-composition-id="h1-s4"
+        data-composition-src="compositions/h1-s4.html"
+        data-start="11.4"
+        data-duration="3.6"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-beat="endcard"
+        data-width="1080"
+        data-height="1920"
+        style="z-index: 4"
+      ></div>
+
+      <!-- SFX lane 2 (disjoint) -->
+      <audio id="h1-sfx-1" class="clip" src="assets/sfx/click.mp3" data-start="1.45" data-duration="0.37" data-volume="0.44" data-track-index="2"></audio>
+      <audio id="h1-sfx-2" class="clip" src="assets/sfx/pop.mp3" data-start="2.05" data-duration="0.72" data-volume="0.40" data-track-index="2"></audio>
+      <audio id="h1-sfx-3" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="3.62" data-duration="0.57" data-volume="0.42" data-track-index="2"></audio>
+      <audio id="h1-sfx-4" class="clip" src="assets/sfx/click-soft.mp3" data-start="5.60" data-duration="0.37" data-volume="0.40" data-track-index="2"></audio>
+      <audio id="h1-sfx-5" class="clip" src="assets/sfx/ping.mp3" data-start="8.95" data-duration="1.32" data-volume="0.46" data-track-index="2"></audio>
+      <audio id="h1-sfx-6" class="clip" src="assets/sfx/impact-bass-1.mp3" data-start="11.45" data-duration="2.12" data-volume="0.42" data-track-index="2"></audio>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      tl.to("#h1-bg", { opacity: 1, duration: 15 }, 0);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

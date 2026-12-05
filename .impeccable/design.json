@@ -1,0 +1,1453 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05T17:46:55Z",
+  "title": "Design System: Vezza Admin",
+  "extensions": {
+    "colorMeta": {
+      "vezza-indigo": {
+        "role": "primary",
+        "displayName": "Vezza Indigo",
+        "canonical": "#3b2ee4",
+        "description": "Primary action buttons (--primario), active navigation, focus outlines (--anillo), links (--primario-texto), and Vezza logo accent (--vezza-acento). Dark mode: --primario #4b40ec, --primario-texto #8f89ff, --vezza-acento #7a72ff.",
+        "tonalRamp": [
+          "oklch(16% 0.07 275)",
+          "oklch(26% 0.14 275)",
+          "oklch(37% 0.21 275)",
+          "oklch(48% 0.25 275)",
+          "oklch(60% 0.20 275)",
+          "oklch(73% 0.13 275)",
+          "oklch(86% 0.06 275)",
+          "oklch(95% 0.02 275)"
+        ]
+      },
+      "vezza-indigo-hover": {
+        "role": "primary",
+        "displayName": "Deep Indigo Hover",
+        "canonical": "#2d22c0",
+        "description": "Hover fill (--primario-hover) for primary buttons; lifts to #6258f5 in dark mode.",
+        "tonalRamp": [
+          "oklch(15% 0.07 275)",
+          "oklch(24% 0.15 275)",
+          "oklch(34% 0.21 275)",
+          "oklch(43% 0.24 275)",
+          "oklch(57% 0.20 275)",
+          "oklch(71% 0.13 275)",
+          "oklch(85% 0.06 275)",
+          "oklch(95% 0.02 275)"
+        ]
+      },
+      "vezza-indigo-soft": {
+        "role": "primary",
+        "displayName": "Indigo Wash",
+        "canonical": "rgb(59 46 228 / .08)",
+        "description": "Translucent tint (--primario-suave) behind active sidebar items, active tab badges, selected rows, and informational notices; rgb(122 114 255 / .16) in dark mode.",
+        "tonalRamp": [
+          "oklch(18% 0.06 275)",
+          "oklch(29% 0.12 275)",
+          "oklch(42% 0.17 275)",
+          "oklch(55% 0.18 275)",
+          "oklch(68% 0.13 275)",
+          "oklch(80% 0.08 275)",
+          "oklch(90% 0.04 275)",
+          "oklch(96% 0.018 275)"
+        ]
+      },
+      "vezza-indigo-border": {
+        "role": "primary",
+        "displayName": "Indigo Hairline",
+        "canonical": "rgb(59 46 228 / .32)",
+        "description": "Accent border (--primario-borde) for informational notices, active plan banners, and hovered file dropzones; rgb(122 114 255 / .45) in dark mode.",
+        "tonalRamp": [
+          "oklch(18% 0.06 275)",
+          "oklch(30% 0.12 275)",
+          "oklch(43% 0.18 275)",
+          "oklch(56% 0.18 275)",
+          "oklch(69% 0.14 275)",
+          "oklch(81% 0.09 275)",
+          "oklch(90% 0.04 275)",
+          "oklch(96% 0.018 275)"
+        ]
+      },
+      "info-indigo": {
+        "role": "primary",
+        "displayName": "Deep Info Indigo",
+        "canonical": "#2a20b4",
+        "description": "High-contrast informational foreground token (--info-texto); shifts to #aaa5ff in dark mode.",
+        "tonalRamp": [
+          "oklch(15% 0.07 275)",
+          "oklch(24% 0.14 275)",
+          "oklch(34% 0.20 275)",
+          "oklch(41% 0.22 275)",
+          "oklch(56% 0.19 275)",
+          "oklch(71% 0.13 275)",
+          "oklch(85% 0.06 275)",
+          "oklch(95% 0.02 275)"
+        ]
+      },
+      "canvas-warm": {
+        "role": "neutral",
+        "displayName": "Warm Paper Canvas",
+        "canonical": "#faf9f7",
+        "description": "Root workspace background (--fondo) beneath surface cards; shifts to #0b0a0e in dark mode (with sunken #0f0e13 sidebar).",
+        "tonalRamp": [
+          "oklch(15% 0.008 80)",
+          "oklch(27% 0.008 80)",
+          "oklch(41% 0.008 80)",
+          "oklch(55% 0.007 80)",
+          "oklch(69% 0.006 80)",
+          "oklch(82% 0.005 80)",
+          "oklch(92% 0.004 80)",
+          "oklch(98% 0.003 80)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Pure Surface",
+        "canonical": "#ffffff",
+        "description": "Cards (--superficie), light sidebar (--lateral), inputs (--campo), and active segmented tabs (--segmento-activo). Dark mode: --superficie #131219, --campo #17161d, --segmento-activo #2f2e38.",
+        "tonalRamp": [
+          "oklch(18% 0.012 280)",
+          "oklch(30% 0.012 280)",
+          "oklch(44% 0.010 280)",
+          "oklch(58% 0.008 280)",
+          "oklch(72% 0.006 280)",
+          "oklch(84% 0.004 280)",
+          "oklch(93% 0.002 280)",
+          "oklch(100% 0 0)"
+        ]
+      },
+      "surface-subtle": {
+        "role": "neutral",
+        "displayName": "Subtle Surface",
+        "canonical": "#f5f4f1",
+        "description": "Secondary button hover, disabled inputs, and recessed wells (--superficie-suave); shifts to #1b1a22 in dark mode.",
+        "tonalRamp": [
+          "oklch(16% 0.008 85)",
+          "oklch(28% 0.008 85)",
+          "oklch(42% 0.008 85)",
+          "oklch(56% 0.007 85)",
+          "oklch(70% 0.006 85)",
+          "oklch(83% 0.005 85)",
+          "oklch(92% 0.004 85)",
+          "oklch(97% 0.003 85)"
+        ]
+      },
+      "surface-hover": {
+        "role": "neutral",
+        "displayName": "Hover & Track Surface",
+        "canonical": "#eeece8",
+        "description": "Row/icon hover (--superficie-hover), neutral status pills, and segmented control tracks (--segmento). Dark mode: --superficie-hover #25232f, --segmento #1b1a22.",
+        "tonalRamp": [
+          "oklch(16% 0.009 80)",
+          "oklch(28% 0.009 80)",
+          "oklch(42% 0.009 80)",
+          "oklch(56% 0.008 80)",
+          "oklch(70% 0.007 80)",
+          "oklch(82% 0.006 80)",
+          "oklch(91% 0.005 80)",
+          "oklch(95% 0.004 80)"
+        ]
+      },
+      "vezza-ink": {
+        "role": "neutral",
+        "displayName": "Vezza Ink",
+        "canonical": "#13121a",
+        "description": "Primary foreground ink (--texto) and Vezza logo wordmark (--vezza-tinta); shifts to #f5f5f7 in dark mode.",
+        "tonalRamp": [
+          "oklch(18% 0.015 280)",
+          "oklch(29% 0.018 280)",
+          "oklch(41% 0.018 280)",
+          "oklch(54% 0.016 280)",
+          "oklch(67% 0.013 280)",
+          "oklch(79% 0.010 280)",
+          "oklch(89% 0.006 280)",
+          "oklch(96% 0.003 280)"
+        ]
+      },
+      "ink-secondary": {
+        "role": "neutral",
+        "displayName": "Secondary Slate Ink",
+        "canonical": "#45444e",
+        "description": "Supporting copy, resting sidebar links, and ghost button labels (--texto-suave); shifts to #d3d2da in dark mode.",
+        "tonalRamp": [
+          "oklch(18% 0.014 282)",
+          "oklch(29% 0.016 282)",
+          "oklch(39% 0.016 282)",
+          "oklch(52% 0.015 282)",
+          "oklch(65% 0.013 282)",
+          "oklch(78% 0.010 282)",
+          "oklch(88% 0.006 282)",
+          "oklch(96% 0.003 282)"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Muted Slate Ink",
+        "canonical": "#6a6877",
+        "description": "Helper text (.ayuda), table headers, metadata labels, resting icons (--texto-tenue), and hovered input borders (--borde-hover). Dark mode: #9f9dae / #8c899f.",
+        "tonalRamp": [
+          "oklch(18% 0.015 284)",
+          "oklch(30% 0.018 284)",
+          "oklch(42% 0.020 284)",
+          "oklch(53% 0.020 284)",
+          "oklch(66% 0.017 284)",
+          "oklch(78% 0.012 284)",
+          "oklch(89% 0.007 284)",
+          "oklch(96% 0.003 284)"
+        ]
+      },
+      "ink-placeholder": {
+        "role": "neutral",
+        "displayName": "Placeholder Slate",
+        "canonical": "#706e7d",
+        "description": "WCAG AA (≥4.5:1) form and search input placeholder ink (--texto-placeholder); shifts to #89869b in dark mode.",
+        "tonalRamp": [
+          "oklch(18% 0.015 284)",
+          "oklch(30% 0.018 284)",
+          "oklch(43% 0.020 284)",
+          "oklch(55% 0.020 284)",
+          "oklch(67% 0.017 284)",
+          "oklch(79% 0.012 284)",
+          "oklch(89% 0.007 284)",
+          "oklch(96% 0.003 284)"
+        ]
+      },
+      "border-subtle": {
+        "role": "neutral",
+        "displayName": "Hairline Border",
+        "canonical": "#e6e5ea",
+        "description": "Section dividers (--borde) and resting card/table borders (--borde-tarjeta). Dark mode: --borde #24232e, --borde-tarjeta #22202b.",
+        "tonalRamp": [
+          "oklch(18% 0.012 284)",
+          "oklch(30% 0.012 284)",
+          "oklch(44% 0.011 284)",
+          "oklch(58% 0.010 284)",
+          "oklch(71% 0.009 284)",
+          "oklch(83% 0.008 284)",
+          "oklch(92% 0.006 284)",
+          "oklch(97% 0.003 284)"
+        ]
+      },
+      "border-strong": {
+        "role": "neutral",
+        "displayName": "Strong Border",
+        "canonical": "#d7d6db",
+        "description": "Secondary button borders, dashed empty states, and scrollbar thumbs (--borde-fuerte); shifts to #33323d in dark mode.",
+        "tonalRamp": [
+          "oklch(18% 0.012 284)",
+          "oklch(30% 0.012 284)",
+          "oklch(44% 0.011 284)",
+          "oklch(58% 0.010 284)",
+          "oklch(71% 0.009 284)",
+          "oklch(83% 0.008 284)",
+          "oklch(88% 0.006 284)",
+          "oklch(96% 0.003 284)"
+        ]
+      },
+      "border-field": {
+        "role": "neutral",
+        "displayName": "Field Border",
+        "canonical": "#8f8d9b",
+        "description": "High-contrast (≥3:1) stroke (--borde-campo) for text inputs, selects, and textareas; shifts to #67647b in dark mode.",
+        "tonalRamp": [
+          "oklch(18% 0.015 285)",
+          "oklch(30% 0.018 285)",
+          "oklch(43% 0.020 285)",
+          "oklch(55% 0.019 285)",
+          "oklch(65% 0.017 285)",
+          "oklch(78% 0.012 285)",
+          "oklch(89% 0.007 285)",
+          "oklch(96% 0.003 285)"
+        ]
+      },
+      "status-ok": {
+        "role": "semantic",
+        "displayName": "Paid & Visible Green",
+        "canonical": "#15803d",
+        "description": "Accessible green ink (--ok) for Pagado and Visible pills, success notices, and positive KPI changes; shifts to #4ade80 in dark mode.",
+        "tonalRamp": [
+          "oklch(18% 0.06 148)",
+          "oklch(29% 0.11 148)",
+          "oklch(41% 0.15 148)",
+          "oklch(53% 0.17 148)",
+          "oklch(65% 0.15 148)",
+          "oklch(77% 0.10 148)",
+          "oklch(88% 0.05 148)",
+          "oklch(96% 0.02 148)"
+        ]
+      },
+      "status-ok-solid": {
+        "role": "semantic",
+        "displayName": "Solid Green",
+        "canonical": "#16a34a",
+        "description": "Solid green fill (--ok-solido) for completed step badges and dashboard chart series; shifts to #22c55e in dark mode.",
+        "tonalRamp": [
+          "oklch(18% 0.06 148)",
+          "oklch(29% 0.11 148)",
+          "oklch(42% 0.16 148)",
+          "oklch(56% 0.18 148)",
+          "oklch(68% 0.15 148)",
+          "oklch(79% 0.10 148)",
+          "oklch(89% 0.05 148)",
+          "oklch(96% 0.02 148)"
+        ]
+      },
+      "status-ok-soft": {
+        "role": "semantic",
+        "displayName": "Green Wash",
+        "canonical": "rgb(22 163 74 / .09)",
+        "description": "Soft green background (--ok-fondo) for Pagado/Visible pills and success notices; rgb(34 197 94 / .12) in dark mode.",
+        "tonalRamp": [
+          "oklch(20% 0.05 148)",
+          "oklch(32% 0.10 148)",
+          "oklch(45% 0.14 148)",
+          "oklch(58% 0.15 148)",
+          "oklch(70% 0.12 148)",
+          "oklch(81% 0.08 148)",
+          "oklch(90% 0.04 148)",
+          "oklch(96% 0.018 148)"
+        ]
+      },
+      "status-error": {
+        "role": "semantic",
+        "displayName": "Danger & Cancelled Red",
+        "canonical": "#b91c1c",
+        "description": "Error text, out-of-stock indicator, and cancelled-order ink (--error, --peligro-hover); shifts to #f87171 in dark mode.",
+        "tonalRamp": [
+          "oklch(18% 0.07 27)",
+          "oklch(30% 0.13 27)",
+          "oklch(43% 0.18 27)",
+          "oklch(55% 0.21 27)",
+          "oklch(67% 0.16 27)",
+          "oklch(79% 0.10 27)",
+          "oklch(89% 0.05 27)",
+          "oklch(96% 0.02 27)"
+        ]
+      },
+      "status-error-solid": {
+        "role": "semantic",
+        "displayName": "Solid Red",
+        "canonical": "#dc2626",
+        "description": "Destructive primary button (--peligro), unread order counter badge, and validation border (--error-solido); #ef4444 for --error-solido in dark mode.",
+        "tonalRamp": [
+          "oklch(18% 0.07 27)",
+          "oklch(31% 0.14 27)",
+          "oklch(45% 0.19 27)",
+          "oklch(58% 0.22 27)",
+          "oklch(69% 0.16 27)",
+          "oklch(80% 0.10 27)",
+          "oklch(90% 0.05 27)",
+          "oklch(96% 0.02 27)"
+        ]
+      },
+      "status-error-soft": {
+        "role": "semantic",
+        "displayName": "Red Wash",
+        "canonical": "rgb(220 38 38 / .07)",
+        "description": "Soft red background (--error-fondo) for Cancelado pills, error notices, and inline delete confirmations; rgb(239 68 68 / .12) in dark mode.",
+        "tonalRamp": [
+          "oklch(20% 0.06 27)",
+          "oklch(33% 0.12 27)",
+          "oklch(46% 0.16 27)",
+          "oklch(59% 0.17 27)",
+          "oklch(71% 0.13 27)",
+          "oklch(82% 0.08 27)",
+          "oklch(91% 0.04 27)",
+          "oklch(96% 0.018 27)"
+        ]
+      },
+      "status-amber": {
+        "role": "semantic",
+        "displayName": "Low-Stock Amber",
+        "canonical": "#a15c07",
+        "description": "Accessible warning ink (--ambar) for low-stock unit badges, unsaved-change text, and plan-lock notices; shifts to #fbbf24 in dark mode.",
+        "tonalRamp": [
+          "oklch(18% 0.05 72)",
+          "oklch(30% 0.09 72)",
+          "oklch(44% 0.13 72)",
+          "oklch(58% 0.15 72)",
+          "oklch(72% 0.16 75)",
+          "oklch(82% 0.12 78)",
+          "oklch(90% 0.06 80)",
+          "oklch(96% 0.02 82)"
+        ]
+      },
+      "status-amber-solid": {
+        "role": "semantic",
+        "displayName": "Solid Amber",
+        "canonical": "#f59e0b",
+        "description": "Featured product star, unsaved indicator dot, low-stock section dot, and third chart series (--ambar-solido) across both themes.",
+        "tonalRamp": [
+          "oklch(20% 0.05 75)",
+          "oklch(33% 0.10 75)",
+          "oklch(47% 0.14 75)",
+          "oklch(62% 0.16 75)",
+          "oklch(76% 0.17 75)",
+          "oklch(85% 0.12 78)",
+          "oklch(91% 0.06 80)",
+          "oklch(96% 0.02 82)"
+        ]
+      },
+      "status-amber-soft": {
+        "role": "semantic",
+        "displayName": "Amber Wash",
+        "canonical": "rgb(245 158 11 / .13)",
+        "description": "Soft amber background (--ambar-fondo) for low-stock badges (.pastilla-ambar) and compact plan-lock banners; rgb(245 158 11 / .14) in dark mode.",
+        "tonalRamp": [
+          "oklch(20% 0.05 75)",
+          "oklch(33% 0.09 75)",
+          "oklch(47% 0.13 75)",
+          "oklch(61% 0.15 75)",
+          "oklch(75% 0.14 75)",
+          "oklch(84% 0.10 78)",
+          "oklch(91% 0.05 80)",
+          "oklch(96% 0.02 82)"
+        ]
+      },
+      "status-shipped": {
+        "role": "semantic",
+        "displayName": "Shipped Fuchsia",
+        "canonical": "#a21caf",
+        "description": "Shipped order status ink (--violeta), shifted to warm magenta-fuchsia so it stays visually distinct from Vezza Indigo; shifts to #f0abfc in dark mode.",
+        "tonalRamp": [
+          "oklch(18% 0.07 325)",
+          "oklch(30% 0.14 325)",
+          "oklch(43% 0.20 325)",
+          "oklch(54% 0.23 325)",
+          "oklch(67% 0.18 325)",
+          "oklch(79% 0.12 325)",
+          "oklch(89% 0.06 325)",
+          "oklch(96% 0.02 325)"
+        ]
+      },
+      "status-shipped-soft": {
+        "role": "semantic",
+        "displayName": "Fuchsia Wash",
+        "canonical": "rgb(192 38 211 / .09)",
+        "description": "Soft fuchsia background (--violeta-fondo) for Enviado order pills; rgb(217 70 239 / .16) in dark mode.",
+        "tonalRamp": [
+          "oklch(20% 0.06 325)",
+          "oklch(33% 0.12 325)",
+          "oklch(46% 0.17 325)",
+          "oklch(58% 0.19 325)",
+          "oklch(70% 0.14 325)",
+          "oklch(81% 0.09 325)",
+          "oklch(90% 0.04 325)",
+          "oklch(96% 0.018 325)"
+        ]
+      },
+      "store-accent": {
+        "role": "primary",
+        "displayName": "Store Accent",
+        "canonical": "#18181b",
+        "description": "Default of --acento: replaced by each store's main color. Primary button, announcement bar, category ring, bag count, selected option. Text on it is --acento-texto (#ffffff).",
+        "tonalRamp": [
+          "oklch(16% 0.007 286)",
+          "oklch(27% 0.011 286)",
+          "oklch(38% 0.014 286)",
+          "oklch(49% 0.018 286)",
+          "oklch(60% 0.018 286)",
+          "oklch(72% 0.014 286)",
+          "oklch(84% 0.01 286)",
+          "oklch(95% 0.007 286)"
+        ],
+        "system": "storefront"
+      },
+      "store-accent-text": {
+        "role": "neutral",
+        "displayName": "Text on Accent",
+        "canonical": "#ffffff",
+        "description": "--acento-texto: whatever sits on the accent.",
+        "tonalRamp": [
+          "oklch(16% 0.0 286)",
+          "oklch(27% 0.0 286)",
+          "oklch(38% 0.0 286)",
+          "oklch(49% 0.0 286)",
+          "oklch(60% 0.0 286)",
+          "oklch(72% 0.0 286)",
+          "oklch(84% 0.0 286)",
+          "oklch(95% 0.0 286)"
+        ],
+        "system": "storefront"
+      },
+      "store-bg": {
+        "role": "neutral",
+        "displayName": "Store Page",
+        "canonical": "#ffffff",
+        "description": "--fondo: page and header base (header fill --vidrio is this at 88%).",
+        "tonalRamp": [
+          "oklch(16% 0.001 286)",
+          "oklch(27% 0.002 286)",
+          "oklch(38% 0.003 286)",
+          "oklch(49% 0.004 286)",
+          "oklch(60% 0.004 286)",
+          "oklch(72% 0.003 286)",
+          "oklch(84% 0.002 286)",
+          "oklch(95% 0.001 286)"
+        ],
+        "system": "storefront"
+      },
+      "store-surface": {
+        "role": "neutral",
+        "displayName": "Store Surface",
+        "canonical": "#f5f5f6",
+        "description": "--superficie: chips, footer, search pill, checkout page.",
+        "tonalRamp": [
+          "oklch(16% 0.002 286)",
+          "oklch(27% 0.003 286)",
+          "oklch(38% 0.004 286)",
+          "oklch(49% 0.005 286)",
+          "oklch(60% 0.005 286)",
+          "oklch(72% 0.004 286)",
+          "oklch(84% 0.003 286)",
+          "oklch(95% 0.002 286)"
+        ],
+        "system": "storefront"
+      },
+      "store-surface-hover": {
+        "role": "neutral",
+        "displayName": "Store Surface Hover",
+        "canonical": "#ececee",
+        "description": "--superficie-hover: hover and skeletons.",
+        "tonalRamp": [
+          "oklch(16% 0.002 286)",
+          "oklch(27% 0.003 286)",
+          "oklch(38% 0.004 286)",
+          "oklch(49% 0.005 286)",
+          "oklch(60% 0.005 286)",
+          "oklch(72% 0.004 286)",
+          "oklch(84% 0.003 286)",
+          "oklch(95% 0.002 286)"
+        ],
+        "system": "storefront"
+      },
+      "store-text": {
+        "role": "neutral",
+        "displayName": "Store Ink",
+        "canonical": "#18181b",
+        "description": "--texto: text and the bag circle fill.",
+        "tonalRamp": [
+          "oklch(16% 0.007 286)",
+          "oklch(27% 0.011 286)",
+          "oklch(38% 0.014 286)",
+          "oklch(49% 0.018 286)",
+          "oklch(60% 0.018 286)",
+          "oklch(72% 0.014 286)",
+          "oklch(84% 0.01 286)",
+          "oklch(95% 0.007 286)"
+        ],
+        "system": "storefront"
+      },
+      "store-text-soft": {
+        "role": "neutral",
+        "displayName": "Store Ink Soft",
+        "canonical": "#4f4f57",
+        "description": "--texto-suave: supporting copy.",
+        "tonalRamp": [
+          "oklch(16% 0.007 286)",
+          "oklch(27% 0.011 286)",
+          "oklch(38% 0.014 286)",
+          "oklch(49% 0.018 286)",
+          "oklch(60% 0.018 286)",
+          "oklch(72% 0.014 286)",
+          "oklch(84% 0.01 286)",
+          "oklch(95% 0.007 286)"
+        ],
+        "system": "storefront"
+      },
+      "store-text-muted": {
+        "role": "neutral",
+        "displayName": "Store Ink Muted",
+        "canonical": "#6b6b74",
+        "description": "--texto-tenue: metadata, struck-through prices.",
+        "tonalRamp": [
+          "oklch(16% 0.007 286)",
+          "oklch(27% 0.011 286)",
+          "oklch(38% 0.014 286)",
+          "oklch(49% 0.018 286)",
+          "oklch(60% 0.018 286)",
+          "oklch(72% 0.014 286)",
+          "oklch(84% 0.01 286)",
+          "oklch(95% 0.007 286)"
+        ],
+        "system": "storefront"
+      },
+      "store-border": {
+        "role": "neutral",
+        "displayName": "Store Hairline",
+        "canonical": "#e7e7ea",
+        "description": "--borde: header, dividers, footer.",
+        "tonalRamp": [
+          "oklch(16% 0.002 286)",
+          "oklch(27% 0.003 286)",
+          "oklch(38% 0.004 286)",
+          "oklch(49% 0.005 286)",
+          "oklch(60% 0.005 286)",
+          "oklch(72% 0.004 286)",
+          "oklch(84% 0.003 286)",
+          "oklch(95% 0.002 286)"
+        ],
+        "system": "storefront"
+      },
+      "store-border-strong": {
+        "role": "neutral",
+        "displayName": "Store Hairline Strong",
+        "canonical": "#d4d4d8",
+        "description": "--borde-fuerte: outline buttons, chips, card border frame.",
+        "tonalRamp": [
+          "oklch(16% 0.003 286)",
+          "oklch(27% 0.005 286)",
+          "oklch(38% 0.007 286)",
+          "oklch(49% 0.009 286)",
+          "oklch(60% 0.009 286)",
+          "oklch(72% 0.007 286)",
+          "oklch(84% 0.005 286)",
+          "oklch(95% 0.003 286)"
+        ],
+        "system": "storefront"
+      },
+      "store-border-field": {
+        "role": "neutral",
+        "displayName": "Store Field Border",
+        "canonical": "#8f8f99",
+        "description": "--borde-campo: 3:1 border of inputs.",
+        "tonalRamp": [
+          "oklch(16% 0.007 286)",
+          "oklch(27% 0.011 286)",
+          "oklch(38% 0.014 286)",
+          "oklch(49% 0.018 286)",
+          "oklch(60% 0.018 286)",
+          "oklch(72% 0.014 286)",
+          "oklch(84% 0.01 286)",
+          "oklch(95% 0.007 286)"
+        ],
+        "system": "storefront"
+      },
+      "store-sale": {
+        "role": "tertiary",
+        "displayName": "Sale Orange",
+        "canonical": "#c2410c",
+        "description": "--oferta: discount tag, white text.",
+        "tonalRamp": [
+          "oklch(16% 0.059 45)",
+          "oklch(27% 0.091 45)",
+          "oklch(38% 0.122 45)",
+          "oklch(49% 0.153 45)",
+          "oklch(60% 0.156 45)",
+          "oklch(72% 0.122 45)",
+          "oklch(84% 0.088 45)",
+          "oklch(95% 0.057 45)"
+        ],
+        "system": "storefront"
+      },
+      "store-sale-wash": {
+        "role": "tertiary",
+        "displayName": "Sale Wash",
+        "canonical": "#fff1e6",
+        "description": "--oferta-fondo.",
+        "tonalRamp": [
+          "oklch(16% 0.017 55)",
+          "oklch(27% 0.027 55)",
+          "oklch(38% 0.036 55)",
+          "oklch(49% 0.045 55)",
+          "oklch(60% 0.046 55)",
+          "oklch(72% 0.036 55)",
+          "oklch(84% 0.026 55)",
+          "oklch(95% 0.017 55)"
+        ],
+        "system": "storefront"
+      },
+      "store-ok": {
+        "role": "semantic",
+        "displayName": "Paid Green",
+        "canonical": "#15803d",
+        "description": "--ok: transfer price (70% mixed into the store text), free shipping.",
+        "tonalRamp": [
+          "oklch(16% 0.052 150)",
+          "oklch(27% 0.08 150)",
+          "oklch(38% 0.107 150)",
+          "oklch(49% 0.135 150)",
+          "oklch(60% 0.137 150)",
+          "oklch(72% 0.107 150)",
+          "oklch(84% 0.077 150)",
+          "oklch(95% 0.05 150)"
+        ],
+        "system": "storefront"
+      },
+      "store-ok-wash": {
+        "role": "semantic",
+        "displayName": "Paid Wash",
+        "canonical": "#ecfdf3",
+        "description": "--ok-fondo.",
+        "tonalRamp": [
+          "oklch(16% 0.014 150)",
+          "oklch(27% 0.021 150)",
+          "oklch(38% 0.029 150)",
+          "oklch(49% 0.036 150)",
+          "oklch(60% 0.037 150)",
+          "oklch(72% 0.029 150)",
+          "oklch(84% 0.021 150)",
+          "oklch(95% 0.013 150)"
+        ],
+        "system": "storefront"
+      },
+      "store-warning": {
+        "role": "semantic",
+        "displayName": "Stock Amber",
+        "canonical": "#a15c07",
+        "description": "--aviso: few-units tag, checkout notices.",
+        "tonalRamp": [
+          "oklch(16% 0.042 70)",
+          "oklch(27% 0.064 70)",
+          "oklch(38% 0.086 70)",
+          "oklch(49% 0.108 70)",
+          "oklch(60% 0.11 70)",
+          "oklch(72% 0.086 70)",
+          "oklch(84% 0.062 70)",
+          "oklch(95% 0.04 70)"
+        ],
+        "system": "storefront"
+      },
+      "store-warning-wash": {
+        "role": "semantic",
+        "displayName": "Stock Wash",
+        "canonical": "#fffbeb",
+        "description": "--aviso-fondo.",
+        "tonalRamp": [
+          "oklch(16% 0.017 90)",
+          "oklch(27% 0.027 90)",
+          "oklch(38% 0.036 90)",
+          "oklch(49% 0.045 90)",
+          "oklch(60% 0.046 90)",
+          "oklch(72% 0.036 90)",
+          "oklch(84% 0.026 90)",
+          "oklch(95% 0.017 90)"
+        ],
+        "system": "storefront"
+      },
+      "store-error": {
+        "role": "semantic",
+        "displayName": "Store Error Red",
+        "canonical": "#b91c1c",
+        "description": "--error.",
+        "tonalRamp": [
+          "oklch(16% 0.066 27)",
+          "oklch(27% 0.101 27)",
+          "oklch(38% 0.136 27)",
+          "oklch(49% 0.171 27)",
+          "oklch(60% 0.174 27)",
+          "oklch(72% 0.136 27)",
+          "oklch(84% 0.098 27)",
+          "oklch(95% 0.063 27)"
+        ],
+        "system": "storefront"
+      },
+      "store-focus-ring": {
+        "role": "semantic",
+        "displayName": "Focus Blue",
+        "canonical": "#2563eb",
+        "description": "--anillo: keyboard focus, 2px outline with white 5px halo.",
+        "tonalRamp": [
+          "oklch(16% 0.07 262)",
+          "oklch(27% 0.107 262)",
+          "oklch(38% 0.143 262)",
+          "oklch(49% 0.18 262)",
+          "oklch(60% 0.183 262)",
+          "oklch(72% 0.143 262)",
+          "oklch(84% 0.103 262)",
+          "oklch(95% 0.067 262)"
+        ],
+        "system": "storefront"
+      },
+      "store-whatsapp": {
+        "role": "semantic",
+        "displayName": "WhatsApp Green",
+        "canonical": "#1faa53",
+        "description": "--whatsapp: floating button.",
+        "tonalRamp": [
+          "oklch(16% 0.059 150)",
+          "oklch(27% 0.091 150)",
+          "oklch(38% 0.122 150)",
+          "oklch(49% 0.153 150)",
+          "oklch(60% 0.156 150)",
+          "oklch(72% 0.122 150)",
+          "oklch(84% 0.088 150)",
+          "oklch(95% 0.057 150)"
+        ],
+        "system": "storefront"
+      },
+      "store-whatsapp-deep": {
+        "role": "semantic",
+        "displayName": "WhatsApp Deep",
+        "canonical": "#0f7a3f",
+        "description": "--whatsapp-oscuro: hover and inquiry link, darkened for contrast on white.",
+        "tonalRamp": [
+          "oklch(16% 0.045 152)",
+          "oklch(27% 0.069 152)",
+          "oklch(38% 0.093 152)",
+          "oklch(49% 0.117 152)",
+          "oklch(60% 0.119 152)",
+          "oklch(72% 0.093 152)",
+          "oklch(84% 0.067 152)",
+          "oklch(95% 0.043 152)"
+        ],
+        "system": "storefront"
+      },
+      "store-feature-text": {
+        "role": "neutral",
+        "displayName": "Feature White",
+        "canonical": "#ffffff",
+        "description": "--f-texto: type on feature strips; sits on the black gradient, not the store palette.",
+        "tonalRamp": [
+          "oklch(16% 0.0 286)",
+          "oklch(27% 0.0 286)",
+          "oklch(38% 0.0 286)",
+          "oklch(49% 0.0 286)",
+          "oklch(60% 0.0 286)",
+          "oklch(72% 0.0 286)",
+          "oklch(84% 0.0 286)",
+          "oklch(95% 0.0 286)"
+        ],
+        "system": "storefront"
+      },
+      "store-feature-soldout": {
+        "role": "neutral",
+        "displayName": "Feature Sold Out",
+        "canonical": "#232327",
+        "description": "Sold-out feature strip backing.",
+        "tonalRamp": [
+          "oklch(16% 0.003 286)",
+          "oklch(27% 0.005 286)",
+          "oklch(38% 0.007 286)",
+          "oklch(49% 0.009 286)",
+          "oklch(60% 0.009 286)",
+          "oklch(72% 0.007 286)",
+          "oklch(84% 0.005 286)",
+          "oklch(95% 0.003 286)"
+        ],
+        "system": "storefront"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display Metric",
+        "style": "normal",
+        "purpose": "Tabular KPI figures (.numero-tarjeta strong, .dato strong) at 1.75rem desktop / 1.5rem mobile."
+      },
+      "headline": {
+        "displayName": "Page Headline",
+        "style": "normal",
+        "purpose": "Primary page h1 titles inside .encabezado at 1.625rem desktop / 1.5rem mobile, balanced wrapping."
+      },
+      "title": {
+        "displayName": "Card & Section Title",
+        "style": "normal",
+        "purpose": "Card and section h2 headings at 1.0625rem (h3 subsections at 0.9375rem)."
+      },
+      "body": {
+        "displayName": "Body & Table Copy",
+        "style": "normal",
+        "purpose": "Default 15px operational copy with cv11/ss03 features; tables/inputs use 0.9063rem and buttons/labels 0.875rem."
+      },
+      "label": {
+        "displayName": "Status & Metadata Label",
+        "style": "normal",
+        "purpose": "Status pills (.pastilla at 0.75rem), table headers (.tabla th at 0.78rem), and helper captions (.ayuda at 0.8125rem)."
+      },
+      "mono": {
+        "displayName": "Monospace Data",
+        "style": "normal",
+        "purpose": "SKUs, generated credentials, hex color codes, DNS records, and custom CSS."
+      },
+      "store-display": {
+        "displayName": "Store Display",
+        "style": "normal",
+        "purpose": "Page h1 (700, clamp(1.75rem, 3.6vw, 2.375rem), -0.032em). Block titles go to clamp(1.875rem, 4.2vw, 3rem) or clamp(2.375rem, 7vw, 5rem); hero up to clamp(2.25rem, 5.6vw, 4.5rem).",
+        "system": "storefront"
+      },
+      "store-headline": {
+        "displayName": "Store Headline",
+        "style": "normal",
+        "purpose": "Section titles (.titulo-seccion, 650, clamp(1.375rem, 2.6vw, 1.75rem)).",
+        "system": "storefront"
+      },
+      "store-title": {
+        "displayName": "Store Title",
+        "style": "normal",
+        "purpose": "h2 (1.15rem), strip names (1.0625rem, .9375rem at <=480px), checkout steps (1.1875rem).",
+        "system": "storefront"
+      },
+      "store-body": {
+        "displayName": "Store Body",
+        "style": "normal",
+        "purpose": "Page text 1rem/1.55, -0.011em; descriptions .9375rem/1.65.",
+        "system": "storefront"
+      },
+      "store-price": {
+        "displayName": "Store Price",
+        "style": "normal",
+        "purpose": "Tile pill price .9375rem (.875rem at <=480px); strip price clamp(.875rem, calc((100cqi - 2 * var(--f-lado)) / 7.5), 1.625rem) measured against the strip's own width (1.125rem cap at <=480px; clamp(1.25rem, 2vw, 1.625rem) only as fallback without container units); 650, tabular-nums, in the title face.",
+        "system": "storefront"
+      },
+      "store-label": {
+        "displayName": "Store Label",
+        "style": "normal",
+        "purpose": "Tags on photos, .75rem 700; cart count .6875rem.",
+        "system": "storefront"
+      },
+      "store-family-poppins": {
+        "displayName": "Poppins (Moderna)",
+        "style": "normal",
+        "purpose": "Menu option \"Moderna\" in FUENTES (src/diseno.js). Poppins for titles and text; round and friendly. Loaded from Google Fonts 400-700 only when the store picks it. Chosen per store; the default is the system stack (SF Pro on Apple, then Inter).",
+        "system": "storefront"
+      },
+      "store-family-montserrat": {
+        "displayName": "Montserrat (Geométrica)",
+        "style": "normal",
+        "purpose": "Menu option \"Geométrica\" in FUENTES (src/diseno.js). Montserrat for titles and text; firm, straight lines. Chosen per store; the default is the system stack (SF Pro on Apple, then Inter).",
+        "system": "storefront"
+      },
+      "store-family-nunito": {
+        "displayName": "Nunito (Suave)",
+        "style": "normal",
+        "purpose": "Menu option \"Suave\" in FUENTES (src/diseno.js). Nunito for titles and text; rounded endings. Chosen per store; the default is the system stack (SF Pro on Apple, then Inter).",
+        "system": "storefront"
+      },
+      "store-family-space-grotesk": {
+        "displayName": "Space Grotesk (Técnica)",
+        "style": "normal",
+        "purpose": "Menu option \"Técnica\" in FUENTES (src/diseno.js). Space Grotesk for titles and text; precise, for technology. Chosen per store; the default is the system stack (SF Pro on Apple, then Inter).",
+        "system": "storefront"
+      },
+      "store-family-oswald": {
+        "displayName": "Oswald (Impacto)",
+        "style": "normal",
+        "purpose": "Menu option \"Impacto\" in FUENTES (src/diseno.js). Oswald titles (500-700) over system text; tall and narrow for offers and sports. Chosen per store; the default is the system stack (SF Pro on Apple, then Inter).",
+        "system": "storefront"
+      },
+      "store-family-playfair-display": {
+        "displayName": "Playfair Display (Elegante)",
+        "style": "normal",
+        "purpose": "Menu option \"Elegante\" in FUENTES (src/diseno.js). Playfair Display titles (600-700) over system text; serif. Chosen per store; the default is the system stack (SF Pro on Apple, then Inter).",
+        "system": "storefront"
+      },
+      "store-family-cormorant-garamond": {
+        "displayName": "Cormorant Garamond (Editorial)",
+        "style": "normal",
+        "purpose": "Menu option \"Editorial\" in FUENTES (src/diseno.js). Cormorant Garamond titles (600-700) over system text; fashion-magazine thin serif. Chosen per store; the default is the system stack (SF Pro on Apple, then Inter).",
+        "system": "storefront"
+      },
+      "store-family-lora": {
+        "displayName": "Lora (Clásica)",
+        "style": "normal",
+        "purpose": "Menu option \"Clásica\" in FUENTES (src/diseno.js). Lora titles (500-700) over system text; warm serif. Chosen per store; the default is the system stack (SF Pro on Apple, then Inter).",
+        "system": "storefront"
+      },
+      "store-family-fraunces": {
+        "displayName": "Fraunces (Artesanal)",
+        "style": "normal",
+        "purpose": "Menu option \"Artesanal\" in FUENTES (src/diseno.js). Fraunces titles (600-700) over system text; workshop character. Chosen per store; the default is the system stack (SF Pro on Apple, then Inter).",
+        "system": "storefront"
+      }
+    },
+    "shadows": [
+      {
+        "name": "sombra",
+        "value": "0 1px 2px rgb(16 16 24 / .04)",
+        "purpose": "Default contact shadow on resting cards (.tarjeta, .numero-tarjeta) and table containers (.tabla-contenedor). Dark mode: 0 1px 2px rgb(0 0 0 / .4)."
+      },
+      {
+        "name": "sombra-boton",
+        "value": "0 1px 2px rgb(16 16 24 / .06)",
+        "purpose": "Crisp edge shadow on primary, secondary, and soft-danger buttons (paired with top inset 0 1px 0 rgb(255 255 255 / .1) on primary). Dark mode: 0 1px 2px rgb(0 0 0 / .3)."
+      },
+      {
+        "name": "sombra-alta",
+        "value": "0 1px 2px rgb(16 16 24 / .04), 0 8px 20px -8px rgb(16 16 24 / .14)",
+        "purpose": "Hover lift on interactive KPI/dashboard cards and resting depth on centered .ingreso auth cards. Dark mode: 0 1px 2px rgb(0 0 0 / .4), 0 10px 24px -10px rgb(0 0 0 / .7)."
+      },
+      {
+        "name": "sombra-flotante",
+        "value": "0 0 0 1px rgb(16 16 24 / .05), 0 18px 44px -12px rgb(16 16 24 / .24)",
+        "purpose": "Reserved strictly for floating overlays: action popovers, mobile slide-over drawer, sticky bulk/save bars, and preview dialogs. Dark mode: 0 0 0 1px rgb(255 255 255 / .07), 0 22px 54px -14px rgb(0 0 0 / .75)."
+      },
+      {
+        "name": "foco",
+        "value": "0 0 0 3px rgb(59 46 228 / .22)",
+        "purpose": "Keyboard focus halo around inputs, selects, switches, and radio cards alongside --primario border. Dark mode: 0 0 0 3px rgb(122 114 255 / .45)."
+      },
+      {
+        "name": "store-precio-pildora",
+        "value": "0 1px 4px rgb(0 0 0 / .18)",
+        "purpose": "Storefront: the price pill floating on the tile photo.",
+        "system": "storefront"
+      },
+      {
+        "name": "store-sombra",
+        "value": "0 1px 2px rgb(16 16 24 / .04), 0 1px 1px rgb(16 16 24 / .02)",
+        "purpose": "Storefront: contact shadow.",
+        "system": "storefront"
+      },
+      {
+        "name": "store-sombra-alta",
+        "value": "0 2px 6px rgb(16 16 24 / .05), 0 16px 36px -14px rgb(16 16 24 / .22)",
+        "purpose": "Storefront: the 'shadow' frame of product cards.",
+        "system": "storefront"
+      },
+      {
+        "name": "store-sombra-flotante",
+        "value": "0 0 0 1px rgb(16 16 24 / .06), 0 24px 56px -16px rgb(16 16 24 / .3)",
+        "purpose": "Storefront: submenus, mobile menu, cart panel, sliding-row arrows.",
+        "system": "storefront"
+      },
+      {
+        "name": "store-cabecera-scroll",
+        "value": "0 6px 20px -14px rgb(0 0 0 / .2)",
+        "purpose": "Storefront: header shadow that appears over the first 80px of scroll (scroll-driven, progressive).",
+        "system": "storefront"
+      },
+      {
+        "name": "store-foto-borde",
+        "value": "inset 0 0 0 1px rgb(0 0 0 / .05)",
+        "purpose": "Storefront: hairline inside photos so white photos separate from a white page.",
+        "system": "storefront"
+      },
+      {
+        "name": "store-anillo-categoria",
+        "value": "0 0 0 3px var(--fondo), 0 0 0 5px var(--acento)",
+        "purpose": "Storefront: category circle ring (turns --texto on hover).",
+        "system": "storefront"
+      },
+      {
+        "name": "store-foco",
+        "value": "0 0 0 3px rgb(37 99 235 / .25)",
+        "purpose": "Storefront: focus halo on fields; links and buttons use a 2px --anillo outline plus a white 5px halo.",
+        "system": "storefront"
+      }
+    ],
+    "motion": [
+      {
+        "name": "suave",
+        "value": "cubic-bezier(.2, .8, .2, 1)",
+        "purpose": "Single shared deceleration curve across every micro-interaction, drawer slide, and view transition."
+      },
+      {
+        "name": "rapido",
+        "value": "140ms cubic-bezier(.2, .8, .2, 1)",
+        "purpose": "Hover, color, border, shadow, and chevron micro-transitions."
+      },
+      {
+        "name": "transicion",
+        "value": "200ms cubic-bezier(.2, .8, .2, 1)",
+        "purpose": "Toggle switch thumb travel, active nav/tab view-transition morphing, and form section reveal."
+      },
+      {
+        "name": "view-transition",
+        "value": "260ms cubic-bezier(.2, .8, .2, 1)",
+        "purpose": "Cross-document page transitions (.contenido 120ms exit / 240ms 4px rise entry) and sliding .tema thumb; zeroed under prefers-reduced-motion: reduce."
+      },
+      {
+        "name": "store-rapido",
+        "value": "160ms cubic-bezier(.2, .8, .2, 1)",
+        "purpose": "Storefront: hover, color, border, shadow micro-transitions.",
+        "system": "storefront"
+      },
+      {
+        "name": "store-medio",
+        "value": "320ms cubic-bezier(.2, .8, .2, 1)",
+        "purpose": "Storefront: chevron rotation, WhatsApp lift.",
+        "system": "storefront"
+      },
+      {
+        "name": "store-lento",
+        "value": "700ms cubic-bezier(.2, .8, .2, 1)",
+        "purpose": "Storefront: photo zoom on hover (scale 1.035; categories 1.08).",
+        "system": "storefront"
+      },
+      {
+        "name": "store-view-transition",
+        "value": "140ms out / 280ms in, group 380ms",
+        "purpose": "Storefront: cross-document view transitions; the header stays still and the tile photo travels to the product page.",
+        "system": "storefront"
+      },
+      {
+        "name": "store-revelar",
+        "value": "animation-timeline: view(), entry 0% to 35%, translateY(16px) to none",
+        "purpose": "Storefront: grid items rise as they enter; only where supported and not reduced motion.",
+        "system": "storefront"
+      },
+      {
+        "name": "store-hoja",
+        "value": "240ms opacity, 340ms transform, @starting-style + allow-discrete",
+        "purpose": "Storefront: dialogs and the cart panel enter and leave; reduced motion zeroes every duration.",
+        "system": "storefront"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "xs-range",
+        "value": "420px"
+      },
+      {
+        "name": "sm-metrics",
+        "value": "480px"
+      },
+      {
+        "name": "sm-actions",
+        "value": "560px"
+      },
+      {
+        "name": "md-filters",
+        "value": "640px"
+      },
+      {
+        "name": "md-toolbar",
+        "value": "700px"
+      },
+      {
+        "name": "table-container",
+        "value": "820px (container)"
+      },
+      {
+        "name": "shell-mobile",
+        "value": "860px"
+      },
+      {
+        "name": "settings-grid",
+        "value": "960px"
+      },
+      {
+        "name": "columns-split",
+        "value": "1080px"
+      },
+      {
+        "name": "editor-three-col",
+        "value": "1100px"
+      },
+      {
+        "name": "store-celular-chico",
+        "value": "480px",
+        "purpose": "Smaller price pill and strip type.",
+        "system": "storefront"
+      },
+      {
+        "name": "store-grilla-media",
+        "value": "700px",
+        "purpose": "Grid goes to --columnas-media; sliding rows size by columns.",
+        "system": "storefront"
+      },
+      {
+        "name": "store-bloques",
+        "value": "760px",
+        "purpose": "Two-column blocks stack; .solo-celular / .solo-computadora split (759.98 / 760); category row wraps.",
+        "system": "storefront"
+      },
+      {
+        "name": "store-ficha",
+        "value": "860px",
+        "purpose": "Product page two columns, sticky data.",
+        "system": "storefront"
+      },
+      {
+        "name": "store-cabecera-movil",
+        "value": "900px",
+        "purpose": "Header folds into the mobile menu; search becomes the magnifier only.",
+        "system": "storefront"
+      },
+      {
+        "name": "store-grilla-ancha",
+        "value": "1040px",
+        "purpose": "Grid goes to --columnas.",
+        "system": "storefront"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary merchant CTA (.boton) in Vezza Indigo with tactile 1px press and 2px focus outline.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg><span>Nuevo producto</span></button>",
+      "css": ".ds-btn-primary { display: inline-flex; gap: .5rem; align-items: center; justify-content: center; min-height: 36px; padding: 0 .9rem; border: 1px solid transparent; border-radius: var(--radio-control, 8px); background: var(--primario, #3b2ee4); color: #fff; font: 500 .875rem/1.2 var(--fuente, Inter, system-ui, sans-serif); letter-spacing: -.005em; white-space: nowrap; cursor: pointer; box-shadow: var(--sombra-boton, 0 1px 2px rgb(16 16 24 / .06)), inset 0 1px 0 rgb(255 255 255 / .1); transition: background-color 140ms cubic-bezier(.2, .8, .2, 1), transform 80ms cubic-bezier(.2, .8, .2, 1); } .ds-btn-primary:hover { background: var(--primario-hover, #2d22c0); } .ds-btn-primary:active { transform: translateY(1px); } .ds-btn-primary:focus-visible { outline: 2px solid var(--anillo, #3b2ee4); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Neutral surface action (.boton-secundario) with strong hairline border for secondary actions like Copiar link or Carga masiva.",
+      "html": "<button class=\"ds-btn-secondary\" type=\"button\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"9\" y=\"9\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1\"/></svg><span>Copiar link</span></button>",
+      "css": ".ds-btn-secondary { display: inline-flex; gap: .5rem; align-items: center; justify-content: center; min-height: 36px; padding: 0 .9rem; border: 1px solid var(--borde-fuerte, #d7d6db); border-radius: var(--radio-control, 8px); background: var(--superficie, #ffffff); color: var(--texto, #13121a); font: 500 .875rem/1.2 var(--fuente, Inter, system-ui, sans-serif); letter-spacing: -.005em; white-space: nowrap; cursor: pointer; box-shadow: var(--sombra-boton, 0 1px 2px rgb(16 16 24 / .06)); transition: background-color 140ms cubic-bezier(.2, .8, .2, 1), border-color 140ms cubic-bezier(.2, .8, .2, 1), transform 80ms cubic-bezier(.2, .8, .2, 1); } .ds-btn-secondary:hover { background: var(--superficie-suave, #f5f4f1); border-color: var(--borde-fuerte, #d7d6db); } .ds-btn-secondary:active { transform: translateY(1px); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--anillo, #3b2ee4); outline-offset: 2px; }"
+    },
+    {
+      "name": "Search & Text Input",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Catalog/order search field (.buscador) with ≥3:1 border (--borde-campo), ≥4.5:1 placeholder (--texto-placeholder), and indigo focus halo.",
+      "html": "<div class=\"ds-search\"><svg class=\"ds-search-icon\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg><input class=\"ds-search-input\" type=\"search\" placeholder=\"Buscar producto o SKU\" aria-label=\"Buscar productos\"></div>",
+      "css": ".ds-search { position: relative; width: 100%; max-width: 300px; font-family: var(--fuente, Inter, system-ui, sans-serif); } .ds-search-icon { position: absolute; left: .7rem; top: 50%; transform: translateY(-50%); color: var(--texto-tenue, #6a6877); pointer-events: none; } .ds-search-input { width: 100%; min-height: 38px; padding: 0 .75rem 0 2.25rem; border: 1px solid var(--borde-campo, #8f8d9b); border-radius: var(--radio-control, 8px); background-color: var(--campo, #ffffff); color: var(--texto, #13121a); font: 400 .9063rem/1.5 var(--fuente, Inter, system-ui, sans-serif); box-shadow: 0 1px 1px rgb(16 16 24 / .03); transition: border-color 140ms cubic-bezier(.2, .8, .2, 1), box-shadow 140ms cubic-bezier(.2, .8, .2, 1); } .ds-search-input::placeholder { color: var(--texto-placeholder, #706e7d); opacity: 1; } .ds-search-input:hover { border-color: var(--borde-hover, #6a6877); } .ds-search-input:focus-visible { outline: none; border-color: var(--primario, #3b2ee4); box-shadow: var(--foco, 0 0 0 3px rgb(59 46 228 / .22)); }"
+    },
+    {
+      "name": "Order & Stock Status Pills",
+      "kind": "chip",
+      "refersTo": "status-pill",
+      "description": "Semantic status badges (.pastilla-*) pairing tint, accessible foreground text, and 6px dot (fuchsia for Enviado, tabular dotless amber for low stock).",
+      "html": "<div class=\"ds-pills\"><button type=\"button\" class=\"ds-pill ds-pill-btn ds-pill-nuevo\">Nuevo</button><span class=\"ds-pill ds-pill-pagado\">Pagado</span><span class=\"ds-pill ds-pill-enviado\">Enviado</span><span class=\"ds-pill ds-pill-entregado\">Entregado</span><span class=\"ds-pill ds-pill-cancelado\">Cancelado</span><span class=\"ds-pill ds-pill-ambar\">3 u.</span></div>",
+      "css": ".ds-pills { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-family: var(--fuente, Inter, system-ui, sans-serif); } .ds-pill { display: inline-flex; align-items: center; gap: .35rem; padding: .1rem .5rem; border-radius: var(--radio-chico, 6px); background: var(--superficie-hover, #eeece8); color: var(--texto-suave, #45444e); font-size: .75rem; font-weight: 500; line-height: 1.5; white-space: nowrap; } .ds-pill::before { content: \"\"; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; } .ds-pill-nuevo { background: var(--primario-suave, rgb(59 46 228 / .08)); color: var(--primario-texto, #3b2ee4); } .ds-pill-pagado { background: var(--ok-fondo, rgb(22 163 74 / .09)); color: var(--ok, #15803d); } .ds-pill-enviado { background: var(--violeta-fondo, rgb(192 38 211 / .09)); color: var(--violeta, #a21caf); } .ds-pill-cancelado { background: var(--error-fondo, rgb(220 38 38 / .07)); color: var(--error, #b91c1c); } .ds-pill-ambar { background: var(--ambar-fondo, rgb(245 158 11 / .13)); color: var(--ambar, #a15c07); font-variant-numeric: tabular-nums; } .ds-pill-ambar::before { display: none; } .ds-pill-btn { border: 0; min-height: 26px; cursor: pointer; transition: box-shadow 140ms cubic-bezier(.2, .8, .2, 1); } .ds-pill-btn:hover { box-shadow: inset 0 0 0 1px currentColor; } .ds-pill-btn:focus-visible { outline: 2px solid var(--anillo, #3b2ee4); outline-offset: 2px; }"
+    },
+    {
+      "name": "Segmented Filter Tabs & Theme Switcher",
+      "kind": "nav",
+      "refersTo": "segmented-tabs",
+      "description": "10px recessed track controls for list filtering (.pestanias with tabular counts) and 3-way Auto/Claro/Oscuro theme selection (.tema).",
+      "html": "<div class=\"ds-seg-wrap\"><nav class=\"ds-tabs\" aria-label=\"Filtrar pedidos\"><a href=\"#\" class=\"ds-tab ds-tab-active\" aria-current=\"page\">Por atender <span class=\"ds-tab-count\">4</span></a><a href=\"#\" class=\"ds-tab\">Pagados <span class=\"ds-tab-count\">18</span></a><a href=\"#\" class=\"ds-tab\">Todos <span class=\"ds-tab-count\">62</span></a></nav><div class=\"ds-theme\" role=\"group\" aria-label=\"Apariencia\"><button type=\"button\" class=\"ds-theme-btn\" aria-label=\"Automático\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M8 20h8M12 16v4\"/></svg></button><button type=\"button\" class=\"ds-theme-btn ds-theme-active\" aria-label=\"Claro\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/></svg></button><button type=\"button\" class=\"ds-theme-btn\" aria-label=\"Oscuro\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z\"/></svg></button></div></div>",
+      "css": ".ds-seg-wrap { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; font-family: var(--fuente, Inter, system-ui, sans-serif); } .ds-tabs { display: inline-flex; gap: 2px; padding: 3px; background: var(--segmento, #eeece8); border-radius: 10px; } .ds-tab { display: inline-flex; gap: .4rem; align-items: center; min-height: 30px; padding: 0 .7rem; border-radius: 7px; color: var(--texto-suave, #45444e); font-weight: 500; font-size: .8125rem; text-decoration: none; transition: color 140ms cubic-bezier(.2, .8, .2, 1), background-color 140ms cubic-bezier(.2, .8, .2, 1); } .ds-tab:hover { color: var(--texto, #13121a); } .ds-tab:focus-visible { outline: 2px solid var(--anillo, #3b2ee4); outline-offset: 2px; } .ds-tab-active { background: var(--segmento-activo, #ffffff); color: var(--texto, #13121a); box-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 0 0 .5px rgb(0 0 0 / .04); } .ds-tab-count { min-width: 18px; padding: 0 .35rem; border-radius: 99px; background: var(--superficie-hover, #eeece8); color: var(--texto-tenue, #6a6877); font-size: .75rem; font-weight: 600; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; } .ds-tab-active .ds-tab-count { background: var(--primario-suave, rgb(59 46 228 / .08)); color: var(--primario-texto, #3b2ee4); } .ds-theme { display: inline-grid; grid-template-columns: repeat(3, 32px); padding: 3px; border-radius: 10px; background: var(--segmento, #eeece8); } .ds-theme-btn { display: grid; place-items: center; height: 28px; padding: 0; border: 0; border-radius: 7px; background: none; color: var(--texto-tenue, #6a6877); cursor: pointer; transition: color 140ms cubic-bezier(.2, .8, .2, 1), background-color 140ms cubic-bezier(.2, .8, .2, 1); } .ds-theme-btn:hover { color: var(--texto, #13121a); } .ds-theme-btn:focus-visible { outline: 2px solid var(--anillo, #3b2ee4); outline-offset: 2px; } .ds-theme-active { background: var(--segmento-activo, #ffffff); color: var(--texto, #13121a); box-shadow: 0 1px 2px rgb(0 0 0 / .1), 0 0 0 .5px rgb(0 0 0 / .05); }"
+    },
+    {
+      "name": "Metric Card",
+      "kind": "card",
+      "refersTo": "metric-card",
+      "description": "Summary KPI tile (a.numero-tarjeta) with muted label above 1.75rem tabular numeral, semantic icon badge, and hover lift to --sombra-alta.",
+      "html": "<a class=\"ds-metric\" href=\"#\"><span class=\"ds-metric-icon\" aria-hidden=\"true\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg></span><strong class=\"ds-metric-val\">148</strong><span class=\"ds-metric-lbl\">Productos visibles</span></a>",
+      "css": ".ds-metric { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: \"etiqueta icono\" \"numero icono\"; align-items: start; column-gap: .75rem; width: 210px; padding: 1rem 1.15rem; background: var(--superficie, #ffffff); border: 1px solid var(--borde-tarjeta, #e6e5ea); border-radius: var(--radio, 12px); box-shadow: var(--sombra, 0 1px 2px rgb(16 16 24 / .04)); color: var(--texto, #13121a); font-family: var(--fuente, Inter, system-ui, sans-serif); text-decoration: none; transition: border-color 140ms cubic-bezier(.2, .8, .2, 1), box-shadow 140ms cubic-bezier(.2, .8, .2, 1); } .ds-metric:hover { border-color: var(--borde-fuerte, #d7d6db); box-shadow: var(--sombra-alta, 0 1px 2px rgb(16 16 24 / .04), 0 8px 20px -8px rgb(16 16 24 / .14)); } .ds-metric:focus-visible { outline: 2px solid var(--anillo, #3b2ee4); outline-offset: 2px; } .ds-metric-lbl { grid-area: etiqueta; color: var(--texto-tenue, #6a6877); font-size: .8125rem; font-weight: 500; line-height: 1.35; } .ds-metric-val { grid-area: numero; align-self: end; margin-top: .35rem; font-size: 1.75rem; line-height: 1.1; font-weight: 650; letter-spacing: -.025em; font-variant-numeric: tabular-nums; } .ds-metric-icon { grid-area: icono; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--primario-suave, rgb(59 46 228 / .08)); color: var(--primario-texto, #3b2ee4); }"
+    },
+    {
+      "name": "New-Orders Priority Notice",
+      "kind": "custom",
+      "refersTo": "notice-info",
+      "description": "First-viewport callout banner (a.aviso-pedidos) on Inicio that surfaces unreviewed orders with full perimeter border and animated trailing chevron.",
+      "html": "<a class=\"ds-notice-orders\" href=\"#\"><svg class=\"ds-notice-lead\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z\"/><path d=\"M9 8h6M9 12h6M9 16h3\"/></svg><span class=\"ds-notice-text\"><strong>Tenés 3 pedidos nuevos.</strong> Revisalos para confirmar el pago y preparar el envío.</span><svg class=\"ds-notice-trail\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></a>",
+      "css": ".ds-notice-orders { display: flex; gap: .65rem; align-items: flex-start; width: 100%; max-width: 380px; padding: .8rem 1rem; border: 1px solid var(--primario-borde, rgb(59 46 228 / .32)); border-radius: 10px; background: var(--primario-suave, rgb(59 46 228 / .08)); color: var(--texto, #13121a); font: 400 .9063rem/1.5 var(--fuente, Inter, system-ui, sans-serif); text-decoration: none; transition: border-color 140ms cubic-bezier(.2, .8, .2, 1), background-color 140ms cubic-bezier(.2, .8, .2, 1); } .ds-notice-orders strong { font-weight: 600; } .ds-notice-lead { flex-shrink: 0; margin-top: .15rem; color: var(--primario-texto, #3b2ee4); } .ds-notice-text { flex: 1; min-width: 0; } .ds-notice-trail { flex-shrink: 0; align-self: center; color: var(--primario-texto, #3b2ee4); transition: transform 140ms cubic-bezier(.2, .8, .2, 1); } .ds-notice-orders:hover { border-color: var(--primario, #3b2ee4); } .ds-notice-orders:hover .ds-notice-trail { transform: translateX(2px); } .ds-notice-orders:focus-visible { outline: 2px solid var(--anillo, #3b2ee4); outline-offset: 2px; }"
+    },
+    {
+      "name": "Compact Mobile Order & Product Rows",
+      "kind": "custom",
+      "description": "Container-queried (≤820px) 2–3 line rows where ::after stretches the primary link across the entire row while keeping checkboxes and icon actions interactive above it.",
+      "html": "<div class=\"ds-compact-list\"><div class=\"ds-row-order\"><div class=\"ds-order-customer\"><span class=\"ds-order-name\">Lucía Fernández</span><span class=\"ds-meta\">2 productos</span></div><div class=\"ds-order-total\">$ 48.500</div><div class=\"ds-order-num\"><a class=\"ds-row-link\" href=\"#\">#1048</a><span class=\"ds-meta\">Hoy 14:20</span></div><div class=\"ds-order-state\"><span class=\"ds-mini-pill ds-mini-nuevo\">Nuevo</span></div><div class=\"ds-order-ship\">Envío a domicilio · Mercado Pago</div></div><div class=\"ds-row-prod\"><label class=\"ds-check-area\"><input type=\"checkbox\" aria-label=\"Seleccionar Remera Oversize Algodón\"></label><span class=\"ds-thumb\" aria-hidden=\"true\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><circle cx=\"9\" cy=\"9\" r=\"2\"/><path d=\"m21 15-5-5L5 21\"/></svg></span><div class=\"ds-prod-main\"><a class=\"ds-row-link ds-prod-title\" href=\"#\">Remera Oversize Algodón Peinado</a><span class=\"ds-meta\">4 variantes · Vezza Basics</span></div><button class=\"ds-icon-btn\" type=\"button\" aria-label=\"Destacar Remera Oversize\"><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z\"/></svg></button><div class=\"ds-prod-break\"></div><span class=\"ds-prod-price\">$ 24.900</span><span class=\"ds-prod-stock\">Stock: 18</span><span class=\"ds-mini-pill ds-mini-ok\">Visible</span></div></div>",
+      "css": ".ds-compact-list { width: 100%; max-width: 380px; background: var(--superficie, #ffffff); border: 1px solid var(--borde-tarjeta, #e6e5ea); border-radius: var(--radio, 12px); box-shadow: var(--sombra, 0 1px 2px rgb(16 16 24 / .04)); overflow: hidden; font-family: var(--fuente, Inter, system-ui, sans-serif); color: var(--texto, #13121a); } .ds-row-order, .ds-row-prod { position: relative; padding: .85rem 1rem; transition: background-color 140ms cubic-bezier(.2, .8, .2, 1); } .ds-row-order { border-bottom: 1px solid var(--borde, #e6e5ea); display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: \"cliente total\" \"numero estado\" \"entrega entrega\"; align-items: center; gap: .25rem 1rem; } .ds-row-order:hover, .ds-row-prod:hover { background: var(--fila-hover, #fbfaf8); } .ds-row-order:has(.ds-row-link:focus-visible), .ds-row-prod:has(.ds-row-link:focus-visible) { box-shadow: inset 0 0 0 2px var(--primario, #3b2ee4); } .ds-row-link { color: var(--texto-suave, #45444e); font-weight: 600; font-size: .875rem; font-variant-numeric: tabular-nums; text-decoration: none; } .ds-row-link::after { content: \"\"; position: absolute; inset: 0; } .ds-row-link:focus-visible { outline: none; } .ds-order-customer { grid-area: cliente; display: flex; align-items: baseline; gap: .45rem; min-width: 0; } .ds-order-name { font-weight: 600; font-size: .9375rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-order-total { grid-area: total; font-weight: 600; font-size: .9063rem; font-variant-numeric: tabular-nums; } .ds-order-num { grid-area: numero; display: flex; align-items: baseline; gap: .45rem; } .ds-order-state { grid-area: estado; justify-self: end; } .ds-order-ship { grid-area: entrega; font-size: .8125rem; color: var(--texto-tenue, #6a6877); } .ds-meta { color: var(--texto-tenue, #6a6877); font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-row-prod { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .65rem; } .ds-check-area { position: relative; z-index: 1; display: grid; place-items: center; width: 36px; height: 36px; margin: -8px; cursor: pointer; } .ds-check-area input { width: 18px; height: 18px; margin: 0; accent-color: var(--primario, #3b2ee4); cursor: pointer; } .ds-thumb { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 8px; background: var(--superficie-suave, #f5f4f1); color: var(--texto-tenue, #6a6877); box-shadow: inset 0 0 0 1px var(--borde, #e6e5ea); flex-shrink: 0; } .ds-prod-main { flex: 1 1 0; min-width: 0; display: grid; gap: .05rem; } .ds-prod-title { color: var(--texto, #13121a); font-weight: 500; font-size: .9063rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .ds-row-prod:hover .ds-prod-title { color: var(--primario-texto, #3b2ee4); } .ds-icon-btn { position: relative; z-index: 1; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; color: var(--texto-tenue, #6a6877); cursor: pointer; transition: background-color 140ms cubic-bezier(.2, .8, .2, 1), color 140ms cubic-bezier(.2, .8, .2, 1); } .ds-icon-btn:hover { background: var(--superficie-hover, #eeece8); color: var(--ambar-solido, #f59e0b); } .ds-icon-btn:focus-visible { outline: 2px solid var(--anillo, #3b2ee4); outline-offset: 2px; } .ds-prod-break { flex: 0 0 100%; height: 0; } .ds-prod-price { margin-left: 1.65rem; font-weight: 600; font-size: .875rem; font-variant-numeric: tabular-nums; } .ds-prod-stock { color: var(--texto-tenue, #6a6877); font-size: .8125rem; font-variant-numeric: tabular-nums; } .ds-mini-pill { display: inline-flex; align-items: center; gap: .3rem; padding: .08rem .45rem; border-radius: 6px; font-size: .75rem; font-weight: 500; line-height: 1.45; } .ds-mini-pill::before { content: \"\"; width: 6px; height: 6px; border-radius: 50%; background: currentColor; } .ds-mini-nuevo { background: var(--primario-suave, rgb(59 46 228 / .08)); color: var(--primario-texto, #3b2ee4); } .ds-mini-ok { background: var(--ok-fondo, rgb(22 163 74 / .09)); color: var(--ok, #15803d); }"
+    },
+    {
+      "name": "Store Announcement Bar & Header",
+      "kind": "nav",
+      "refersTo": "store-header",
+      "description": "Dark announcement bar over a flat header with a hairline; search as a pill, bag as a filled circle in the text color.",
+      "html": "<div class=\"ds-franja\">Envío gratis desde $50.000 · Transferencia con 10% off</div><header class=\"ds-cab\"><span class=\"ds-marca\">Tienda</span><nav class=\"ds-nav\"><a>Remeras</a><a>Pantalones</a><a>Más</a></nav><span class=\"ds-acciones\"><a class=\"ds-buscar\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg><span>Buscar</span></a><a class=\"ds-bolsa\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 8h12l-1 12H7z\"/><path d=\"M9 8a3 3 0 0 1 6 0\"/></svg><b class=\"ds-cuenta\">2</b></a></span></header>",
+      "css": ":host{--acento:#18181b;--acento-texto:#fff;--fondo:#fff;--texto:#18181b;--superficie:#f5f5f6;--borde:#e7e7ea;--borde-fuerte:#d4d4d8;--radio-foto:12px;--radio:14px;--oferta:#c2410c;--aviso:#a15c07;--aviso-fondo:#fffbeb}.ds-franja{background:var(--acento);color:var(--acento-texto);text-align:center;font:500 .8125rem/1.5 system-ui,sans-serif;padding:.55rem 1rem}.ds-cab{display:flex;align-items:center;gap:2rem;min-height:64px;padding:0 1.5rem;background:var(--fondo);border-bottom:1px solid var(--borde);font-family:system-ui,sans-serif;color:var(--texto)}.ds-marca{font:700 1.25rem/1 system-ui,sans-serif;letter-spacing:-.03em}.ds-nav{display:flex;gap:.1rem;flex:1}.ds-nav a{padding:0 .8rem;min-height:40px;display:inline-flex;align-items:center;border-radius:99px;color:#4f4f57;font-weight:500;font-size:.9375rem}.ds-nav a:hover{background:var(--superficie);color:var(--texto)}.ds-acciones{display:flex;align-items:center;gap:.1rem}.ds-buscar{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;padding:0 1.1rem 0 .85rem;border-radius:99px;background:color-mix(in srgb,currentColor 7%,transparent);font:500 .875rem/1 system-ui,sans-serif}.ds-buscar:hover{background:color-mix(in srgb,currentColor 12%,transparent)}.ds-bolsa{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--texto);color:var(--fondo)}.ds-cuenta{position:absolute;top:3px;right:1px;min-width:18px;height:18px;display:grid;place-items:center;border-radius:99px;background:var(--acento);color:var(--acento-texto);box-shadow:0 0 0 2px var(--fondo);font:700 .6875rem/1 system-ui,sans-serif}.ds-bolsa:focus-visible,.ds-buscar:focus-visible{outline:2px solid #2563eb;outline-offset:3px}",
+      "system": "storefront"
+    },
+    {
+      "name": "Store Tile (mosaic)",
+      "kind": "card",
+      "refersTo": "store-tile-photo",
+      "description": "Square photo, price in a pill of the page color over its corner, tag top-left, name and transfer price below.",
+      "html": "<a class=\"ds-tile\"><span class=\"ds-foto\"><span class=\"ds-etq\">-20%</span><b class=\"ds-precio\">$18.900</b></span><span class=\"ds-nombre\">Remera de algodón lisa</span><span class=\"ds-transf\">$17.010 con transferencia</span></a>",
+      "css": ":host{--acento:#18181b;--acento-texto:#fff;--fondo:#fff;--texto:#18181b;--superficie:#f5f5f6;--borde:#e7e7ea;--borde-fuerte:#d4d4d8;--radio-foto:12px;--radio:14px;--oferta:#c2410c;--aviso:#a15c07;--aviso-fondo:#fffbeb}.ds-tile{display:grid;width:220px;color:var(--texto);text-decoration:none;font-family:system-ui,sans-serif}.ds-foto{position:relative;display:grid;aspect-ratio:1;border-radius:var(--radio-foto);overflow:hidden;background:linear-gradient(135deg,#d9d9de,#b7b7c0)}.ds-foto::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgb(0 0 0/.05)}.ds-etq{position:absolute;top:.6rem;left:.6rem;z-index:3;padding:.22rem .6rem;border-radius:14px;background:var(--oferta);color:#fff;font:700 .75rem/1.25 system-ui,sans-serif}.ds-precio{position:absolute;left:0;bottom:0;z-index:2;margin:.65rem;padding:.28rem .7rem;border-radius:16px;background:var(--fondo);color:var(--texto);box-shadow:0 1px 4px rgb(0 0 0/.18);font:650 .9375rem/1.25 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.015em}.ds-nombre{margin-top:.6rem;padding-inline:.1rem;font-size:.875rem;font-weight:600;line-height:1.35}.ds-tile:hover .ds-nombre{text-decoration:underline}.ds-transf{margin-top:.15rem;padding-inline:.1rem;font-size:.8125rem;font-weight:500;color:color-mix(in srgb,#15803d 70%,var(--texto))}.ds-tile:focus-visible{outline:2px solid #2563eb;outline-offset:3px}",
+      "system": "storefront"
+    },
+    {
+      "name": "Store Feature Strip",
+      "kind": "card",
+      "refersTo": "store-feature",
+      "description": "Tall highlighted product: full-bleed photo, black gradient tied to the text block, white type. A container: price sized by its width, compact mode at 160px or less. Sold out (with photo) is #232327 with the photo at 45% and grayscale.",
+      "html": "<a class=\"ds-franja-prod\"><span class=\"ds-datos\"><span class=\"ds-n\">Campera de abrigo</span><b class=\"ds-p\">$54.900</b></span></a>",
+      "css": ".ds-franja-prod{--f-lado:1rem;container-type:inline-size;position:relative;display:block;width:240px;aspect-ratio:100/120;border-radius:12px;overflow:hidden;isolation:isolate;background:linear-gradient(160deg,#7a7a86,#2c2c32);color:#fff;text-decoration:none;font-family:system-ui,sans-serif}.ds-datos{position:absolute;inset:auto 0 0;z-index:2;display:grid;grid-template-columns:minmax(0,1fr);gap:.1rem;padding:3.5rem var(--f-lado) 1rem;background:linear-gradient(to top,rgb(0 0 0/.82),rgb(0 0 0/.64) 70%,rgb(0 0 0/0))}.ds-n{font-size:1.0625rem;font-weight:600;line-height:1.35}.ds-p{margin-top:.2rem;font:650 1.25rem/1.25 system-ui,sans-serif;font-size:clamp(.875rem,calc((100cqi - 2 * var(--f-lado)) / 7.5),1.625rem);letter-spacing:-.02em;font-variant-numeric:tabular-nums}@container (max-width:160px){.ds-datos{--f-lado:.625rem;padding:2.25rem var(--f-lado) .7rem}.ds-n{font-size:.8125rem}}.ds-franja-prod:focus-visible{outline:2px solid #2563eb;outline-offset:3px}",
+      "system": "storefront"
+    },
+    {
+      "name": "Store Feature Strip (no photo)",
+      "kind": "card",
+      "refersTo": "store-feature-plain",
+      "description": "Without a photo the strip becomes a light tile of the store, no gradient (also when sold out; it carries the 'Sin stock' tag). In compact mode (<=160px) the background initial is hidden.",
+      "html": "<a class=\"ds-franja-plana\"><span class=\"ds-datos2\"><span class=\"ds-n2\">Campera de abrigo</span><b class=\"ds-p2\">$54.900</b></span></a>",
+      "css": ".ds-franja-plana{position:relative;display:block;width:240px;aspect-ratio:100/120;border-radius:12px;overflow:hidden;background:color-mix(in srgb,#18181b 6%,#f6f6f7);color:#18181b;text-decoration:none;font-family:system-ui,sans-serif}.ds-datos2{position:absolute;inset:auto 0 0;display:grid;gap:.1rem;padding:3.5rem 1rem 1rem}.ds-n2{font-size:1.0625rem;font-weight:600}.ds-p2{font:650 1.375rem/1.25 system-ui,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}",
+      "system": "storefront"
+    },
+    {
+      "name": "Store Category Circle",
+      "kind": "chip",
+      "refersTo": "store-category-circle",
+      "description": "Photo category as a circle with an accent ring; initial when there is no photo.",
+      "html": "<a class=\"ds-cat\"><span class=\"ds-cat-foto\"><span class=\"ds-ini\">R</span></span><span class=\"ds-cat-nombre\">Remeras</span></a>",
+      "css": ":host{--acento:#18181b;--acento-texto:#fff;--fondo:#fff;--texto:#18181b;--superficie:#f5f5f6;--borde:#e7e7ea;--borde-fuerte:#d4d4d8;--radio-foto:12px;--radio:14px;--oferta:#c2410c;--aviso:#a15c07;--aviso-fondo:#fffbeb}.ds-cat{display:grid;justify-items:center;gap:.6rem;width:5.5rem;color:var(--texto);text-decoration:none;font-family:system-ui,sans-serif}.ds-cat-foto{display:grid;place-items:center;width:4.5rem;aspect-ratio:1;border-radius:50%;overflow:hidden;background:color-mix(in srgb,var(--acento) 12%,var(--superficie));box-shadow:0 0 0 3px var(--fondo),0 0 0 5px var(--acento);transition:box-shadow 160ms cubic-bezier(.2,.8,.2,1)}.ds-ini{font:600 1.75rem/1 system-ui,sans-serif;letter-spacing:-.04em;color:color-mix(in srgb,var(--acento) 70%,var(--texto))}.ds-cat-nombre{font-size:.8125rem;font-weight:600;line-height:1.25;text-align:center}.ds-cat:hover .ds-cat-foto{box-shadow:0 0 0 3px var(--fondo),0 0 0 5px var(--texto)}.ds-cat:focus-visible{outline:2px solid #2563eb;outline-offset:3px}",
+      "system": "storefront"
+    },
+    {
+      "name": "Store Buttons & Chips",
+      "kind": "button",
+      "refersTo": "store-button",
+      "description": "Pill buttons: filled with the accent, outline with an inset ring, and chips on the same ring.",
+      "html": "<button class=\"ds-boton\" type=\"button\">Iniciar compra</button> <button class=\"ds-contorno\" type=\"button\">Seguir viendo</button> <a class=\"ds-chip\">Remeras</a>",
+      "css": ":host{--acento:#18181b;--acento-texto:#fff;--fondo:#fff;--texto:#18181b;--superficie:#f5f5f6;--borde:#e7e7ea;--borde-fuerte:#d4d4d8;--radio-foto:12px;--radio:14px;--oferta:#c2410c;--aviso:#a15c07;--aviso-fondo:#fffbeb}.ds-boton,.ds-contorno{min-height:48px;padding:0 1.5rem;border:0;border-radius:999px;font:600 .9375rem/1.2 system-ui,sans-serif;letter-spacing:-.01em;cursor:pointer;transition:filter 160ms cubic-bezier(.2,.8,.2,1),box-shadow 160ms,transform 90ms}.ds-boton{background:var(--acento);color:var(--acento-texto);box-shadow:inset 0 0 0 1px rgb(0 0 0/.04)}.ds-boton:hover{filter:brightness(.92)}.ds-boton:active,.ds-contorno:active{transform:scale(.98)}.ds-contorno{background:var(--fondo);color:var(--texto);box-shadow:inset 0 0 0 1px var(--borde-fuerte)}.ds-contorno:hover{background:var(--superficie);box-shadow:inset 0 0 0 1px #8f8f99}.ds-chip{display:inline-flex;align-items:center;min-height:44px;padding:0 1rem;border-radius:999px;background:var(--fondo);box-shadow:inset 0 0 0 1px var(--borde-fuerte);color:var(--texto);font:500 .875rem system-ui,sans-serif}.ds-boton:focus-visible,.ds-contorno:focus-visible{outline:2px solid #2563eb;outline-offset:3px}",
+      "system": "storefront"
+    },
+    {
+      "name": "Store Framed Card",
+      "kind": "card",
+      "refersTo": "store-card-framed",
+      "description": "A store can frame tiles with a hairline or a soft shadow, with centered text as an option.",
+      "html": "<a class=\"ds-marco\"><span class=\"ds-marco-foto\"></span><span class=\"ds-marco-n\">Remera lisa</span><b class=\"ds-marco-p\">$18.900</b></a>",
+      "css": ":host{--acento:#18181b;--acento-texto:#fff;--fondo:#fff;--texto:#18181b;--superficie:#f5f5f6;--borde:#e7e7ea;--borde-fuerte:#d4d4d8;--radio-foto:12px;--radio:14px;--oferta:#c2410c;--aviso:#a15c07;--aviso-fondo:#fffbeb}.ds-marco{display:grid;justify-items:center;gap:.2rem;width:200px;padding:.6rem .6rem .85rem;border-radius:var(--radio);background:var(--fondo);box-shadow:0 0 0 1px var(--borde-fuerte);color:var(--texto);text-decoration:none;text-align:center;font-family:system-ui,sans-serif}.ds-marco-foto{width:100%;aspect-ratio:1;border-radius:var(--radio-foto);background:linear-gradient(135deg,#d9d9de,#b7b7c0)}.ds-marco-n{margin-top:.6rem;font-size:.875rem;font-weight:600}.ds-marco-p{font:650 .9375rem system-ui,sans-serif;font-variant-numeric:tabular-nums}.ds-marco:hover{box-shadow:0 2px 6px rgb(16 16 24/.05),0 16px 36px -14px rgb(16 16 24/.22)}.ds-marco:focus-visible{outline:2px solid #2563eb;outline-offset:3px}",
+      "system": "storefront"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Merchant's Clear Counter",
+    "overview": "This design system governs Vezza's merchant administration panel (`/admin`) and platform administration (`/plataforma`), implemented in `src/publico/admin.css` with shared line icons from `src/util/iconos.js`. Each merchant's public storefront (`src/publico/tienda.css`) is intentionally scoped separately: per `PRODUCT.md`, the storefront serves as an editorial white-label base overridden by merchant-configured CSS custom properties (`--acento`, `--radio-*`, `--pv-*`), whereas `/admin` holds Vezza's unified operational identity across every store.\n\nBuilt for small Argentine business owners working without a technical team—checking incoming orders from a phone between customers and managing inventory or spreadsheets on a laptop—the system executes the category standard without irony, benchmarked against Shopify Admin, Tiendanube, Stripe Dashboard, and Mercado Pago. Every screen answers \"what needs my attention right now?\" in its first viewport. Warm, indigo-undertoned two-layer neutrals (`#faf9f7` canvas beneath `#ffffff` cards in light mode; `#0b0a0e` canvas beneath `#131219` cards and a sunken `#0f0e13` sidebar in dark mode) keep chrome quiet so Vezza's signature indigo (`#3b2ee4`) commands immediate authority.\n\nThe interface rejects tall stacked-label mobile cards in list views, multi-row filter bars that push live records below the fold, and utility widgets (such as the store URL bar) outranking unreviewed orders. Lists collapse cleanly via CSS container queries into compact two-to-three-line touch rows, motion stays fast (`140ms`–`260ms` on a single `cubic-bezier(.2, .8, .2, 1)` curve) with cross-document View Transitions, and light/dark themes maintain strict 1:1 token parity.",
+    "keyCharacteristics": [
+      "Single brand accent—Vezza Indigo (`#3b2ee4` light, `#4b40ec` / `#8f89ff` dark)—paired with two-layer indigo-tinted neutrals so interactive affordances read unmistakably at a glance.",
+      "Attention-first hierarchy on operational screens: unreviewed orders (`a.aviso-pedidos`) lead above compact single-line store utilities, four-up tabular KPI cards, and actionable stock alerts.",
+      "Container-queried data tables (`@container (max-width: 820px)`) that adapt to real column width rather than viewport width, turning wide tables into 2–3 line whole-row touch targets without horizontal scroll.",
+      "Strict light/dark token parity enforced by automated tests (`test/apariencia.test.js`), with WCAG AA text contrast (≥4.5:1) and ≥3:1 field border contrast in both modes.",
+      "Inter in a fixed `rem` scale with `cv11`/`ss03` stylistic features and `tabular-nums` across all ARS currency figures, order counts, and stock quantities.",
+      "Coarse-pointer ergonomics (`44px` minimum touch targets and `16px` mobile form inputs) paired with desktop keyboard precision (`2px` indigo focus rings and whole-row `:has(:focus-visible)` outlines)."
+    ],
+    "rules": [
+      {
+        "name": "The Single Brand Voice Rule",
+        "body": "Vezza Indigo (`#3b2ee4` in light mode, `#4b40ec` surface fill and `#8f89ff` text in dark mode) is the sole brand accent—reserved strictly for primary actions, active navigation states, focus rings, toggles, links, and primary chart series. Order and stock states use dedicated semantic hues, with shipped status mapped to fuchsia (`#a21caf` / `#f0abfc`) so it never collides with brand indigo.",
+        "section": "colors"
+      },
+      {
+        "name": "The Dual-Parity Theme Rule",
+        "body": "Every color token in `:root` has a 1:1 dark counterpart duplicated identically across `@media (prefers-color-scheme: dark)` (`:root:not([data-tema=\"claro\"])`) and `:root[data-tema=\"oscuro\"]` (enforced by `test/apariencia.test.js`), maintaining WCAG AA text contrast (≥4.5:1) and ≥3:1 field border contrast (`--borde-campo`: `#8f8d9b` light, `#67647b` dark) in both modes.",
+        "section": "colors"
+      },
+      {
+        "name": "The Color-Never-Alone Rule",
+        "body": "Status pills, notices, stock indicators, plan locks, and dashboard chart series always pair color with an explicit text label, leading dot or line icon, and accessible tabular fallback—color alone never carries meaning.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Money & Counts Rule",
+        "body": "Every price, order number, stock quantity, percentage, badge count, and timestamp sets `font-variant-numeric: tabular-nums` so digits align vertically across table columns, KPI grids, and compact mobile rows without horizontal jitter.",
+        "section": "typography"
+      },
+      {
+        "name": "The No-Zoom Mobile Input Rule",
+        "body": "Form controls (`input`, `select`, `textarea`) step up from `0.9063rem` (14.5px) on desktop to `1rem` (16px) with a `44px` minimum height at `≤860px`, preventing mobile browsers from auto-zooming the viewport on focus.",
+        "section": "typography"
+      },
+      {
+        "name": "The Attention-First Viewport Rule",
+        "body": "Operational surfaces lead with what awaits merchant action right now (such as `a.aviso-pedidos` for unreviewed orders), demoting static utilities like the store URL bar to a single-line compact strip and keeping search, sort, and bulk controls condensed above lists.",
+        "section": "layout"
+      },
+      {
+        "name": "The Container-Driven Compact Row Rule",
+        "body": "Data tables wrap in `container-type: inline-size` (`.tabla-contenedor`) and switch at `@container (max-width: 820px)`—based on real available width rather than viewport width—into 2–3 line compact rows with zero horizontal page overflow (`minmax(0, 1fr)`).",
+        "section": "layout"
+      },
+      {
+        "name": "The Resting-Flat, Floating-Lifted Rule",
+        "body": "Cards and table containers rest on a 1px hairline border (`--borde-tarjeta`) with a whisper-soft 2px contact shadow (`--sombra`), stepping up to `--sombra-alta` only on interactive card hover and reserving deep ambient elevation (`--sombra-flotante`) exclusively for overlays that float above the document.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Whole-Row Touch Target Rule",
+        "body": "Clickable cards (`.dashboard-acceso`) and compact mobile table rows stretch their primary anchor across the entire container via `::after` (`position: absolute; inset: 0`), elevating secondary checkboxes (`44×44px` hit area) and icon actions above it (`z-index: 1`) while drawing `:focus-visible` around the whole row (`:has(:focus-visible)`).",
+        "section": "shapes"
+      },
+      {
+        "name": "The Store Owns the Color Rule",
+        "body": "The stylesheet never fixes a brand color: neutrals and accent are variables with white and near-black defaults, and a store's photos carry the color. Hard-coded light values are allowed only on top of photos (feature gradient, tag on photo, carousel arrows).",
+        "section": "colors",
+        "system": "storefront"
+      },
+      {
+        "name": "The Accent Marks What Follows Rule",
+        "body": "The accent appears on the main action, the category ring, the bag count and the selected option, not on surfaces or headings.",
+        "section": "colors",
+        "system": "storefront"
+      },
+      {
+        "name": "The Contrast on Photo Rule",
+        "body": "White type over a photo sits on the black gradient of its own text block, which stays at 64% black or more up to 70% of the block's height, so it reads at about 6:1 even over a white photo.",
+        "section": "colors",
+        "system": "storefront"
+      },
+      {
+        "name": "The Store Picks the Face Rule",
+        "body": "Type is two variables (`--fuente-titulos`, `--fuente-texto`); components never name a family. A store's choice changes every title, price and button at once.",
+        "section": "typography",
+        "system": "storefront"
+      },
+      {
+        "name": "The Tabular Price Rule",
+        "body": "Every price, discount, count and cart badge sets `font-variant-numeric: tabular-nums`.",
+        "section": "typography",
+        "system": "storefront"
+      },
+      {
+        "name": "The Almost-Touching Rule",
+        "body": "Tiles and feature strips are `4px` apart (`--hueco-fotos`) so the page reads as a catalog; air goes between sections (`3.5rem`), not between photos.",
+        "section": "layout",
+        "system": "storefront"
+      },
+      {
+        "name": "The Bar Defaults Rule",
+        "body": "Each store-adjustable measure has a default that makes the generated override empty: logo `40`, rounding `100`, per row `4`, page width `1240`, photo `100` (`src/publico/rangos.js`). Do not set a store-specific value in the stylesheet.",
+        "section": "layout",
+        "system": "storefront"
+      },
+      {
+        "name": "The Flat Header Rule",
+        "body": "The header is opaque (its fill sits on the page color) with a hairline; blur is for overlays and dialog backdrops only.",
+        "section": "elevation",
+        "system": "storefront"
+      },
+      {
+        "name": "The Strip Measures Itself Rule",
+        "body": "A feature strip sizes its type against its own width (container query, `--f-lado` for side air), never against the viewport; at `160px` or less it switches to compact mode instead of cutting text.",
+        "section": "components",
+        "system": "storefront"
+      }
+    ],
+    "dos": [
+      "Do reserve `--primario` (`#3b2ee4` light / `#4b40ec` dark, with `--primario-texto` `#8f89ff` for dark-mode text and icons) exclusively for primary CTAs, active navigation, focus rings, switches, links, and primary chart series.",
+      "Do declare every color token in both `:root` and the two dark-theme blocks (`@media (prefers-color-scheme: dark)` and `:root[data-tema=\"oscuro\"]`) with identical dark values so `test/apariencia.test.js` passes and manual/system switching never drifts.",
+      "Do apply `font-variant-numeric: tabular-nums` to all ARS prices, order IDs, stock counts, percentages, badge counters, and dates.",
+      "Do wrap data tables in `.tabla-contenedor` (`container-type: inline-size`) and use `minmax(0, 1fr)` on every CSS Grid column holding dynamic content so neither narrow laptops nor `360px` phones ever scroll horizontally.",
+      "Do enforce `44px` minimum touch targets (`--toque`) under `@media (pointer: coarse)` and `1rem` (`16px`) font size on mobile form fields at `≤860px`.",
+      "Do pair every semantic color in status pills, notices, and HTML/CSS dashboard charts with visible text labels, icons or indicator dots, and accessible tabular details."
+    ],
+    "donts": [
+      "Don't apply `/admin` tokens or fixed radii to the public storefront (`src/publico/tienda.css`) in ways that override merchant-selected `--acento`, `--radio-*`, or `--pv-*` theme variables.",
+      "Don't place decorative one-sided accent bars (`border-left` stripes or `inset 3px 0 0` side shadows) on rounded cards or notices; use a full `1px` perimeter border (`--primario-borde`, `--ok-borde`, `--error-borde`), subtle tint fill, and leading SVG icon instead.",
+      "Don't add uppercase eyebrow/kicker labels above page `h1` or card `h2` headings; let the heading weight (`650`/`600`) and hierarchy speak directly.",
+      "Don't stack tall multi-label cards for mobile order or product lists or push rows off-screen with multi-row filter bars; keep filters inline and compact rows to 2–3 scannable lines with a stretched `::after` row link.",
+      "Don't hardcode hex/RGB literals inside component rules or invent secondary brand accents; consume `:root` semantic variables and use `--violeta` (`#a21caf` / `#f0abfc`) for shipped orders so it stays distinct from brand indigo.",
+      "Don't introduce emoji, Unicode icon substitutes, decorative glassmorphism on resting cards, or looping autonomous animations; draw icons from `src/util/iconos.js` (`stroke-width=\"1.75\"`) and honor `prefers-reduced-motion: reduce`."
+    ],
+    "storefront": {
+      "northStar": "The Shop Window",
+      "overview": "This file now holds two systems. Everything above and below that is not marked \"Storefront\" is the Panel. The Storefront is the public shop of each merchant, implemented in `src/publico/tienda.css` with views in `src/vistas/tienda/`, and it supersedes the earlier line that kept it out of this file. It is a variable-driven system: the stylesheet ships a white and near-black base (`--fondo #ffffff`, `--texto #18181b`, `--acento #18181b`) and every store replaces it through custom properties emitted by `src/diseno.js` and `src/diseno-por-plan.js` (`--acento`, `--fondo`, `--superficie`, `--texto*`, `--borde*`, `--radio-*`, `--columnas*`, `--ancho`, `--foto-alto`, `--fuente-titulos`/`--fuente-texto`, `--logo-alto`, `--vidrio`, `--franja`, `--tarjeta`). The `store-` tokens in the frontmatter are therefore the defaults, not a fixed brand: the merchant's photos bring the color and the accent only marks what follows (the main action, the ring of the categories, the bag count).\n\nThe look is the catalog a buyer already shops in on a phone: tall feature strips with the photo bleeding to the edges, then square tiles almost touching (`4px`) with the price on the photo. It is flat and bordered with hairlines, with short motion (`160ms`, `320ms`, `700ms` on the same `cubic-bezier(.2, .8, .2, 1)` curve). It is always light by default (`color-scheme: light`, no system dark mode), but a store can choose a dark palette from its templates, so every rule reads the variables and never a literal light color except on top of photos.",
+      "keyCharacteristics": [
+        "Mosaic over card: square photo, `4px` apart, price in a pill on the photo, name and transfer price below.",
+        "Feature strips with full-bleed photo, black gradient tied to the text block and white type.",
+        "Flat flush header with a hairline, search as a pill, bag as a filled circle in the text color.",
+        "One accent per store, never decoration: buttons, category rings, bag count, selected options.",
+        "Every proportion a store can change (logo height, corner rounding, columns, page width, photo ratio) comes from a bar with a known default in `src/publico/rangos.js`."
+      ],
+      "dos": [
+        "**Do** write every storefront rule against the store variables (`--acento`, `--fondo`, `--texto*`, `--borde*`, `--radio-*`, `--fuente-*`, `--columnas*`, `--foto-alto`) so any store palette, light or dark, works.",
+        "**Do** keep tiles and strips `4px` apart, with the price in a `--fondo` pill on the photo and the name and transfer price below.",
+        "**Do** keep feature-strip type white over the gradient owned by the text block (`rgb(0 0 0 / .82)` to `.64` at `70%`), and keep the photo-less variant as a light tile with `--texto`.",
+        "**Do** keep `--cabecera-real` correct when the logo grows, and scroll targets offset by it.",
+        "**Do** give every touch target `44px` (`--toque`) and every field border `3:1` (`--borde-campo`).",
+        "**Do** honor `prefers-reduced-motion` (zero durations) and treat view-timeline reveals and the header scroll shadow as progressive enhancement.",
+        "**Do** add new store-adjustable measures as bars in `src/publico/rangos.js` with a default that emits nothing."
+      ],
+      "donts": [
+        "**Don't** hard-code a brand color, a family or a radius in the stylesheet; they belong to the store.",
+        "**Don't** use the Panel's indigo, its `--primario` tokens or its fixed `6px`/`8px` radii in the storefront.",
+        "**Don't** put the price under a bordered card with the photo above it; the price lives on the photo.",
+        "**Don't** let a feature strip's gradient depend on the store colors or on the height of the strip; it belongs to the text block.",
+        "**Don't** make the header transparent over content or blur it (blur is for overlays).",
+        "**Don't** repeat the Panel's `--sombra-boton`/indigo focus ring; storefront focus is the blue `--anillo`."
+      ],
+      "notCanonized": [
+        "The small uppercase label above block titles (`.antetitulo`, `.12em` tracking), the uppercase tracked brand line above a tile name (`.marca-producto`) and the uppercase footer headings (`.pie-titulo`) are eyebrow-style labels. They exist in the stylesheet but are not part of the system for new surfaces."
+      ]
+    }
+  }
+}

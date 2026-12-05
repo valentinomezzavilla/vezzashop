@@ -39,6 +39,10 @@
         </a>
       <% } %>
     </nav>
+  </div>
+
+  <%# Orden y categoría: se aplican al elegirlos (con JavaScript); sin él, con el botón. %>
+  <div class="filtros-lista">
     <form class="buscador" method="get" action="/admin/productos" role="search">
       <input type="hidden" name="filtro" value="<%= filtro %>">
       <% if (orden !== 'nombre') { %><input type="hidden" name="orden" value="<%= orden %>"><% } %>
@@ -47,10 +51,6 @@
       <%- icono('lupa', { tamano: 18 }) %>
       <input id="q" type="search" name="q" value="<%= busqueda %>" placeholder="Buscar producto o SKU">
     </form>
-  </div>
-
-  <%# Orden y categoría: se aplican al elegirlos (con JavaScript); sin él, con el botón. %>
-  <div class="filtros-lista">
     <form method="get" action="/admin/productos" class="filtros-lista-campos">
       <input type="hidden" name="filtro" value="<%= filtro %>">
       <% if (busqueda) { %><input type="hidden" name="q" value="<%= busqueda %>"><% } %>
@@ -76,18 +76,29 @@
       <% } %>
       <button class="boton boton-secundario boton-chico" type="submit" data-sin-js>Aplicar</button>
     </form>
-    <% if (sinStockVisibles > 0) { %>
-      <details class="confirmar confirmar-neutro filtros-lista-accion">
-        <summary class="boton boton-secundario boton-chico"><%- icono('ojo-tachado', { tamano: 16 }) %> <%= sinStockVisibles === 1 ? 'Ocultar el que no tiene stock' : `Ocultar los ${sinStockVisibles} sin stock` %></summary>
-        <form method="post" action="/admin/productos/ocultar-sin-stock" class="confirmar-cuerpo">
-          <input type="hidden" name="_csrf" value="<%= csrf %>">
-          <input type="hidden" name="volver" value="<%= volver %>">
-          <p><%= sinStockVisibles === 1 ? 'Se oculta de la tienda el producto visible que no tiene stock.' : `Se ocultan de la tienda los ${sinStockVisibles} productos visibles que no tienen stock.` %> Cuando vuelva a haber, lo mostrás de nuevo desde acá.</p>
-          <button class="boton boton-chico" type="submit">Sí, ocultarlos</button>
-        </form>
-      </details>
-    <% } %>
   </div>
+
+  <% if (productos.length > 0 || sinStockVisibles > 0) { %>
+    <div class="barra-tabla">
+      <% if (productos.length > 0) { %>
+        <%# Fuera de la tabla: en el celular el encabezado de la tabla se oculta. Sin JavaScript no sirve, así que lo muestra admin.js. %>
+        <label class="seleccionar-todos" hidden data-control-seleccion>
+          <input type="checkbox" data-seleccionar-todos> Seleccionar todos
+        </label>
+      <% } %>
+      <% if (sinStockVisibles > 0) { %>
+        <details class="confirmar confirmar-neutro barra-tabla-accion">
+          <summary class="boton boton-secundario boton-chico"><%- icono('ojo-tachado', { tamano: 16 }) %> <%= sinStockVisibles === 1 ? 'Ocultar el que no tiene stock' : `Ocultar los ${sinStockVisibles} sin stock` %></summary>
+          <form method="post" action="/admin/productos/ocultar-sin-stock" class="confirmar-cuerpo">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input type="hidden" name="volver" value="<%= volver %>">
+            <p><%= sinStockVisibles === 1 ? 'Se oculta de la tienda el producto visible que no tiene stock.' : `Se ocultan de la tienda los ${sinStockVisibles} productos visibles que no tienen stock.` %> Cuando vuelva a haber, lo mostrás de nuevo desde acá.</p>
+            <button class="boton boton-chico" type="submit">Sí, ocultarlos</button>
+          </form>
+        </details>
+      <% } %>
+    </div>
+  <% } %>
 
   <% if (productos.length === 0) { %>
     <section class="tarjeta estado-vacio">
@@ -97,33 +108,13 @@
       <a class="boton boton-secundario" href="/admin/productos">Ver todos</a>
     </section>
   <% } else { %>
-    <%# Las casillas de cada fila se asocian a este formulario con el atributo form: las filas ya tienen sus propios formularios. %>
-    <form id="borrar-varios" class="barra-seleccion" method="post" action="/admin/productos/acciones-varias" data-barra-seleccion>
-      <input type="hidden" name="_csrf" value="<%= csrf %>">
-      <input type="hidden" name="volver" value="<%= volver %>">
-      <span class="barra-seleccion-cuenta"><strong data-cuenta-seleccion>0</strong> seleccionados</span>
-      <label class="visualmente-oculto" for="accion-varios">Qué hacer con los productos seleccionados</label>
-      <select id="accion-varios" name="accion" required>
-        <option value="">Elegí una acción…</option>
-        <option value="mostrar">Mostrar en la tienda</option>
-        <option value="ocultar">Ocultar de la tienda</option>
-        <option value="destacar">Destacar en la portada</option>
-        <option value="quitar-destacado">Quitar de destacados</option>
-        <option value="borrar">Borrar…</option>
-      </select>
-      <button class="boton boton-chico" type="submit">Aplicar</button>
-    </form>
-    <%# Fuera de la tabla: en el celular el encabezado de la tabla se oculta. Sin JavaScript no sirve, así que lo muestra admin.js. %>
-    <label class="seleccionar-todos" hidden data-control-seleccion>
-      <input type="checkbox" data-seleccionar-todos> Seleccionar todos
-    </label>
     <div class="tabla-contenedor">
       <table class="tabla tabla-productos">
         <thead>
           <tr>
             <th scope="col" class="celda-seleccion"><span class="visualmente-oculto">Seleccionar</span></th>
             <th scope="col">Producto</th>
-            <th scope="col">Precio</th>
+            <th scope="col" class="numero">Precio</th>
             <th scope="col" class="numero">Stock</th>
             <th scope="col">Estado</th>
             <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
@@ -133,7 +124,7 @@
         <% for (const p of productos) { %>
           <tr>
             <td class="celda-seleccion">
-              <input type="checkbox" name="ids" value="<%= p.id %>" form="borrar-varios" aria-label="Seleccionar <%= p.nombre %>">
+              <label class="celda-seleccion-area"><input type="checkbox" name="ids" value="<%= p.id %>" form="borrar-varios" aria-label="Seleccionar <%= p.nombre %>"></label>
             </td>
             <td class="celda-producto-td">
               <a class="celda-producto" href="/admin/productos/<%= p.id %>">
@@ -145,7 +136,7 @@
                 </span>
               </a>
             </td>
-            <td class="precio-celda" data-etiqueta="Precio">
+            <td class="numero precio-celda" data-etiqueta="Precio">
               <%= formatearPrecio(p.precioMinimo) %><% if (p.precioMaximo !== p.precioMinimo) { %> – <%= formatearPrecio(p.precioMaximo) %><% } %>
             </td>
             <td class="numero" data-etiqueta="Stock">
@@ -182,6 +173,22 @@
       </table>
     </div>
     <p class="ayuda pie-tabla"><%= productos.length %> de <%= cuentas[filtro] %> producto<%= cuentas[filtro] === 1 ? '' : 's' %><%= busqueda ? ` que coinciden con "${busqueda}"` : '' %></p>
+    <%# Al final para que con Tab se llegue después de las filas; las casillas se asocian con el atributo form. %>
+    <form id="borrar-varios" class="barra-seleccion" method="post" action="/admin/productos/acciones-varias" data-barra-seleccion>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="volver" value="<%= volver %>">
+      <span class="barra-seleccion-cuenta"><strong data-cuenta-seleccion>0</strong> seleccionados</span>
+      <label class="visualmente-oculto" for="accion-varios">Qué hacer con los productos seleccionados</label>
+      <select id="accion-varios" name="accion" required>
+        <option value="">Elegí una acción…</option>
+        <option value="mostrar">Mostrar en la tienda</option>
+        <option value="ocultar">Ocultar de la tienda</option>
+        <option value="destacar">Destacar en la portada</option>
+        <option value="quitar-destacado">Quitar de destacados</option>
+        <option value="borrar">Borrar…</option>
+      </select>
+      <button class="boton boton-chico" type="submit">Aplicar</button>
+    </form>
   <% } %>
 <% } %>
 <%- include('../parciales/pie') %>

@@ -32,11 +32,8 @@ import {
   borrarBanner,
   guardarCategoriasEnMenu,
   ESTILOS_MENU,
-  TAMANOS_LOGO,
   MAX_BANNERS,
   FUENTES,
-  ESQUINAS,
-  TARJETAS,
   SIN_STOCK,
   CATEGORIAS_PORTADA,
 } from '../diseno.js';
@@ -44,10 +41,8 @@ import {
   LOGO_POSICIONES,
   PIE_ESTILOS,
   TARJETA_ESTILOS,
-  TARJETA_FOTOS,
   TARJETA_TEXTOS,
   BANNERS_ANCHOS,
-  ANCHOS_PAGINA,
   MAX_CSS_PROPIO,
   datosDeDiseno,
   validarAvanzados,
@@ -57,6 +52,7 @@ import { planDeDiseno } from '../plataforma.js';
 import { MODOS, activarDiseno, esDeDiseno, esModo, estadoDelDiseno, modoDe, modoPermitido } from '../diseno-activo.js';
 import { limitesDeTienda, ampliarPlan } from '../limites.js';
 import { guardarImagen, borrarImagen, urlImagen, ErrorDeImagen, TAMANO_MAXIMO_IMAGEN, PROPORCION_BANNER, leerRecorte } from '../imagenes.js';
+import { RANGOS, lectura } from '../publico/rangos.js';
 import { ORDENES } from '../vidriera.js';
 
 // El Excel puede traer fotos pegadas: por eso el límite es mucho más alto que el de una foto sola.
@@ -126,10 +122,8 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
           logoPosicion: LOGO_POSICIONES,
           pieEstilo: PIE_ESTILOS,
           tarjetaEstilo: TARJETA_ESTILOS,
-          tarjetaFoto: TARJETA_FOTOS,
           tarjetaTexto: TARJETA_TEXTOS,
           bannersAncho: BANNERS_ANCHOS,
-          anchoPagina: ANCHOS_PAGINA,
           maxCss: MAX_CSS_PROPIO,
         },
       },
@@ -138,10 +132,10 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
       urlLogo: urlImagen(tiendaId, ajustes.logo),
       ordenes: ORDENES,
       estilosMenu: ESTILOS_MENU,
-      tamanosLogo: TAMANOS_LOGO,
+      // Las barras (tamaño del logo, esquinas, productos por fila, ancho de la página y proporción de la foto) y cómo se lee lo elegido en cada una.
+      rangos: RANGOS,
+      lectura,
       opcionesFuente: FUENTES,
-      opcionesEsquinas: ESQUINAS,
-      opcionesTarjetas: TARJETAS,
       opcionesSinStock: SIN_STOCK,
       opcionesCategoriasPortada: CATEGORIAS_PORTADA,
       // Categorías de primer nivel, para elegir cuáles van en el menú de arriba de la tienda.

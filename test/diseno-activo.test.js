@@ -144,28 +144,28 @@ test('una tienda nueva usa el diseño manual: Diseño lo dice y Diseñar está d
 
 test('cambiar de diseño guarda el que se deja y, al volver, vuelve tal cual (el dinámico arranca como copia del manual)', async () => {
   const t = await tienda();
-  assert.equal((await guardarManual(t, { colorPrincipal: '#336699', franjaTexto: 'Franja manual', fuente: 'elegante' })).status, 302);
+  assert.equal((await guardarManual(t, { colorPrincipal: '#336699', franjaTexto: 'Franja manual', fuente: 'elegante', logoTamano: '96' })).status, 302);
   assert.equal((await activar(t, 'dinamico', '/admin/disenar')).status, 302);
   let a = await ajustes(t);
   assert.equal(a.disenoActivo, 'dinamico');
-  assert.equal(a.colorPrincipal, '#336699', 'la primera vez, copia del manual');
+  assert.deepEqual([a.colorPrincipal, a.logoTamano], ['#336699', 96], 'la primera vez, copia del manual');
   assert.ok((await pagina(t, '/admin/disenar')).includes('Listo: tu tienda ahora usa el diseño dinámico'));
 
   const bloques = [{ id: 'x', tipo: 'texto', props: { titulo: 'Hola desde Diseñar' } }, { id: 'catalogo', tipo: 'catalogo', props: {} }];
-  assert.equal((await guardarDinamico(t, { colorPrincipal: '#aa3300', franjaTexto: 'Franja dinámica' }, bloques)).status, 302);
+  assert.equal((await guardarDinamico(t, { colorPrincipal: '#aa3300', franjaTexto: 'Franja dinámica', logoTamano: 48 }, bloques)).status, 302);
   assert.ok((await vidriera(t)).includes('Hola desde Diseñar'));
 
   // Al manual: vuelve el suyo, sin nada de Diseñar.
   assert.equal((await activar(t, 'manual')).status, 302);
   a = await ajustes(t);
-  assert.deepEqual([a.disenoActivo, a.colorPrincipal, a.franjaTexto, a.fuente, a.portadaBloques], ['manual', '#336699', 'Franja manual', 'elegante', '']);
+  assert.deepEqual([a.disenoActivo, a.colorPrincipal, a.franjaTexto, a.fuente, a.logoTamano, a.portadaBloques], ['manual', '#336699', 'Franja manual', 'elegante', 96, '']);
   let tienda1 = await vidriera(t);
   assert.ok(!tienda1.includes('Hola desde Diseñar') && tienda1.includes('Franja manual'));
 
   // Y de nuevo al dinámico: vuelve lo de Diseñar.
   assert.equal((await activar(t, 'dinamico')).status, 302);
   a = await ajustes(t);
-  assert.deepEqual([a.colorPrincipal, a.franjaTexto], ['#aa3300', 'Franja dinámica']);
+  assert.deepEqual([a.colorPrincipal, a.franjaTexto, a.logoTamano], ['#aa3300', 'Franja dinámica', 48]);
   tienda1 = await vidriera(t);
   assert.ok(tienda1.includes('Hola desde Diseñar') && tienda1.includes('Franja dinámica'));
 });
@@ -184,7 +184,7 @@ test('con otro diseño en uso, Diseño no cambia el diseño aunque se arme el pe
   await activar(t, 'dinamico');
   const antes = await ajustes(t);
   // Diseño: los campos de diseño se ignoran; los de la tienda se guardan.
-  assert.equal((await guardarManual(t, { colorPrincipal: '#000000', fuente: 'moderna', esquinas: 'rectas', whatsapp: '1144443333' })).status, 302);
+  assert.equal((await guardarManual(t, { colorPrincipal: '#000000', fuente: 'moderna', esquinas: '0', whatsapp: '1144443333' })).status, 302);
   let a = await ajustes(t);
   assert.deepEqual([a.colorPrincipal, a.fuente, a.esquinas, a.whatsapp], [antes.colorPrincipal, antes.fuente, antes.esquinas, '1144443333']);
   // Un color que no sirve en un campo desactivado no frena lo demás.
@@ -387,7 +387,7 @@ test('"Ajustar diseño de maqueta" pasa la tienda al diseño dinámico con la ma
   assert.equal(a.disenoActivo, 'dinamico');
   assert.equal(a.colorPrincipal, '#aa3300');
   assert.equal(a.franjaTexto, TEXTOS.anuncio);
-  assert.deepEqual([a.fuente, a.esquinas, a.fuenteTitulos, a.fuenteTexto], ['elegante', 'rectas', ESTILOS.elegante.titulos, ESTILOS.elegante.texto]);
+  assert.deepEqual([a.fuente, a.esquinas, a.fuenteTitulos, a.fuenteTexto], ['elegante', 0, ESTILOS.elegante.titulos, ESTILOS.elegante.texto]);
   assert.equal(a.pieEstilo, 'propio');
   assert.ok(a.logo, 'sin logo en la tienda, usa el de la maqueta');
 

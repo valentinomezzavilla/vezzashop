@@ -44,8 +44,12 @@
   --radio-grande: 20px;
   --radio-foto: 12px;
   --ancho: 1240px;
+  /* Lo que separa un mosaico o una franja de producto de la que sigue: casi pegados, como en un catálogo de chat. */
+  --hueco-fotos: 4px;
   --margen: clamp(1rem, 4vw, 2.5rem);
   --alto-cabecera: 64px;
+  /* Lo que mide la cabecera: el logo (hasta 112 px de alto, ver cabecera.ejs) la agranda. Lo pegajoso (ficha de producto, resumen del checkout) y las anclas se apartan según esto. En el celular, ver más abajo. */
+  --cabecera-real: max(var(--alto-cabecera), calc(var(--logo-alto, 40px) + 24px));
 
   --sombra: 0 1px 2px rgb(16 16 24 / .04), 0 1px 1px rgb(16 16 24 / .02);
   --sombra-alta: 0 2px 6px rgb(16 16 24 / .05), 0 16px 36px -14px rgb(16 16 24 / .22);
@@ -64,7 +68,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 /* La cabecera es fija: que no tape lo que recibe el foco ni las anclas. */
-html { scroll-padding-top: 88px; -webkit-text-size-adjust: 100%; }
+html { scroll-padding-top: max(88px, calc(var(--cabecera-real) + 24px)); -webkit-text-size-adjust: 100%; }
 
 .visualmente-oculto {
   position: absolute !important;
@@ -180,16 +184,15 @@ p { margin: 0; }
 /* ---------- Franja y cabecera ---------- */
 
 .franja { background: var(--franja, var(--acento)); color: var(--franja-texto, var(--acento-texto)); text-align: center; font-size: .8125rem; font-weight: 500; letter-spacing: .005em; }
-.franja p { max-width: var(--ancho); margin: 0 auto; padding: .55rem var(--margen); }
+.franja p { max-width: var(--ancho); margin: 0 auto; padding: .55rem var(--margen); text-wrap: balance; }
 .franja a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
 .franja a:hover { text-decoration-thickness: 2px; }
 
-/* Cabecera de vidrio: se ve lo que pasa por debajo al hacer scroll. */
+/* Cabecera plana: el color lo elige la tienda (--vidrio, también el de Diseño > Cabecera) y se apoya sobre el fondo de la página,
+   así lo que pasa por debajo al hacer scroll no se transparenta. */
 .cabecera {
   position: sticky; top: 0; z-index: 10;
-  background: var(--vidrio);
-  -webkit-backdrop-filter: var(--desenfoque);
-  backdrop-filter: var(--desenfoque);
+  background: linear-gradient(var(--vidrio), var(--vidrio)), var(--fondo);
   border-bottom: 1px solid var(--borde);
 }
 /* Donde el navegador sabe animar con el scroll: arriba de todo el borde es apenas visible y la sombra aparece al bajar. */
@@ -206,7 +209,7 @@ p { margin: 0; }
   max-width: var(--ancho);
   margin: 0 auto;
   padding: 0 var(--margen);
-  min-height: max(var(--alto-cabecera), calc(var(--logo-alto, 40px) + 24px));
+  min-height: var(--cabecera-real);
   display: flex; align-items: center; gap: 2rem;
 }
 .marca { color: var(--texto); font: 700 1.25rem/1 var(--fuente-titulos); letter-spacing: -.03em; text-decoration: none; white-space: nowrap; flex-shrink: 0; }
@@ -261,7 +264,20 @@ p { margin: 0; }
 .submenu li:first-child a.submenu-sub { font-weight: 400; color: var(--texto-suave); }
 .submenu a.submenu-categoria { font-weight: 600; color: var(--texto); }
 .cabecera-acciones { display: flex; align-items: center; gap: .1rem; margin-left: auto; margin-right: -.6rem; }
+/* Lo último de la fila llega hasta el borde del contenido cuando tiene forma propia (el círculo de la bolsa, la píldora del buscador): solo el ícono del menú, que no la tiene, se corre para alinear su trazo. */
+.cabecera-acciones:not(:has(.menu-movil)) { margin-right: 0; }
+@media (min-width: 901px) { .cabecera:not([data-menu="desplegable"]) .cabecera-acciones { margin-right: 0; } }
+/* En la computadora el buscador es una píldora con su nombre (tiñe el color del texto, así sirve con cualquier cabecera); en el celular, solo la lupa. */
+.buscar-texto { display: none; font: 500 .875rem/1 var(--fuente-texto); }
+@media (min-width: 900px) {
+  .boton-buscar { display: inline-flex; align-items: center; width: auto; gap: .5rem; padding: 0 1.1rem 0 .85rem; margin-right: .35rem; border-radius: 99px; background: color-mix(in srgb, currentColor 7%, transparent); text-decoration: none; }
+  .boton-buscar:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+  .buscar-texto { display: inline; }
+}
 .boton-carrito { position: relative; }
+.cabecera .cabecera-acciones .boton-carrito { background: var(--texto); color: var(--fondo); }
+.cabecera .cabecera-acciones .boton-carrito:hover { background: color-mix(in srgb, var(--texto) 86%, var(--fondo)); }
+.cabecera .cabecera-acciones .boton-carrito:active { background: color-mix(in srgb, var(--texto) 72%, var(--fondo)); }
 .contador-carrito {
   position: absolute; top: 3px; right: 1px;
   min-width: 18px; height: 18px; padding: 0 5px;
@@ -303,7 +319,8 @@ p { margin: 0; }
 @media (max-width: 900px) {
   .navegacion { display: none; }
   .menu-movil { display: block; }
-  .cabecera-interior { gap: 1rem; min-height: max(58px, calc(min(var(--logo-alto, 40px), 44px) + 18px)); }
+  :root { --cabecera-real: max(58px, calc(min(var(--logo-alto, 40px), 44px) + 18px)); }
+  .cabecera-interior { gap: 1rem; }
 }
 
 /* Menú desplegable (se elige en Diseño): sin barra, el botón de menú abre la lista también en la computadora. */
@@ -375,7 +392,7 @@ p { margin: 0; }
   min-height: var(--toque);
   padding: 0 2.3rem 0 1rem;
   border: 0;
-  border-radius: 99px;
+  border-radius: var(--radio-boton, 99px);
   background: var(--fondo) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b6b74' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right .85rem center;
   box-shadow: inset 0 0 0 1px var(--borde-fuerte);
   color: var(--texto);
@@ -394,7 +411,7 @@ p { margin: 0; }
   min-height: var(--toque);
   padding: 0 1rem;
   border: 0;
-  border-radius: 99px;
+  border-radius: var(--radio-boton, 99px); /* Diseño > Esquinas lo cambia */
   background: var(--fondo);
   box-shadow: inset 0 0 0 1px var(--borde-fuerte);
   color: var(--texto);
@@ -420,16 +437,20 @@ p { margin: 0; }
   list-style: none; margin: 0; padding: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2rem .875rem;
+  gap: 1.25rem var(--hueco-fotos);
 }
 /* Cuántas tarjetas entran por fila lo elige cada tienda en Diseño (--columnas-media y --columnas). */
-@media (min-width: 700px) { .grilla { grid-template-columns: repeat(var(--columnas-media, 3), minmax(0, 1fr)); gap: 2.5rem 1.25rem; } }
+@media (min-width: 700px) { .grilla { grid-template-columns: repeat(var(--columnas-media, 3), minmax(0, 1fr)); gap: 1.5rem var(--hueco-fotos); } }
 @media (min-width: 1040px) { .grilla { grid-template-columns: repeat(var(--columnas, 4), minmax(0, 1fr)); } }
 
-.tarjeta-producto { position: relative; display: grid; gap: .8rem; align-content: start; color: var(--texto); text-decoration: none; border-radius: var(--radio-foto); -webkit-tap-highlight-color: transparent; }
+/* El mosaico: la foto casi pegada a las demás, el precio en una píldora encima y el nombre abajo. Los datos pasan a ser hijos de la tarjeta (display: contents)
+   para que el precio se apoye en la esquina de la foto sin cambiar el orden en que lo lee un lector de pantalla. */
+.tarjeta-producto { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; color: var(--texto); text-decoration: none; border-radius: var(--radio-foto); -webkit-tap-highlight-color: transparent; }
+.tarjeta-producto .datos { display: contents; }
+.tarjeta-producto .foto { grid-area: 1 / 1; }
 .foto {
   position: relative;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 100 / var(--foto-alto, 100); /* el alto en % del ancho: lo elige cada tienda en Diseño (100 es el cuadrado de los mosaicos) */
   display: grid; place-items: center;
   border-radius: var(--radio-foto);
   overflow: hidden;
@@ -451,22 +472,77 @@ p { margin: 0; }
   .tarjeta-producto:hover .nombre { text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); }
 }
 .agotado .foto img, .agotado .foto span { opacity: .55; }
+.agotado .foto img { filter: grayscale(1); }
 
-.etiquetas { position: absolute; top: .65rem; left: .65rem; z-index: 1; display: flex; gap: .3rem; }
-.etiqueta { display: inline-flex; align-items: center; padding: .2rem .5rem; border-radius: 6px; font: 600 .75rem/1.25 var(--fuente-texto); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.etiquetas { position: absolute; top: .6rem; left: .6rem; z-index: 3; display: flex; flex-wrap: wrap; gap: .3rem; max-width: calc(100% - 1.2rem); }
+.etiqueta { display: inline-flex; align-items: center; padding: .22rem .6rem; border-radius: min(var(--radio-boton, 999px), 14px); font: 700 .75rem/1.25 var(--fuente-texto); letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .etiqueta-oferta { background: var(--oferta); color: #fff; }
 .etiqueta-pocas { background: var(--aviso-fondo); color: var(--aviso); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--aviso) 30%, transparent); }
 .etiqueta-sin-stock { background: rgb(24 24 27 / .82); color: #fff; }
 
 .datos { display: grid; gap: .2rem; padding: 0 .1rem; }
-.marca-producto { font-size: var(--t-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--texto-tenue); }
-.nombre { font-size: .9375rem; font-weight: 500; line-height: 1.4; text-underline-offset: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.marca-producto { margin-top: .6rem; padding-inline: .1rem; font-size: var(--t-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--texto-tenue); }
+.nombre { margin-top: .6rem; padding-inline: .1rem; font-size: .875rem; font-weight: 600; line-height: 1.35; text-underline-offset: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.marca-producto + .nombre { margin-top: .1rem; }
 .precio { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .45rem; margin-top: .1rem; font-family: var(--fuente-titulos); font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.015em; }
 .precio small { font: 500 .8125rem var(--fuente-texto); color: var(--texto-tenue); }
 .precio s { font: 400 .8125rem var(--fuente-texto); color: var(--texto-tenue); }
-.precio-cuota { font-size: var(--t-xs); color: var(--texto-suave); line-height: 1.35; }
-.precio-transferencia { font-size: .8125rem; color: var(--ok); font-weight: 500; }
-@media (max-width: 480px) { .nombre { font-size: .875rem; } .precio { font-size: .9375rem; } }
+.precio-cuota { margin-top: .15rem; padding-inline: .1rem; font-size: var(--t-xs); color: var(--texto-suave); line-height: 1.35; }
+.precio-transferencia { margin-top: .15rem; padding-inline: .1rem; font-size: .8125rem; color: color-mix(in srgb, var(--ok) 70%, var(--texto)); /* el verde, un poco hacia el texto de la tienda: se lee sobre fondo claro y oscuro */ font-weight: 500; }
+/* El precio del mosaico: una píldora del color del fondo sobre la esquina de abajo de la foto (si no entra en una línea, baja el precio de lista). */
+.tarjeta-producto .precio {
+  grid-area: 1 / 1; align-self: end; justify-self: start; z-index: 2;
+  max-width: calc(100% - 1.3rem); margin: .65rem; padding: .28rem .7rem;
+  gap: 0 .4rem;
+  border-radius: min(var(--radio-boton, 999px), 16px);
+  background: var(--fondo); color: var(--texto);
+  box-shadow: 0 1px 4px rgb(0 0 0 / .18);
+  font-size: .9375rem; line-height: 1.25;
+}
+@media (max-width: 480px) { .tarjeta-producto .precio { margin: .5rem; padding: .25rem .6rem; font-size: .875rem; } }
+
+/* La franja de producto (destacados, ofertas y colecciones): alta, con la foto a sangre y el nombre y el precio en blanco sobre un degradé al pie.
+   Es un poco más alta que el mosaico y sigue la proporción de la foto que eligió la tienda; el blanco y el degradado no dependen de sus colores
+   porque van sobre la foto. Sin foto es un mosaico claro de la tienda con su texto (más abajo). */
+.seccion-destacados .tarjeta-producto {
+  --f-fondo: color-mix(in srgb, var(--acento) 40%, #1c1c20); --f-texto: #fff; --f-suave: rgb(255 255 255 / .8);
+  --f-lado: 1rem; /* el aire del texto a los costados: la letra del precio se mide contra lo que queda */
+  container-type: inline-size; /* el texto se ajusta al ancho de la franja: con 5 o 6 columnas, una página angosta o una tableta no se corta */
+  display: block;
+  aspect-ratio: 5 / 6; /* de respaldo: la foto está absoluta, así que sin una proporción que se entienda la franja se quedaría sin alto */
+  aspect-ratio: 100 / min(150, calc(var(--foto-alto, 100) + 20));
+  border-radius: var(--radio-foto); overflow: hidden; isolation: isolate;
+  background: var(--f-fondo);
+  color: var(--f-texto);
+}
+.seccion-destacados .agotado { --f-fondo: #232327; }
+.seccion-destacados .tarjeta-producto:not(:has(.con-foto)) { --f-fondo: var(--acento-suave, var(--superficie)); --f-texto: var(--texto); --f-suave: var(--texto-suave); }
+.seccion-destacados .foto { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; background: transparent; }
+.seccion-destacados .foto:not(.con-foto) span { color: color-mix(in srgb, var(--f-texto) 16%, transparent); }
+.seccion-destacados .foto::after { box-shadow: none; }
+/* El degradado es del bloque de texto (crece con él): hasta el 70 % de su alto queda negro al 64 % o más, así el blanco se lee (6:1) aunque la foto sea blanca. */
+.seccion-destacados .tarjeta-producto .datos { position: absolute; inset: auto 0 0; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr); gap: .1rem; padding: 3.5rem var(--f-lado) 1rem; background: linear-gradient(to top, rgb(0 0 0 / .82), rgb(0 0 0 / .64) 70%, rgb(0 0 0 / 0)); }
+.seccion-destacados .tarjeta-producto:not(:has(.con-foto)) .datos { background: none; }
+.seccion-destacados .tarjeta-producto .nombre { margin: 0; padding: 0; font-size: 1.0625rem; color: var(--f-texto); }
+.seccion-destacados .tarjeta-producto .marca-producto { margin: 0; padding: 0; color: var(--f-suave); }
+.seccion-destacados .tarjeta-producto .precio { position: static; grid-area: auto; align-self: auto; justify-self: auto; z-index: auto; max-width: none; margin: .2rem 0 0; padding: 0; border-radius: 0; background: none; box-shadow: none; color: var(--f-texto); font-size: clamp(1.25rem, 2vw, 1.625rem); font-size: clamp(.875rem, calc((100cqi - 2 * var(--f-lado)) / 7.5), 1.625rem); letter-spacing: -.02em; }
+.seccion-destacados .precio small, .seccion-destacados .precio s { color: var(--f-suave); }
+.seccion-destacados .precio-cuota, .seccion-destacados .precio-transferencia { margin: .1rem 0 0; padding: 0; color: var(--f-texto); }
+.seccion-destacados .etiqueta-sin-stock { background: #fff; color: #18181b; }
+.seccion-destacados .agotado .foto img { opacity: .45; }
+@media (max-width: 480px) {
+  .seccion-destacados .tarjeta-producto { --f-lado: .75rem; }
+  .seccion-destacados .tarjeta-producto .datos { padding: 3rem var(--f-lado) .8rem; }
+  .seccion-destacados .tarjeta-producto .nombre { font-size: .9375rem; }
+  .seccion-destacados .tarjeta-producto .precio { font-size: 1.125rem; font-size: clamp(.875rem, calc((100cqi - 2 * var(--f-lado)) / 7.5), 1.125rem); }
+}
+/* Con 5 o 6 columnas, una página angosta o en una tableta la franja queda de unos 120 a 160 px: texto más chico, menos aire arriba y sin la inicial de fondo, que si no se pisaría con el nombre. */
+@container (max-width: 160px) {
+  .seccion-destacados .tarjeta-producto .datos { --f-lado: .625rem; padding: 2.25rem var(--f-lado) .7rem; }
+  .seccion-destacados .tarjeta-producto .nombre { font-size: .8125rem; }
+  .seccion-destacados .precio-cuota, .seccion-destacados .precio-transferencia { font-size: .6875rem; }
+  .seccion-destacados .foto:not(.con-foto) span { display: none; }
+}
 
 .estado-vacio { display: grid; justify-items: center; gap: .6rem; text-align: center; max-width: 480px; margin: 3.5rem auto; color: var(--texto-suave); }
 .estado-vacio h1, .estado-vacio h2 { color: var(--texto); font-size: 1.375rem; }
@@ -478,7 +554,7 @@ p { margin: 0; }
 .ficha { display: grid; gap: 1.75rem; }
 @media (min-width: 860px) {
   .ficha { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 3.5rem; align-items: start; }
-  .ficha-datos { position: sticky; top: 92px; }
+  .ficha-datos { position: sticky; top: max(92px, calc(var(--cabecera-real) + 28px)); }
 }
 .foto-grande { aspect-ratio: 4 / 5; border-radius: var(--radio-grande); }
 .foto-grande span { font-size: clamp(5rem, 14vw, 9rem); }
@@ -503,6 +579,9 @@ p { margin: 0; }
 }
 
 .seccion-destacados { margin-bottom: 3.5rem; }
+.seccion-destacados .encabezado-catalogo { margin-bottom: .75rem; }
+/* Lo destacado va más cerca del banner, para que las franjas entren en la primera pantalla. */
+.carrusel + .seccion-destacados { margin-top: -1.75rem; }
 .titulo-seccion { font-size: clamp(1.375rem, 2.6vw, 1.75rem); }
 
 /* Los bloques de la portada que arma la tienda en Diseñar (ver src/portada.js): texto, imagen y texto, y puntos fuertes. */
@@ -687,8 +766,9 @@ body:has(.hero-completo) { overflow-x: clip; }
 .grilla.grilla-deslizable { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 44%; padding-bottom: .25rem; }
 /* Dentro de la tira no hay scroll vertical que mire la animación de las tarjetas: entran quietas. */
 .grilla-deslizable > li { animation: none !important; }
-@media (min-width: 700px) { .grilla.grilla-deslizable { grid-auto-columns: calc((100% - (var(--columnas-media, 3) - 1) * 1.25rem) / var(--columnas-media, 3)); } }
-@media (min-width: 1040px) { .grilla.grilla-deslizable { grid-auto-columns: calc((100% - (var(--columnas, 4) - 1) * 1.25rem) / var(--columnas, 4)); } }
+@media (max-width: 699.98px) { .seccion-destacados .grilla.grilla-deslizable { grid-auto-columns: 64%; } }
+@media (min-width: 700px) { .grilla.grilla-deslizable { grid-auto-columns: calc((100% - (var(--columnas-media, 3) - 1) * var(--hueco-fotos)) / var(--columnas-media, 3)); } }
+@media (min-width: 1040px) { .grilla.grilla-deslizable { grid-auto-columns: calc((100% - (var(--columnas, 4) - 1) * var(--hueco-fotos)) / var(--columnas, 4)); } }
 .deslizable-flecha {
   position: absolute; top: 38%; z-index: 2; transform: translateY(-50%);
   display: grid; place-items: center;
@@ -702,7 +782,7 @@ body:has(.hero-completo) { overflow-x: clip; }
 .deslizable-flecha:hover { transform: translateY(-50%) scale(1.06); }
 .deslizable-anterior { left: -14px; }
 .deslizable-siguiente { right: -14px; }
-.bloque-galeria .deslizable-flecha { top: 50%; }
+.bloque-galeria .deslizable-flecha, .seccion-destacados .deslizable-flecha { top: 50%; }
 /* En el celular se desliza con el dedo y la tira llega hasta el borde de la pantalla. */
 @media (max-width: 699.98px) {
   .deslizable-flecha { display: none !important; }
@@ -724,23 +804,21 @@ body:has(.hero-completo) { overflow-x: clip; }
 .categoria-boton .icono { color: var(--texto-tenue); transition: transform var(--rapido); }
 .categoria-boton:hover { background: var(--superficie-hover); }
 .categoria-boton:hover .icono { transform: translateX(3px); }
-.categorias-fotos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem .875rem; }
-@media (min-width: 760px) {
-  .categorias-fotos { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.75rem 1.25rem; }
-  .categorias-fotos.categorias-3, .categorias-fotos.categorias-5, .categorias-fotos.categorias-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .categorias-fotos.categorias-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .categorias-fotos.categorias-1 { grid-template-columns: minmax(0, 1fr); }
-}
-.categoria-tarjeta { display: grid; gap: .75rem; color: var(--texto); text-decoration: none; }
-.categoria-foto { position: relative; display: grid; place-items: center; aspect-ratio: 1; border-radius: var(--radio-foto); overflow: hidden; background: color-mix(in srgb, var(--acento) 12%, var(--superficie)); }
-.categorias-1 .categoria-foto, .categorias-2 .categoria-foto { aspect-ratio: 16 / 10; }
+/* Las categorías con foto: círculos con un anillo del color de la tienda, en una fila que en el celular se desliza con el dedo. */
+.categorias-fotos { list-style: none; margin: 0; padding: 6px 0 10px; display: flex; gap: 1.1rem; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+.categorias-fotos::-webkit-scrollbar { display: none; }
+.categorias-fotos > li { flex: 0 0 auto; scroll-snap-align: start; }
+@media (max-width: 759.98px) { .categorias-fotos { margin-inline: calc(-1 * var(--margen)); padding-inline: var(--margen); scroll-padding-inline: var(--margen); } }
+@media (min-width: 760px) { .categorias-fotos { flex-wrap: wrap; gap: 1.25rem 1.75rem; overflow: visible; } }
+.categoria-tarjeta { display: grid; justify-items: center; align-content: start; gap: .6rem; width: 5.5rem; color: var(--texto); text-decoration: none; }
+.categoria-foto { position: relative; display: grid; place-items: center; width: 4.5rem; aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: color-mix(in srgb, var(--acento) 12%, var(--superficie)); box-shadow: 0 0 0 3px var(--fondo), 0 0 0 5px var(--acento); transition: box-shadow var(--rapido); }
 .categoria-foto img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--lento); }
-.categoria-inicial { color: color-mix(in srgb, var(--acento) 70%, var(--texto)); font: 600 clamp(2.25rem, 6vw, 3.5rem)/1 var(--fuente-titulos); letter-spacing: -.04em; text-transform: uppercase; }
-.categoria-nombre { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-weight: 600; }
-.categoria-nombre .icono { flex-shrink: 0; color: var(--texto-tenue); transition: transform var(--rapido); }
+.categoria-inicial { color: color-mix(in srgb, var(--acento) 70%, var(--texto)); font: 600 1.75rem/1 var(--fuente-titulos); letter-spacing: -.04em; text-transform: uppercase; }
+.categoria-nombre { max-width: 100%; text-align: center; font-size: .8125rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.categoria-nombre .icono { display: none; }
 @media (hover: hover) {
-  .categoria-tarjeta:hover img { transform: scale(1.05); }
-  .categoria-tarjeta:hover .categoria-nombre .icono { transform: translateX(3px); color: var(--texto); }
+  .categoria-tarjeta:hover img { transform: scale(1.08); }
+  .categoria-tarjeta:hover .categoria-foto { box-shadow: 0 0 0 3px var(--fondo), 0 0 0 5px var(--texto); }
 }
 
 /* ---------- Galería de fotos ---------- */
@@ -1009,7 +1087,7 @@ body:has(.hero-completo) { overflow-x: clip; }
     -webkit-backdrop-filter: var(--desenfoque);
     backdrop-filter: var(--desenfoque);
     border: 1px solid var(--borde);
-    border-radius: 999px;
+    border-radius: var(--radio-boton, 999px);
     box-shadow: var(--sombra-flotante);
     transform: translateY(calc(100% + 1.5rem));
     transition: transform 360ms var(--suave);
@@ -1165,11 +1243,13 @@ body[data-tarjeta] .tarjeta-producto { flex: 1; padding: .6rem .6rem .85rem; bac
 body[data-tarjeta="borde"] .tarjeta-producto { box-shadow: 0 0 0 1px var(--borde-fuerte); }
 body[data-tarjeta="sombra"] .tarjeta-producto { box-shadow: var(--sombra-alta); }
 body[data-tarjeta] .etiquetas { top: 1.2rem; left: 1.2rem; }
-/* La proporción de la foto y la alineación del texto. */
-body[data-foto="cuadrada"] .foto { aspect-ratio: 1 / 1; }
-body[data-foto="apaisada"] .foto { aspect-ratio: 4 / 3; }
+/* Las franjas de destacados siguen siendo franjas: el marco (borde o sombra) las rodea, pero no les suma relleno ni el fondo claro de la tarjeta. */
+body[data-tarjeta] .seccion-destacados .tarjeta-producto { padding: 0; border-radius: var(--radio); background: var(--f-fondo); }
+body[data-tarjeta] .seccion-destacados .etiquetas { top: .6rem; left: .6rem; }
+/* La alineación del texto (la píldora de precio del mosaico la sigue). */
 body[data-texto-tarjeta="centro"] .datos { text-align: center; justify-items: center; }
 body[data-texto-tarjeta="centro"] .precio { justify-content: center; }
+body[data-texto-tarjeta="centro"] .tarjeta-producto .precio { justify-self: center; }
 
 /* Banners de punta a punta: salen de los márgenes de la página y ocupan todo el ancho de la pantalla. */
 body[data-banners="completo"] { overflow-x: clip; }
@@ -1454,7 +1534,7 @@ dialog::backdrop { background: rgb(9 9 11 / .38); -webkit-backdrop-filter: blur(
 .direccion legend { float: left; width: 100%; padding: 0; margin-bottom: .9rem; font: 650 1rem var(--fuente-titulos); }
 .direccion .campos { clear: both; }
 
-.checkout-resumen { position: sticky; top: 88px; min-width: 0; }
+.checkout-resumen { position: sticky; top: max(88px, calc(var(--cabecera-real) + 24px)); min-width: 0; }
 @media (max-width: 900px) { .checkout-resumen { position: static; } }
 .checkout-resumen-interior { display: grid; gap: 1rem; padding: 1.5rem; border-radius: var(--radio-grande); background: var(--fondo); border: 1px solid var(--borde); }
 .checkout-resumen h2, .pedido-resumen h2 { font-size: 1.1875rem; }

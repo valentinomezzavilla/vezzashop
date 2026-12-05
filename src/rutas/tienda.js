@@ -18,7 +18,6 @@ import {
   estiloDeTienda,
   precioConDescuento,
   valorCuota,
-  TAMANOS_LOGO,
   CATEGORIAS_EN_PORTADA,
   CATEGORIAS_EN_PIE,
 } from '../diseno.js';
@@ -183,7 +182,7 @@ export function rutasTienda({ db, config, notificar = async () => false }) {
       urlLogo: urlImagen(req.tienda.id, logo),
       // Ancho y alto del logo, para reservarle su lugar en la cabecera antes de que cargue.
       medidasLogo: await dimensionesDe(config.dirSubidas, req.tienda.id, logo),
-      logoAlto: TAMANOS_LOGO[ajustes.logoTamano]?.alto ?? TAMANOS_LOGO.mediano.alto,
+      logoAlto: ajustes.logoTamano,
       colorTexto: colorDeTextoSobre(ajustes.colorPrincipal),
       // Tipografía, esquinas, tarjetas y color de la franja que eligió la tienda (ver estiloDeTienda en diseno.js).
       estilo: estiloMaqueta

@@ -1,0 +1,23 @@
+<%#
+  Una barra de Diseño (ver RANGOS en src/publico/rangos.js): su nombre, la barra con sus dos extremos y, debajo, lo elegido escrito. La miniatura la dibuja /diseno-barras.js en el hueco
+  data-muestra; sin JavaScript queda la barra, con lo que estaba guardado escrito abajo.
+  Recibe: clave (el ajuste) y, si el título de la sección ya dice lo mismo, `etiquetaOculta` (la etiqueta queda solo para los lectores de pantalla). Del resto toma `valores` (lo guardado, o lo que se envió si el formulario volvió con errores), `errores`, `rangos` y `lectura`.
+%>
+<%
+  const r = rangos[clave];
+  // Si el formulario volvió con un valor que la barra no puede mostrar (solo pasa si se armó el pedido a mano), vuelve al de siempre.
+  const enviado = Number(valores[clave]);
+  const actual = Number.isInteger(enviado) && enviado >= r.min && enviado <= r.max ? enviado : r.defecto;
+  const describe = [`ayuda-${clave}`, errores[clave] && `error-${clave}`].filter(Boolean).join(' ');
+%>
+<div class="campo">
+  <label for="<%= clave %>"<%- locals.etiquetaOculta ? ' class="visualmente-oculto"' : '' %>><%= r.etiqueta %></label>
+  <div class="rango">
+    <span class="ayuda" aria-hidden="true"><%= r.extremos[0] %></span>
+    <input type="range" id="<%= clave %>" name="<%= clave %>" min="<%= r.min %>" max="<%= r.max %>" step="<%= r.paso %>" value="<%= actual %>" aria-valuetext="<%= lectura(clave, actual) %>" data-barra="<%= clave %>"<%- errores[clave] ? ' aria-invalid="true"' : '' %> aria-describedby="<%= describe %>">
+    <span class="ayuda" aria-hidden="true"><%= r.extremos[1] %></span>
+  </div>
+  <% if (r.muestra) { %><div data-muestra="<%= clave %>"></div><% } %>
+  <span class="ayuda" id="ayuda-<%= clave %>"><output for="<%= clave %>" data-lectura="<%= clave %>"><%= lectura(clave, actual) %></output>. <%= r.ayuda %></span>
+  <%- include('error-campo', { mensaje: errores[clave], id: `error-${clave}` }) %>
+</div>

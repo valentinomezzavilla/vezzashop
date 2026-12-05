@@ -24,10 +24,10 @@ import { buscarTienda } from './tiendas.js';
 // El estilo de la maqueta en las opciones de Diseñar: la tipografía y las esquinas más parecidas (las exactas van en fuenteTitulos y fuenteTexto, si el plan
 // incluye "Tipografías a elección").
 export const EQUIVALENCIAS = {
-  moderno: { fuente: 'moderna', esquinas: 'suaves' },
-  elegante: { fuente: 'elegante', esquinas: 'rectas' },
-  calido: { fuente: 'suave', esquinas: 'redondeadas' },
-  audaz: { fuente: 'geometrica', esquinas: 'suaves' },
+  moderno: { fuente: 'moderna', esquinas: 60 },
+  elegante: { fuente: 'elegante', esquinas: 0 },
+  calido: { fuente: 'suave', esquinas: 100 },
+  audaz: { fuente: 'geometrica', esquinas: 60 },
 };
 
 // Hasta dónde lleva el botón de la portada y del cierre: al catálogo de la misma página (ver vistas/tienda/catalogo.ejs).

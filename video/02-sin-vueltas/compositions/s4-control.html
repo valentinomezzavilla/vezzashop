@@ -1,0 +1,212 @@
+<template>
+  <style>
+    @font-face {
+      font-family: 'Manrope';
+      font-style: normal;
+      font-weight: 400 800;
+      font-display: block;
+      src: url('assets/fonts/Manrope-latin.woff2') format('woff2'),
+           url('assets/fonts/Manrope-latin-ext.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Sora';
+      font-style: normal;
+      font-weight: 600 700;
+      font-display: block;
+      src: url('assets/fonts/Sora-latin.woff2') format('woff2'),
+           url('assets/fonts/Sora-latin-ext.woff2') format('woff2');
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #F5F3EE;
+      color: #15131C;
+      font-family: 'Manrope', sans-serif;
+      overflow: hidden;
+    }
+    #v2s4-stage {
+      position: absolute;
+      inset: 0;
+      padding: 72px 112px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+    #v2s4-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    #v2s4-title {
+      font-size: 62px;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      color: #15131C;
+    }
+    #v2s4-stock-badge {
+      background: #DCFCE7;
+      color: #146C43;
+      border: 2px solid #146C43;
+      font-family: 'Sora', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      padding: 12px 26px;
+      border-radius: 999px;
+    }
+    #v2s4-body {
+      flex: 1;
+      display: flex;
+      gap: 36px;
+      align-items: stretch;
+    }
+    #v2s4-left-panel {
+      flex: 1.15;
+      border-radius: 22px;
+      border: 2px solid rgba(21, 19, 28, 0.16);
+      overflow: hidden;
+      background: #FBFAF7;
+      box-shadow: 0 24px 48px rgba(21, 19, 28, 0.10);
+    }
+    #v2s4-pedido-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: left top;
+      display: block;
+    }
+    /* Dashboard 30-day card (from README Dashboard spec) */
+    #v2s4-dash-card {
+      flex: 0.85;
+      background: #FBFAF7;
+      border: 3px solid #15131C;
+      border-radius: 22px;
+      padding: 36px 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 28px 60px rgba(21, 19, 28, 0.14);
+    }
+    #v2s4-dash-kicker {
+      font-family: 'Sora', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      color: #3D2FE0;
+    }
+    #v2s4-dash-title {
+      font-size: 38px;
+      font-weight: 800;
+      color: #15131C;
+      margin-top: 6px;
+    }
+    #v2s4-bars {
+      height: 250px;
+      display: flex;
+      align-items: flex-end;
+      gap: 22px;
+      padding: 20px 0;
+      border-bottom: 2px solid rgba(21, 19, 28, 0.14);
+    }
+    .v2s4-bar {
+      flex: 1;
+      background: #E6E3FB;
+      border-radius: 12px 12px 4px 4px;
+      transform-origin: 50% 100%;
+    }
+    #v2s4-b1 { height: 95px; }
+    #v2s4-b2 { height: 130px; }
+    #v2s4-b3 { height: 118px; }
+    #v2s4-b4 { height: 175px; }
+    #v2s4-b5 { height: 220px; background: #3D2FE0; }
+    #v2s4-dash-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    #v2s4-foot-text {
+      font-size: 28px;
+      font-weight: 700;
+      color: #514F5C;
+    }
+    #v2s4-foot-pill {
+      background: #E6E3FB;
+      color: #3D2FE0;
+      font-family: 'Sora', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      padding: 10px 22px;
+      border-radius: 999px;
+    }
+    #v2s4-dark-flood {
+      position: absolute;
+      inset: 0;
+      background: #15131C;
+      z-index: 9;
+      pointer-events: none;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s4-control" data-width="1920" data-height="1080">
+    <div id="v2s4-stage">
+      <div id="v2s4-top">
+        <h2 id="v2s4-title">El stock se descuenta solo y ves tus números</h2>
+        <span id="v2s4-stock-badge">Stock descontado al instante</span>
+      </div>
+
+      <div id="v2s4-body">
+        <div id="v2s4-left-panel">
+          <div id="v2s4-pedido-wrap" data-layout-allow-overflow style="width:100%;height:100%;">
+            <img id="v2s4-pedido-img" class="clip" data-start="0" data-duration="6.7" data-track-index="1" src="assets/screens/panel-pedido.webp" alt="Detalle de pedido en panel" />
+          </div>
+        </div>
+
+        <div id="v2s4-dash-card">
+          <div>
+            <div id="v2s4-dash-kicker">DASHBOARD · ÚLTIMOS 30 DÍAS</div>
+            <div id="v2s4-dash-title">Ventas, pedidos, clientes y stock</div>
+          </div>
+
+          <div id="v2s4-bars">
+            <div class="v2s4-bar" id="v2s4-b1"></div>
+            <div class="v2s4-bar" id="v2s4-b2"></div>
+            <div class="v2s4-bar" id="v2s4-b3"></div>
+            <div class="v2s4-bar" id="v2s4-b4"></div>
+            <div class="v2s4-bar" id="v2s4-b5"></div>
+          </div>
+
+          <div id="v2s4-dash-foot">
+            <span id="v2s4-foot-text">6 paneles comparados por período</span>
+            <span id="v2s4-foot-pill">&lt; 250 ms</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="v2s4-dark-flood" data-layout-ignore></div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#v2s4-dark-flood", { opacity: 0 }, { opacity: 0, duration: 0.01 }, 0);
+    tl.fromTo("#v2s4-left-panel", { x: -50, opacity: 0 }, { x: 0, opacity: 1, duration: 0.45, ease: "expo.out" }, 0.05);
+    tl.fromTo("#v2s4-dash-card", { x: 50, opacity: 0 }, { x: 0, opacity: 1, duration: 0.45, ease: "expo.out" }, 0.16);
+    tl.fromTo("#v2s4-stock-badge", { opacity: 0, scale: 0.9 }, { opacity: 0, scale: 0.9, duration: 0.01 }, 0);
+    tl.fromTo("#v2s4-foot-pill", { opacity: 0, scale: 0.88 }, { opacity: 0, scale: 0.88, duration: 0.01 }, 0);
+    tl.fromTo(".v2s4-bar", { scaleY: 0.1 }, { scaleY: 0.1, duration: 0.01 }, 0);
+
+    // 1.4s (abs 17.9s): Stock descontado badge pops
+    tl.to("#v2s4-stock-badge", { opacity: 1, scale: 1, duration: 0.34, ease: "back.out(1.5)" }, 1.38);
+
+    // 2.5s -> 3.6s (abs 19.0s -> 20.1s): Dashboard bars grow cleanly in stagger
+    tl.to(".v2s4-bar", { scaleY: 1, duration: 0.55, stagger: 0.12, ease: "expo.out" }, 2.50);
+
+    // 4.1s -> 5.4s: Focus punch on order action + < 250 ms badge lands
+    tl.fromTo("#v2s4-pedido-wrap", { scale: 1, x: 0, y: 0 }, { scale: 1.12, x: -30, y: 20, duration: 0.9, ease: "power2.inOut" }, 4.00);
+    tl.to("#v2s4-foot-pill", { opacity: 1, scale: 1, duration: 0.36, ease: "expo.out" }, 4.35);
+
+    // Colour flood into #15131C dark endcard at 6.22s
+    tl.to("#v2s4-dark-flood", { opacity: 1, duration: 0.44, ease: "power2.inOut" }, 6.22);
+
+    window.__timelines["s4-control"] = tl;
+  </script>
+</template>

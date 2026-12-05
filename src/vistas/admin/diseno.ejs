@@ -1,4 +1,4 @@
-<%- include('../parciales/cabecera', { titulo: 'Diseño' }) %>
+<%- include('../parciales/cabecera', { titulo: 'Diseño', extraModulo: '/diseno-barras.js' }) %>
 <%
   // Atributos de accesibilidad de un campo: lo marca como inválido y lo asocia a su ayuda y su error.
   const accesibilidad = (campo, conAyuda = true) => {
@@ -13,8 +13,6 @@
   const franjaPropia = volvio ? Boolean(valores.franjaColorPropio) : esColor(valores.colorFranja);
   const colorFranja = esColor(valores.colorFranja) ? valores.colorFranja : valores.colorPrincipal;
   const fuenteActual = Object.hasOwn(opcionesFuente, valor('fuente')) ? valor('fuente') : 'sistema';
-  const esquinasActual = Object.hasOwn(opcionesEsquinas, valor('esquinas')) ? valor('esquinas') : 'redondeadas';
-  const tarjetasActual = Object.hasOwn(opcionesTarjetas, valor('tarjetas')) ? valor('tarjetas') : 'normales';
   const sinStockActual = Object.hasOwn(opcionesSinStock, valor('sinStock')) ? valor('sinStock') : 'mostrar';
   const categoriasPortadaActual = Object.hasOwn(opcionesCategoriasPortada, valor('categoriasPortada')) ? valor('categoriasPortada') : 'pocas';
   // Para mostrar cada tipografía con su propia letra en las tarjetas de arriba (se piden juntas, en un solo pedido).
@@ -144,18 +142,7 @@
         <%- error('fuente') %>
       </fieldset>
 
-      <fieldset class="tipos-entrega tipos-tres">
-        <legend class="etiqueta">Esquinas</legend>
-        <% for (const [clave, forma] of Object.entries(opcionesEsquinas)) { %>
-          <% const r = forma.radios ?? { grande: 20, boton: 999 } %>
-          <label class="opcion-tipo">
-            <input type="radio" name="esquinas" value="<%= clave %>"<%= esquinasActual === clave ? ' checked' : '' %>>
-            <span><span class="muestra-esquinas" aria-hidden="true"><i style="border-radius: <%= r.grande %>px"></i><b style="border-radius: <%= r.boton %>px"></b></span> <strong><%= forma.titulo %></strong></span>
-            <span class="ayuda"><%= forma.ayuda %></span>
-          </label>
-        <% } %>
-        <%- error('esquinas') %>
-      </fieldset>
+      <%- include('../parciales/rango', { clave: 'esquinas' }) %>
       </fieldset>
     </div>
   </section>
@@ -163,7 +150,9 @@
   <section class="ajuste" id="cabecera">
     <%
       const estiloActual = Object.hasOwn(estilosMenu, valores.menuEstilo) ? valores.menuEstilo : 'barra';
-      const tamanoActual = Object.hasOwn(tamanosLogo, valores.logoTamano) ? valores.logoTamano : 'mediano';
+      // Si el formulario volvió con un tamaño que la barra no puede mostrar (solo pasa si se armó el pedido a mano), vuelve al de siempre.
+      const altoEnviado = Number(valores.logoTamano);
+      const altoLogo = Number.isInteger(altoEnviado) && altoEnviado >= rangos.logoTamano.min && altoEnviado <= rangos.logoTamano.max ? altoEnviado : rangos.logoTamano.defecto;
       // Si el formulario ya se envió (y volvió con errores), se respeta lo que se había marcado; si no, lo guardado.
       const marcadas = valores.menuCategoriasEnviado === '1'
         ? new Set([].concat(valores.menuCategorias ?? []).map(Number))
@@ -175,7 +164,7 @@
     </div>
     <div class="tarjeta ajuste-campos">
       <fieldset class="ajuste-diseno"<%= bloqueado %>>
-      <div class="vista-previa vista-previa-cab" data-vista-menu data-menu="<%= estiloActual %>" data-logo="<%= tamanoActual %>" aria-hidden="true">
+      <div class="vista-previa vista-previa-cab" data-vista-menu data-menu="<%= estiloActual %>" style="--logo-prev: <%= altoLogo %>px" aria-hidden="true">
         <span class="vista-previa-titulo">Vista previa</span>
         <div class="vista-previa-cabecera">
           <div class="vista-previa-marca">
@@ -198,17 +187,7 @@
         <%- error('menuEstilo') %>
       </fieldset>
 
-      <fieldset class="tipos-entrega tipos-tres">
-        <legend class="etiqueta">Tamaño del logo</legend>
-        <% for (const [clave, tamano] of Object.entries(tamanosLogo)) { %>
-          <label class="opcion-tipo">
-            <input type="radio" name="logoTamano" value="<%= clave %>"<%= tamanoActual === clave ? ' checked' : '' %>>
-            <span><strong><%= tamano.titulo %></strong></span>
-            <span class="ayuda"><%= tamano.alto %> px de alto</span>
-          </label>
-        <% } %>
-        <%- error('logoTamano') %>
-      </fieldset>
+      <%- include('../parciales/rango', { clave: 'logoTamano' }) %>
       </fieldset>
 
       <fieldset class="campo">
@@ -249,18 +228,7 @@
       </div>
 
 <fieldset class="ajuste-diseno"<%= bloqueado %>>
-      <fieldset class="tipos-entrega tipos-tres">
-        <legend class="etiqueta">Tamaño de las tarjetas de producto</legend>
-        <% for (const [clave, tarjeta] of Object.entries(opcionesTarjetas)) { %>
-          <label class="opcion-tipo">
-            <input type="radio" name="tarjetas" value="<%= clave %>"<%= tarjetasActual === clave ? ' checked' : '' %>>
-            <span><strong><%= tarjeta.titulo %></strong></span>
-            <span class="ayuda"><%= tarjeta.ayuda %></span>
-          </label>
-        <% } %>
-        <span class="ayuda campo-ancho">En el celular se ven siempre de a dos.</span>
-        <%- error('tarjetas') %>
-      </fieldset>
+      <%- include('../parciales/rango', { clave: 'tarjetas' }) %>
       </fieldset>
 
       <fieldset class="tipos-entrega tipos-tres">

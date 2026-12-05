@@ -1,0 +1,118 @@
+<template>
+  <style>
+    @font-face {
+      font-family: 'Manrope';
+      font-style: normal;
+      font-weight: 400 800;
+      font-display: block;
+      src: url('assets/fonts/Manrope-latin.woff2') format('woff2'),
+           url('assets/fonts/Manrope-latin-ext.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Sora';
+      font-style: normal;
+      font-weight: 600 700;
+      font-display: block;
+      src: url('assets/fonts/Sora-latin.woff2') format('woff2'),
+           url('assets/fonts/Sora-latin-ext.woff2') format('woff2');
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #F5F3EE;
+      color: #15131C;
+      font-family: 'Manrope', sans-serif;
+      overflow: hidden;
+    }
+    #h2s2-curtain-out {
+      position: absolute;
+      inset: 0;
+      background: #3D2FE0;
+      z-index: 8;
+      pointer-events: none;
+    }
+    #h2s2-safe {
+      position: absolute;
+      top: 260px;
+      left: 96px;
+      width: 888px;
+      height: 1120px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    #h2s2-kicker {
+      font-family: 'Sora', sans-serif;
+      font-size: 32px;
+      font-weight: 700;
+      color: #3D2FE0;
+    }
+    #h2s2-title {
+      font-size: 66px;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.04;
+      color: #15131C;
+      margin-top: 10px;
+    }
+    #h2s2-phone {
+      width: 888px;
+      height: 830px;
+      background: #FBFAF7;
+      border: 4px solid #15131C;
+      border-radius: 28px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 28px 60px rgba(21, 19, 28, 0.14);
+    }
+    #h2s2-mover {
+      width: 100%;
+      flex: 1;
+      overflow: hidden;
+    }
+    #h2s2-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 30%;
+      display: block;
+    }
+    #h2s2-chip {
+      background: #DCFCE7;
+      border-top: 4px solid #146C43;
+      color: #146C43;
+      padding: 20px 26px;
+      text-align: center;
+      font-size: 32px;
+      font-weight: 800;
+    }
+  </style>
+
+  <div id="root" data-composition-id="h2-s2" data-width="1080" data-height="1920">
+    <div id="h2s2-curtain-out" data-layout-ignore></div>
+
+    <div id="h2s2-safe">
+      <div>
+        <div id="h2s2-kicker">CON VEZZA SHOP</div>
+        <h2 id="h2s2-title">Tu vidriera atiende las 24 hs</h2>
+      </div>
+
+      <div id="h2s2-phone">
+        <div id="h2s2-mover" data-layout-allow-overflow>
+          <img id="h2s2-img" class="clip" data-start="0" data-duration="3.8" data-track-index="1" src="assets/screens/tienda-producto-movil.webp" alt="Ficha móvil" />
+        </div>
+        <div id="h2s2-chip" data-layout-allow-overlap>Talles, precios y stock al día</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#h2s2-curtain-out", { y: 0 }, { y: -1940, duration: 0.36, ease: "power4.out" }, 0);
+    tl.fromTo("#h2s2-mover", { scale: 1, y: 0 }, { scale: 1.08, y: -36, duration: 2.4, ease: "power2.inOut" }, 0.3);
+
+    window.__timelines["h2-s2"] = tl;
+  </script>
+</template>

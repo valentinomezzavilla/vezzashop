@@ -1,0 +1,488 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "filesScanned": 6
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 2,
+    "findings": [
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 7.5,
+        "selector": "#v3s2-wrap-prod",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 73.8,
+          "top": 303.54,
+          "right": 1846.2,
+          "bottom": 1016.99,
+          "width": 1772.4,
+          "height": 713.44
+        },
+        "containerSelector": "#v3s2-viewport",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 116,
+          "top": 320.53,
+          "right": 1804,
+          "bottom": 1000,
+          "width": 1688,
+          "height": 679.47
+        },
+        "overflow": {
+          "left": 42.2,
+          "right": 42.2,
+          "top": 16.99,
+          "bottom": 16.99
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/s2-excel.html",
+        "bbox": {
+          "x": 73.8,
+          "y": 303.54,
+          "width": 1772.4,
+          "height": 713.44
+        },
+        "firstSeen": 7.5,
+        "lastSeen": 7.5,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          7.5
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 19.5,
+        "selector": "#v3s4-img-wrap",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 710.95,
+          "top": 43.25,
+          "right": 1821.09,
+          "bottom": 1036.75,
+          "width": 1110.14,
+          "height": 993.51
+        },
+        "containerSelector": "#v3s4-right",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 776,
+          "top": 80,
+          "right": 1804,
+          "bottom": 1000,
+          "width": 1028,
+          "height": 920
+        },
+        "overflow": {
+          "left": 65.05,
+          "right": 17.09,
+          "top": 36.75,
+          "bottom": 36.75
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/s4-payoff.html",
+        "bbox": {
+          "x": 710.95,
+          "y": 43.25,
+          "width": 1110.14,
+          "height": 993.51
+        },
+        "firstSeen": 19.5,
+        "lastSeen": 19.5,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          19.5
+        ]
+      }
+    ],
+    "duration": 27,
+    "samples": [
+      1.5,
+      4.5,
+      7.5,
+      10.5,
+      13.5,
+      16.5,
+      19.5,
+      22.5,
+      25.5
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 2,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 0,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "specPath": "/Users/valentino/Desktop/vezzashop/video/03-manifiesto-tipografico/index.motion.json",
+    "samples": 300
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      1.5,
+      7.5,
+      13.5,
+      19.5,
+      25.5
+    ],
+    "checked": 15,
+    "passed": 15
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 4,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "dead_stretch",
+        "severity": "warning",
+        "message": "Nothing on screen changes for 3.50 s (1.88–5.38 s): start the next move within 3 s, or put data-hold on the element whose stillness is deliberate; see references/motion.md.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 1.875,
+        "seconds": 3.5,
+        "floorSeconds": 3,
+        "until": 5.375
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"Logo, colores, fuentes y banners editables al instante\" (8 words) is on screen 1.80 s (±0.01 s), under its 2.17 s floor: hold it about 0.5 s + 0.3 s a word (2.90 s here) before it leaves or changes; see references/motion.md.",
+        "text": "Logo, colores, fuentes y banners editables al instante",
+        "selector": "#v3s3-d1",
+        "dataAttributes": {},
+        "sourceFile": "compositions/s3-ritmo.html",
+        "bbox": {
+          "x": 116,
+          "y": 664.3,
+          "width": 653.25,
+          "height": 85.59000000000003
+        },
+        "time": 11,
+        "words": 8,
+        "seconds": 1.805,
+        "floorSeconds": 2.175,
+        "measured": [
+          {
+            "time": 10.625,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 10.75,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 10.875,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 11,
+            "opacity": 1,
+            "heightPx": 86
+          },
+          {
+            "time": 11.125,
+            "opacity": 1,
+            "heightPx": 86
+          },
+          {
+            "time": 11.25,
+            "opacity": 1,
+            "heightPx": 86
+          },
+          {
+            "time": 11.375,
+            "opacity": 1,
+            "heightPx": 86
+          },
+          {
+            "time": 12.375,
+            "opacity": 1,
+            "heightPx": 86
+          },
+          {
+            "time": 12.5,
+            "opacity": 1,
+            "heightPx": 86
+          },
+          {
+            "time": 12.625,
+            "opacity": 1,
+            "heightPx": 86
+          },
+          {
+            "time": 12.75,
+            "opacity": 1,
+            "heightPx": 86
+          },
+          {
+            "time": 12.875,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 13,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 13.125,
+            "opacity": null,
+            "heightPx": null
+          }
+        ]
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"Retiro, moto o correo con descuentos en vivo\" (8 words) is on screen 1.80 s (±0.01 s), under its 2.17 s floor: hold it about 0.5 s + 0.3 s a word (2.90 s here) before it leaves or changes; see references/motion.md.",
+        "text": "Retiro, moto o correo con descuentos en vivo",
+        "selector": "#v3s3-d2",
+        "dataAttributes": {},
+        "sourceFile": "compositions/s3-ritmo.html",
+        "bbox": {
+          "x": 139.58,
+          "y": 633.7,
+          "width": 625.58,
+          "height": 85.60000000000002
+        },
+        "time": 12.805,
+        "words": 8,
+        "seconds": 1.797,
+        "floorSeconds": 2.175,
+        "measured": [
+          {
+            "time": 12.5,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 12.625,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 12.75,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 12.875,
+            "opacity": 1,
+            "heightPx": 86
+          },
+          {
+            "time": 13,
+            "opacity": 1,
+            "heightPx": 86
+          },
+          {
+            "time": 13.125,
+            "opacity": 1,
+            "heightPx": 86
+          },
+          {
+            "time": 13.25,
+            "opacity": 1,
+            "heightPx": 86
+          },
+          {
+            "time": 14.125,
+            "opacity": 1,
+            "heightPx": 86
+          },
+          {
+            "time": 14.25,
+            "opacity": 1,
+            "heightPx": 86
+          },
+          {
+            "time": 14.375,
+            "opacity": 1,
+            "heightPx": 86
+          },
+          {
+            "time": 14.5,
+            "opacity": 1,
+            "heightPx": 86
+          },
+          {
+            "time": 14.625,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 14.75,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 14.875,
+            "opacity": null,
+            "heightPx": null
+          }
+        ]
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"Conectá tu cuenta y cada venta se acredita sola\" (9 words) is on screen 1.90 s (±0.01 s), under its 2.40 s floor: hold it about 0.5 s + 0.3 s a word (3.20 s here) before it leaves or changes; see references/motion.md.",
+        "text": "Conectá tu cuenta y cada venta se acredita sola",
+        "selector": "#v3s3-d3",
+        "dataAttributes": {},
+        "sourceFile": "compositions/s3-ritmo.html",
+        "bbox": {
+          "x": 116,
+          "y": 553.7,
+          "width": 668.39,
+          "height": 85.60000000000002
+        },
+        "time": 14.602,
+        "words": 9,
+        "seconds": 1.898,
+        "floorSeconds": 2.4,
+        "measured": [
+          {
+            "time": 14.25,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 14.375,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 14.5,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 14.625,
+            "opacity": 1,
+            "heightPx": 86
+          },
+          {
+            "time": 14.75,
+            "opacity": 1,
+            "heightPx": 86
+          },
+          {
+            "time": 14.875,
+            "opacity": 1,
+            "heightPx": 86
+          },
+          {
+            "time": 15,
+            "opacity": 1,
+            "heightPx": 86
+          },
+          {
+            "time": 16,
+            "opacity": 1,
+            "heightPx": 86
+          },
+          {
+            "time": 16.125,
+            "opacity": 1,
+            "heightPx": 86
+          },
+          {
+            "time": 16.25,
+            "opacity": 1,
+            "heightPx": 86
+          },
+          {
+            "time": 16.375,
+            "opacity": 1,
+            "heightPx": 86
+          },
+          {
+            "time": 16.5,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 16.625,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 16.75,
+            "opacity": null,
+            "heightPx": null
+          }
+        ]
+      }
+    ],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 216
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

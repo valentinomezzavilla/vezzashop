@@ -83,7 +83,7 @@ test('vista previa: la tienda dibujada con lo que se está armando, sin guardar 
 
 test('vista previa: es igual a lo que ve el visitante después de guardar', async () => {
   const t = await tienda(funcionesDePreset('a_medida'));
-  const estilo = { ...ESTILO, anchoPagina: 'angosto', tarjetaEstilo: 'borde', cabeceraFija: false, logoPosicion: 'centro', colorCabecera: '#222222', colorFranja: '#ca8a04', tituloCatalogo: 'Nuestras velas' };
+  const estilo = { ...ESTILO, anchoPagina: 960, tarjetaFoto: 100, tarjetas: 3, esquinas: 40, tarjetaEstilo: 'borde', cabeceraFija: false, logoPosicion: 'centro', colorCabecera: '#222222', colorFranja: '#ca8a04', tituloCatalogo: 'Nuestras velas' };
   const previa = await (await vista(t, { estilo })).text();
   assert.equal((await guardar(t, estilo)).status, 302);
   const real = await vidriera(t);

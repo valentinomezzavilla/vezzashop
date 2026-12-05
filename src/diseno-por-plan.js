@@ -6,6 +6,7 @@
 // Las funciones se aplican AL LEER (aplicarFunciones): si un cliente baja de plan, lo que eligió de más queda guardado pero la vidriera deja de
 // aplicarlo, y vuelve si el cliente sube de nuevo. Todos los valores por defecto reproducen la vidriera de siempre.
 // Este archivo no depende de diseno.js (que lo importa): son las opciones, sus validaciones y el estilo que generan.
+import { ANCHO_PAGINA, FOTO_ALTO, altoDeFoto, anchoMaximo, mensajeDeRango, valorDeRango } from './publico/rangos.js';
 
 // ---------- Funciones de diseño ----------
 
@@ -33,7 +34,7 @@ export const FUNCIONES = {
   tarjetas: {
     titulo: 'Tarjetas de producto',
     corto: 'tarjetas',
-    ayuda: 'Sin marco, con borde o con sombra; foto vertical, cuadrada o apaisada; texto a la izquierda o centrado.',
+    ayuda: 'Sin marco, con borde o con sombra; la foto con la proporción que quiera, de apaisada a vertical; texto a la izquierda o centrado.',
     ajustes: ['tarjetaEstilo', 'tarjetaFoto', 'tarjetaTexto'],
   },
   pie: {
@@ -51,7 +52,7 @@ export const FUNCIONES = {
   ancho: {
     titulo: 'Ancho de la página',
     corto: 'ancho de la página',
-    ayuda: 'Angosto, normal, ancho o todo el ancho de la pantalla.',
+    ayuda: 'Del más angosto a todo el ancho de la pantalla, con una barra.',
     ajustes: ['anchoPagina'],
   },
   css: {
@@ -93,7 +94,7 @@ export const BASE_DEL_DISENO = [
   'Logo, color principal y franja de anuncios',
   'Tipografía y esquinas a elección',
   'Cabecera y menú de categorías',
-  'Catálogo: orden, tamaño de las tarjetas y productos sin stock',
+  'Catálogo: orden, productos por fila y productos sin stock',
   'Sobre la tienda, contacto y redes',
   'Banners de bienvenida (hasta el tope del plan)',
 ];
@@ -202,11 +203,6 @@ export const TARJETA_ESTILOS = {
   borde: { titulo: 'Con borde', ayuda: 'Cada producto dentro de una tarjeta con un borde fino.' },
   sombra: { titulo: 'Con sombra', ayuda: 'Cada producto en una tarjeta que se despega del fondo.' },
 };
-export const TARJETA_FOTOS = {
-  vertical: { titulo: 'Vertical', ayuda: 'Proporción 4:5, como siempre. Ideal para ropa y calzado.', proporcion: '4 / 5' },
-  cuadrada: { titulo: 'Cuadrada', ayuda: 'Proporción 1:1. Ideal para objetos y accesorios.', proporcion: '1 / 1' },
-  apaisada: { titulo: 'Apaisada', ayuda: 'Proporción 4:3. Ideal para productos anchos.', proporcion: '4 / 3' },
-};
 export const TARJETA_TEXTOS = {
   izquierda: { titulo: 'A la izquierda', ayuda: 'Nombre y precio alineados a la izquierda, como siempre.' },
   centro: { titulo: 'Centrado', ayuda: 'Nombre y precio centrados bajo la foto.' },
@@ -217,13 +213,7 @@ export const BANNERS_ANCHOS = {
   completo: { titulo: 'De punta a punta', ayuda: 'Ocupan todo el ancho de la pantalla.' },
 };
 
-// El ancho máximo del contenido en px (null: todo el ancho de la pantalla). 'normal' es el de siempre.
-export const ANCHOS_PAGINA = {
-  angosto: { titulo: 'Angosto', ayuda: '960 px: más recogido, bueno para pocos productos.', px: 960 },
-  normal: { titulo: 'Normal', ayuda: '1240 px, como siempre.', px: 1240 },
-  ancho: { titulo: 'Ancho', ayuda: '1440 px: más productos por fila en pantallas grandes.', px: 1440 },
-  completo: { titulo: 'Todo el ancho', ayuda: 'Sin tope: el contenido llega hasta los bordes (con sus márgenes).', px: null },
-};
+// La proporción de la foto de las tarjetas y el ancho de la página se eligen con barras: sus topes y sus cuentas están en publico/rangos.js.
 
 export const COLORES = {
   colorFondo: { titulo: 'Fondo de la página', defecto: '#ffffff' },
@@ -251,13 +241,13 @@ export const AJUSTES_AVANZADOS_POR_DEFECTO = {
   portadaBloques: '',
   portadaSecciones: 'banners,destacados',
   tarjetaEstilo: 'plana',
-  tarjetaFoto: 'vertical',
+  tarjetaFoto: FOTO_ALTO.defecto,
   tarjetaTexto: 'izquierda',
   bannersAncho: 'contenedor',
   cssPropio: '',
   fuenteTitulos: '',
   fuenteTexto: '',
-  anchoPagina: 'normal',
+  anchoPagina: ANCHO_PAGINA.defecto,
 };
 export const BOOLEANOS_AVANZADOS = new Set(['cabeceraFija']);
 export const COLUMNAS_AVANZADAS = {
@@ -376,10 +366,16 @@ export function validarAvanzados(campos, funciones, actuales = AJUSTES_AVANZADOS
   opcion('logoPosicion', LOGO_POSICIONES);
   opcion('pieEstilo', PIE_ESTILOS);
   opcion('tarjetaEstilo', TARJETA_ESTILOS);
-  opcion('tarjetaFoto', TARJETA_FOTOS);
   opcion('tarjetaTexto', TARJETA_TEXTOS);
   opcion('bannersAncho', BANNERS_ANCHOS);
-  opcion('anchoPagina', ANCHOS_PAGINA);
+
+  // Lo que se elige con una barra: un número entero dentro de lo que llega la barra.
+  for (const campo of ['tarjetaFoto', 'anchoPagina']) {
+    if (!incluye(campo) || campos[campo] === undefined) continue;
+    const valor = valorDeRango(campo, campos[campo]);
+    if (valor === null) errores[campo] = mensajeDeRango(campo);
+    else ajustes[campo] = valor;
+  }
 
   if (incluye('cabeceraFija') && campos.cabeceraFija !== undefined) ajustes.cabeceraFija = texto(campos.cabeceraFija) === '1';
 
@@ -493,13 +489,13 @@ export function estiloAvanzado(ajustes) {
 
   // Tarjetas de producto y banners.
   if (ajustes.tarjetaEstilo !== defecto.tarjetaEstilo && Object.hasOwn(TARJETA_ESTILOS, ajustes.tarjetaEstilo)) atributos['data-tarjeta'] = ajustes.tarjetaEstilo;
-  if (ajustes.tarjetaFoto !== defecto.tarjetaFoto && Object.hasOwn(TARJETA_FOTOS, ajustes.tarjetaFoto)) atributos['data-foto'] = ajustes.tarjetaFoto;
   if (ajustes.tarjetaTexto !== defecto.tarjetaTexto && Object.hasOwn(TARJETA_TEXTOS, ajustes.tarjetaTexto)) atributos['data-texto-tarjeta'] = ajustes.tarjetaTexto;
   if (ajustes.bannersAncho !== defecto.bannersAncho && Object.hasOwn(BANNERS_ANCHOS, ajustes.bannersAncho)) atributos['data-banners'] = ajustes.bannersAncho;
 
-  // Solo el plan a medida: ancho, tipografías y CSS propio (va al final: pisa lo demás).
-  if (ajustes.anchoPagina !== defecto.anchoPagina && Object.hasOwn(ANCHOS_PAGINA, ajustes.anchoPagina)) {
-    const { px } = ANCHOS_PAGINA[ajustes.anchoPagina];
+  // La proporción de la foto de las tarjetas (alto en % de su ancho) y, solo en el plan a medida, el ancho de la página, las tipografías y el CSS propio (va al final: pisa lo demás).
+  if (Number.isInteger(ajustes.tarjetaFoto) && ajustes.tarjetaFoto !== defecto.tarjetaFoto) variables.push(`--foto-alto: ${altoDeFoto(ajustes.tarjetaFoto)}`);
+  if (Number.isInteger(ajustes.anchoPagina) && ajustes.anchoPagina !== defecto.anchoPagina) {
+    const px = anchoMaximo(ajustes.anchoPagina);
     variables.push(`--ancho: ${px === null ? '100%' : `${px}px`}`);
   }
   for (const [campo, variable] of [['fuenteTitulos', '--fuente-titulos'], ['fuenteTexto', '--fuente-texto']]) {

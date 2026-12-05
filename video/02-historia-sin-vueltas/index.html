@@ -1,0 +1,152 @@
+<!doctype html>
+<html
+  lang="es-AR"
+  data-resolution="portrait"
+  data-composition-variables='[
+    {"id":"color-ground","type":"color","label":"Fondo claro","default":"#F5F3EE"},
+    {"id":"color-dark","type":"color","label":"Fondo nocturno","default":"#15131C"},
+    {"id":"color-accent","type":"color","label":"Acento VEZZA","default":"#3D2FE0"},
+    {"id":"end-headline","type":"string","label":"Titular final","default":"Tu tienda vende sola"},
+    {"id":"cta-url","type":"string","label":"Dominio","default":"vezzashop.com"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>VEZZA Shop · Historia 2: Sin vueltas</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face {
+        font-family: 'Manrope';
+        font-style: normal;
+        font-weight: 400 800;
+        font-display: block;
+        src: url('assets/fonts/Manrope-latin.woff2') format('woff2'),
+             url('assets/fonts/Manrope-latin-ext.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Sora';
+        font-style: normal;
+        font-weight: 600 700;
+        font-display: block;
+        src: url('assets/fonts/Sora-latin.woff2') format('woff2'),
+             url('assets/fonts/Sora-latin-ext.woff2') format('woff2');
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: #15131C;
+        font-family: 'Manrope', sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+      }
+      #h2-bg {
+        position: absolute;
+        inset: 0;
+        background: #15131C;
+        z-index: 0;
+      }
+      .scene-host {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1080px;
+        height: 1920px;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="15"
+      data-fps="30"
+      data-width="1080"
+      data-height="1920"
+    >
+      <div id="h2-bg" data-layout-ignore></div>
+
+      <div
+        id="h2-s1"
+        class="clip scene-host"
+        data-composition-id="h2-s1"
+        data-composition-src="compositions/h2-s1.html"
+        data-start="0"
+        data-duration="3.6"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-beat="hook-caos"
+        data-width="1080"
+        data-height="1920"
+        style="z-index: 1"
+      ></div>
+
+      <div
+        id="h2-s2"
+        class="clip scene-host"
+        data-composition-id="h2-s2"
+        data-composition-src="compositions/h2-s2.html"
+        data-start="3.6"
+        data-duration="3.8"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-beat="reveal-vidriera"
+        data-width="1080"
+        data-height="1920"
+        style="z-index: 2"
+      ></div>
+
+      <div
+        id="h2-s3"
+        class="clip scene-host"
+        data-composition-id="h2-s3"
+        data-composition-src="compositions/h2-s3.html"
+        data-start="7.4"
+        data-duration="4.0"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-beat="payoff-auto"
+        data-width="1080"
+        data-height="1920"
+        style="z-index: 3"
+      ></div>
+
+      <div
+        id="h2-s4"
+        class="clip scene-host"
+        data-composition-id="h2-s4"
+        data-composition-src="compositions/h2-s4.html"
+        data-start="11.4"
+        data-duration="3.6"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-beat="endcard"
+        data-width="1080"
+        data-height="1920"
+        style="z-index: 4"
+      ></div>
+
+      <!-- SFX lane 2 -->
+      <audio id="h2-sfx-1" class="clip" src="assets/sfx/notification.mp3" data-start="0.20" data-duration="0.90" data-volume="0.34" data-track-index="2"></audio>
+      <audio id="h2-sfx-2" class="clip" src="assets/sfx/pop.mp3" data-start="1.35" data-duration="0.72" data-volume="0.36" data-track-index="2"></audio>
+      <audio id="h2-sfx-3" class="clip" src="assets/sfx/whoosh.mp3" data-start="3.48" data-duration="0.57" data-volume="0.44" data-track-index="2"></audio>
+      <audio id="h2-sfx-4" class="clip" src="assets/sfx/pop.mp3" data-start="8.10" data-duration="0.72" data-volume="0.40" data-track-index="2"></audio>
+      <audio id="h2-sfx-5" class="clip" src="assets/sfx/chime.mp3" data-start="9.20" data-duration="1.90" data-volume="0.38" data-track-index="2"></audio>
+      <audio id="h2-sfx-6" class="clip" src="assets/sfx/impact-bass-2.mp3" data-start="11.45" data-duration="2.59" data-volume="0.42" data-track-index="2"></audio>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      tl.to("#h2-bg", { opacity: 1, duration: 15 }, 0);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

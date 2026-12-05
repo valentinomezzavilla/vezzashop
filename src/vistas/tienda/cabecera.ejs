@@ -80,7 +80,7 @@
     <% } %>
 
     <div class="cabecera-acciones">
-      <a class="boton-icono" href="/buscar" data-abrir-buscador aria-label="Buscar productos"><%- icono('lupa', { tamano: 22 }) %></a>
+      <a class="boton-icono boton-buscar" href="/buscar" data-abrir-buscador aria-label="Buscar productos"><%- icono('lupa', { tamano: 22 }) %><span class="buscar-texto" aria-hidden="true">Buscar</span></a>
       <% if (checkoutActivo || ajustes.whatsapp) { %>
         <button class="boton-icono boton-carrito" type="button" data-abrir-carrito hidden aria-label="Carrito">
           <%- icono('bolsa', { tamano: 22 }) %>

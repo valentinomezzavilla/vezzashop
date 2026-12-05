@@ -8,6 +8,8 @@ import { cargarHojas, decimal, el, plural } from './dom.js';
 import { CONTRASTE_MINIMO, PALETA, PALETA_FIRME, contraste, esColor } from './colores.js';
 import { coloresDeLaMarca } from './acciones.js';
 import { proveedorDeVideo } from './acciones.js';
+import { crearMuestra } from '../muestras.js';
+import { lectura } from '../rangos.js';
 
 // Los campos de las propiedades se arman acá y viajan en `bloques` y `estilo`: se les dice que no son de ningún formulario (`form` con un id que no existe), así no se mandan de más
 // y apretar Enter en uno no guarda todo por error.
@@ -64,14 +66,8 @@ function campoDeOpciones(ctx, campo, opciones) {
     });
     const letra = conLetra && opcion.vista?.titulos ? el('span', { clase: 'opcion-letra', texto: opcion.titulo }) : null;
     if (letra) letra.style.fontFamily = opcion.vista.titulos;
-    // Esquinas: un cuadradito con el redondeo que tendrían. Forma del borde de un bloque: un dibujito del borde de abajo.
-    let muestra = null;
-    if (campo.clave === 'esquinas') {
-      muestra = el('span', { clase: 'opcion-muestra', 'aria-hidden': 'true' });
-      muestra.style.borderRadius = `${Math.min(opcion.vista?.radios?.grande ?? 20, 12)}px`;
-    } else if (campo.clave === 'forma' && FORMAS[clave]) {
-      muestra = dibujo(FORMAS[clave]);
-    }
+    // Forma del borde de un bloque: un dibujito del borde de abajo.
+    const muestra = campo.clave === 'forma' && FORMAS[clave] ? dibujo(FORMAS[clave]) : null;
     grupo.append(el('label', { clase: 'casilla' }, radio, muestra, letra ?? ` ${opcion.titulo}`));
   }
   mostrarAyuda(valor);
@@ -161,6 +157,35 @@ function campoDeVideo(ctx, campo, { id, valor, error, bloqueado, alCambiar }) {
   });
   revisar();
   return el('div', { clase: 'campo' }, el('label', { for: id, texto: campo.etiqueta }), entrada, estado, ayudaDe(id, campo), lineaDeError(id, error));
+}
+
+// ---------- Rango ----------
+
+// Una barra que se desliza entre dos extremos (el tamaño del logo, las esquinas...): lo elegido se lee debajo, con las mismas palabras que en Diseño (ver lectura() en rangos.js), y si la barra
+// tiene miniatura, esta lo muestra. Todo cambia mientras se arrastra. El valor es un número.
+function campoDeRango(ctx, campo, { id, valor, error, bloqueado, alCambiar }) {
+  const escrito = el('output', { for: id });
+  const muestra = campo.muestra ? crearMuestra(campo.muestra, valor) : null;
+  const barra = el('input', { type: 'range', id, form: SIN_FORMULARIO, min: String(campo.min), max: String(campo.max), step: String(campo.paso), value: String(valor), disabled: bloqueado, 'aria-describedby': describe(id, campo), 'aria-invalid': error ? 'true' : null });
+  const pintar = () => {
+    const texto = lectura(campo.clave, Number(barra.value));
+    escrito.textContent = texto;
+    // Un lector de pantalla lee lo mismo que se ve ("Redondeadas: botones en forma de píldora") y no el número pelado.
+    barra.setAttribute('aria-valuetext', texto);
+    muestra?.actualizar(Number(barra.value));
+  };
+  pintar();
+  barra.addEventListener('input', () => {
+    pintar();
+    alCambiar(Number(barra.value), barra);
+  });
+  return el('div', { clase: 'campo' },
+    el('label', { for: id, texto: campo.etiqueta }),
+    el('div', { clase: 'rango' }, el('span', { clase: 'ayuda', 'aria-hidden': 'true', texto: campo.extremos[0] }), barra, el('span', { clase: 'ayuda', 'aria-hidden': 'true', texto: campo.extremos[1] })),
+    muestra?.nodo,
+    el('span', { clase: 'ayuda', id: idAyuda(id) }, escrito, campo.ayuda ? `. ${campo.ayuda}` : ''),
+    lineaDeError(id, error),
+  );
 }
 
 // ---------- Interruptor ----------
@@ -312,6 +337,7 @@ const CONTROLES = {
   enlace: campoDeTexto,
   codigo: campoDeTexto,
   opciones: campoDeOpciones,
+  rango: campoDeRango,
   interruptor: campoDeInterruptor,
   color: campoDeColor,
   imagen: campoDeImagen,

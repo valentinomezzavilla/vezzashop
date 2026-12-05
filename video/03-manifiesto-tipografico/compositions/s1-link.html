@@ -1,0 +1,111 @@
+<template>
+  <style>
+    @font-face {
+      font-family: 'Manrope';
+      font-style: normal;
+      font-weight: 400 800;
+      font-display: block;
+      src: url('assets/fonts/Manrope-latin.woff2') format('woff2'),
+           url('assets/fonts/Manrope-latin-ext.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Sora';
+      font-style: normal;
+      font-weight: 600 700;
+      font-display: block;
+      src: url('assets/fonts/Sora-latin.woff2') format('woff2'),
+           url('assets/fonts/Sora-latin-ext.woff2') format('woff2');
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #3D2FE0;
+      color: #F5F3EE;
+      font-family: 'Manrope', sans-serif;
+      overflow: hidden;
+    }
+    #v3s1-poster {
+      position: absolute;
+      inset: 0;
+      padding: 80px 116px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    #v3s1-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 4px solid #F5F3EE;
+      padding-bottom: 20px;
+    }
+    #v3s1-tag {
+      font-family: 'Sora', sans-serif;
+      font-size: 30px;
+      font-weight: 700;
+      color: #F5F3EE;
+      letter-spacing: 0.02em;
+    }
+    #v3s1-url-pill {
+      background: #15131C;
+      color: #F5F3EE;
+      font-family: 'Sora', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      padding: 10px 26px;
+    }
+    #v3s1-hero-word {
+      font-size: 136px;
+      font-weight: 800;
+      letter-spacing: -0.045em;
+      line-height: 0.94;
+      color: #F5F3EE;
+      text-transform: uppercase;
+    }
+    /* Architectural mask window that opens out of the lower plane at t=1.0s */
+    #v3s1-window-wrap {
+      width: 1688px;
+      height: 540px;
+      border: 4px solid #F5F3EE;
+      background: #FBFAF7;
+      overflow: hidden;
+    }
+    #v3s1-window-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      display: block;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s1-link" data-width="1920" data-height="1080">
+    <div id="v3s1-poster">
+      <div id="v3s1-top-bar">
+        <span id="v3s1-tag">VEZZA SHOP</span>
+        <span id="v3s1-url-pill">nube-studio.vezzashop.com</span>
+      </div>
+
+      <h1 id="v3s1-hero-word" data-var-text="hook-word">TU PROPIO LINK</h1>
+
+      <div id="v3s1-window-wrap" data-layout-allow-overflow>
+        <div id="v3s1-img-mover" style="width:100%;height:100%;">
+          <img id="v3s1-window-img" class="clip" data-start="0" data-duration="5.5" data-track-index="1" src="assets/screens/tienda-inicio.webp" alt="Vidriera propia" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    // Frame 0: giant indigo poster with "TU PROPIO LINK" immediately visible!
+    tl.fromTo("#v3s1-hero-word", { y: 40 }, { y: 0, duration: 0.30, ease: "power4.out" }, 0);
+    tl.fromTo("#v3s1-window-wrap", { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.48, ease: "expo.inOut" }, 1.00);
+    tl.fromTo("#v3s1-img-mover", { scale: 1.12, y: 0 }, { scale: 1.0, y: 0, duration: 0.9, ease: "expo.out" }, 1.00);
+    // Pan down to Destacados section on beat 5 (2.5s -> 4.8s)
+    tl.to("#v3s1-img-mover", { scale: 1.08, y: -70, duration: 2.1, ease: "power2.inOut" }, 2.50);
+
+    window.__timelines["s1-link"] = tl;
+  </script>
+</template>

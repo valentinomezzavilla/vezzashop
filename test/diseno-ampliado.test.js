@@ -7,7 +7,8 @@ import { once } from 'node:events';
 import { abrirBase } from '../src/db.js';
 import { crearApp } from '../src/app.js';
 import { crearTienda } from '../src/tiendas.js';
-import { validarAjustes, leerAjustes, estiloDeTienda, FUENTES, ESQUINAS, TARJETAS } from '../src/diseno.js';
+import { validarAjustes, leerAjustes, estiloDeTienda, FUENTES } from '../src/diseno.js';
+import { RANGOS } from '../src/publico/rangos.js';
 import { crearNavegador, pedirConHost } from './ayudantes.js';
 
 let servidor;
@@ -39,16 +40,23 @@ test('validarAjustes: los campos nuevos son opcionales y, si no vienen, el ajust
   for (const campo of NUEVOS) assert.equal(campo in ajustes, false, `${campo} no se toca si no viene`);
 });
 
-test('validarAjustes: tipografía, esquinas y tarjetas aceptan solo las opciones de la lista', () => {
-  const bien = validarAjustes({ ...BASE, fuente: 'elegante', esquinas: 'rectas', tarjetas: 'chicas' });
+test('validarAjustes: la tipografía acepta solo las opciones de la lista; las esquinas y los productos por fila, un número de la barra', () => {
+  const bien = validarAjustes({ ...BASE, fuente: 'elegante', esquinas: '0', tarjetas: '5' });
   assert.deepEqual(bien.errores, {});
-  assert.deepEqual([bien.ajustes.fuente, bien.ajustes.esquinas, bien.ajustes.tarjetas], ['elegante', 'rectas', 'chicas']);
-  const mal = validarAjustes({ ...BASE, fuente: 'Comic Sans', esquinas: 'constructor', tarjetas: '__proto__' });
-  assert.deepEqual(Object.keys(mal.errores).sort(), ['esquinas', 'fuente', 'tarjetas']);
-  // Cada opción de la lista es una opción válida (y las tres listas tienen su valor de siempre).
-  for (const [campo, opciones, base] of [['fuente', FUENTES, 'sistema'], ['esquinas', ESQUINAS, 'redondeadas'], ['tarjetas', TARJETAS, 'normales']]) {
-    assert.ok(base in opciones);
-    for (const clave of Object.keys(opciones)) assert.equal(validarAjustes({ ...BASE, [campo]: clave }).ajustes[campo], clave);
+  assert.deepEqual([bien.ajustes.fuente, bien.ajustes.esquinas, bien.ajustes.tarjetas], ['elegante', 0, 5], 'números, no textos');
+  const mal = validarAjustes({ ...BASE, fuente: 'Comic Sans', esquinas: 'rectas', tarjetas: '__proto__' });
+  assert.deepEqual(Object.keys(mal.errores).sort(), ['esquinas', 'fuente', 'tarjetas'], 'ni los nombres de antes valen');
+  // Cada opción de la lista de tipografías es válida (y la del sistema es la de siempre).
+  assert.ok('sistema' in FUENTES);
+  for (const clave of Object.keys(FUENTES)) assert.equal(validarAjustes({ ...BASE, fuente: clave }).ajustes.fuente, clave);
+  // Los dos extremos de cada barra valen (también como número, como los manda Diseñar) y lo que queda afuera, o no es un entero, no.
+  for (const campo of ['esquinas', 'tarjetas']) {
+    const { min, max } = RANGOS[campo];
+    for (const valor of [min, max]) {
+      assert.equal(validarAjustes({ ...BASE, [campo]: String(valor) }).ajustes[campo], valor, `${campo} ${valor}`);
+      assert.equal(validarAjustes({ ...BASE, [campo]: valor }).ajustes[campo], valor, `${campo} ${valor} (número)`);
+    }
+    for (const fuera of [min - 1, max + 1, 5.5, '', 'x', '1e1', null]) assert.ok(validarAjustes({ ...BASE, [campo]: fuera }).errores[campo], `${campo} ${fuera}`);
   }
 });
 
@@ -92,19 +100,26 @@ test('validarAjustes: la franja solo tiene color propio si se marcó la casilla'
 });
 
 test('estiloDeTienda: con los valores de siempre no agrega nada, y con los elegidos arma las variables', () => {
-  const defecto = { fuente: 'sistema', esquinas: 'redondeadas', tarjetas: 'normales', colorFranja: '' };
+  const defecto = { fuente: 'sistema', esquinas: 100, tarjetas: 4, colorFranja: '' };
   assert.deepEqual(estiloDeTienda(defecto), { variables: '', hojaDeFuente: null });
 
-  const elegidos = estiloDeTienda({ fuente: 'elegante', esquinas: 'rectas', tarjetas: 'grandes', colorFranja: '#f5c518' });
+  const elegidos = estiloDeTienda({ fuente: 'elegante', esquinas: 0, tarjetas: 3, colorFranja: '#f5c518' });
   assert.match(elegidos.variables, /--fuente-titulos: "Playfair Display", Georgia/);
   assert.ok(!elegidos.variables.includes('--fuente-texto'), 'Elegante deja el texto del sistema');
-  assert.match(elegidos.variables, /--radio-boton: 0px/);
+  assert.match(elegidos.variables, /--radio-chico: 0px; --radio: 0px; --radio-grande: 0px; --radio-foto: 0px; --radio-boton: 0px/);
   assert.match(elegidos.variables, /--columnas-media: 2; --columnas: 3/);
   assert.match(elegidos.variables, /--franja: #f5c518; --franja-texto: #111111/);
   assert.equal(elegidos.hojaDeFuente, 'https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&display=swap');
 
-  // Lo que no está en las listas, o no es un color, se ignora: nada de lo guardado llega al <style> sin pasar por acá.
+  // En el medio de la barra: a las esquinas de las "Suaves" de antes (60 %) les queda el mismo redondeo, y 6 por fila son 4 en la tableta.
+  const medio = estiloDeTienda({ fuente: 'sistema', esquinas: 60, tarjetas: 6, colorFranja: '' });
+  assert.match(medio.variables, /--radio-chico: 6px; --radio: 8px; --radio-grande: 12px; --radio-foto: 7px; --radio-boton: 10px/);
+  assert.match(medio.variables, /--columnas-media: 4; --columnas: 6/);
+  // Lo que no está en las listas, no es un número o no es un color se ignora: nada de lo guardado llega al <style> sin pasar por acá.
   assert.deepEqual(estiloDeTienda({ fuente: 'x', esquinas: 'y', tarjetas: 'z', colorFranja: 'red;}</style><script>' }), { variables: '', hojaDeFuente: null });
+  assert.deepEqual(estiloDeTienda({ fuente: 'sistema', esquinas: 'rectas', tarjetas: 'grandes', colorFranja: '' }), { variables: '', hojaDeFuente: null }, 'los nombres de antes ya no son nada');
+  // Un número que se escapó de la barra se lleva adentro de ella: el CSS siempre es válido.
+  assert.match(estiloDeTienda({ fuente: 'sistema', esquinas: -50, tarjetas: 99, colorFranja: '' }).variables, /--radio-grande: 0px.*--columnas-media: 4; --columnas: 6/);
 });
 
 test('los valores por defecto de la base coinciden con los del código', async () => {
@@ -112,7 +127,7 @@ test('los valores por defecto de la base coinciden con los del código', async (
   const sinFila = await leerAjustes(db, tienda.id);
   await db.prepare('INSERT INTO ajustes_tienda (tienda_id) VALUES (?)').run(tienda.id);
   assert.deepEqual(await leerAjustes(db, tienda.id), sinFila, 'una fila nueva dice lo mismo que no tener fila');
-  assert.deepEqual([sinFila.fuente, sinFila.esquinas, sinFila.tarjetas, sinFila.tituloDestacados, sinFila.tituloCatalogo], ['sistema', 'redondeadas', 'normales', 'Destacados', 'Todos los productos']);
+  assert.deepEqual([sinFila.fuente, sinFila.esquinas, sinFila.tarjetas, sinFila.tituloDestacados, sinFila.tituloCatalogo], ['sistema', 100, 4, 'Destacados', 'Todos los productos']);
 });
 
 async function tiendaConPanel(slug) {
@@ -142,8 +157,8 @@ test('lo que se elige en Diseño se guarda y se ve en la vidriera', async () => 
     franjaColorPropio: '1',
     colorFranja: '#f5c518',
     fuente: 'moderna',
-    esquinas: 'suaves',
-    tarjetas: 'chicas',
+    esquinas: '60',
+    tarjetas: '5',
     tituloDestacados: 'Lo más vendido',
     tituloCatalogo: 'Toda la tienda',
     descripcion: 'Una tienda <b>familiar</b> de Córdoba.',
@@ -157,7 +172,7 @@ test('lo que se elige en Diseño se guarda y se ve en la vidriera', async () => 
   const html = await vidriera();
   assert.match(html, /<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com\/css2\?family=Poppins:wght@400;500;600;700&amp;display=swap">/);
   assert.match(html, /--fuente-titulos: "Poppins"/);
-  assert.match(html, /--radio-boton: 10px/);
+  assert.match(html, /--radio-grande: 12px; --radio-foto: 7px; --radio-boton: 10px/);
   assert.match(html, /--columnas-media: 4; --columnas: 5/);
   assert.match(html, /--franja: #f5c518; --franja-texto: #111111/);
   assert.match(html, /<div class="franja"><p><a href="\/categoria\/ofertas">Envío gratis<\/a><\/p><\/div>/);
@@ -171,8 +186,10 @@ test('lo que se elige en Diseño se guarda y se ve en la vidriera', async () => 
   // El panel muestra lo guardado.
   const panel = await (await nav.pedir('/admin/diseno')).text();
   assert.match(panel, /name="fuente" value="moderna" checked/);
-  assert.match(panel, /name="esquinas" value="suaves" checked/);
-  assert.match(panel, /name="tarjetas" value="chicas" checked/);
+  assert.match(panel, /<input type="range" id="esquinas" name="esquinas" min="0" max="100" step="5" value="60"/);
+  assert.match(panel, /<output for="esquinas" data-lectura="esquinas">60 % de redondeo<\/output>/);
+  assert.match(panel, /<input type="range" id="tarjetas" name="tarjetas" min="2" max="6" step="1" value="5"/);
+  assert.match(panel, /<output for="tarjetas" data-lectura="tarjetas">5 por fila en la computadora<\/output>/);
   assert.match(panel, /name="franjaColorPropio" value="1" data-franja-propio checked/);
   assert.match(panel, /id="colorFranja" type="color" name="colorFranja" value="#f5c518"/);
   assert.match(panel, /name="tituloDestacados" value="Lo más vendido"/);
@@ -203,6 +220,11 @@ test('el formulario de Diseño trae todos los campos nuevos', async () => {
     assert.match(html, new RegExp(`name="${campo}"`), `falta el campo ${campo}`);
   }
   assert.equal([...html.matchAll(/name="fuente" value="/g)].length, Object.keys(FUENTES).length);
-  assert.equal([...html.matchAll(/name="esquinas" value="/g)].length, Object.keys(ESQUINAS).length);
-  assert.equal([...html.matchAll(/name="tarjetas" value="/g)].length, Object.keys(TARJETAS).length);
+  // Las esquinas y los productos por fila son barras, no opciones; cada una con su miniatura (la dibuja /diseno-barras.js) y su texto de lo elegido.
+  assert.match(html, /<input type="range" id="esquinas" name="esquinas" min="0" max="100" step="5" value="100"/);
+  assert.match(html, /<input type="range" id="tarjetas" name="tarjetas" min="2" max="6" step="1" value="4"/);
+  assert.doesNotMatch(html, /type="radio" name="(esquinas|tarjetas)"/);
+  assert.match(html, /data-muestra="esquinas"/);
+  assert.match(html, /data-muestra="tarjetas"/);
+  assert.match(html, /<script type="module" src="\/diseno-barras\.js"><\/script>/);
 });

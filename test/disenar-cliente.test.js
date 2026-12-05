@@ -3,7 +3,8 @@
 // separan el cliente vería una cosa y la tienda otra. Estos tests las comparan con muchos colores.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { colorDeTextoSobre, estiloDeTienda, ESQUINAS } from '../src/diseno.js';
+import { colorDeTextoSobre, estiloDeTienda } from '../src/diseno.js';
+import { REDONDEO, POR_FILA, FOTO_ALTO, radios } from '../src/publico/rangos.js';
 import { COLORES, contraste, esOscuro, estiloAvanzado, luminancia, textoLegibleSobre } from '../src/diseno-por-plan.js';
 import { ELEMENTOS } from '../src/diseno-editor.js';
 import { estiloDeBloque } from '../src/portada.js';
@@ -93,19 +94,29 @@ test('tema: el texto, la franja y el pie salen de lo que se eligió, con la mism
   assert.deepEqual([roto['--pv-fondo'], roto['--pv-texto'], roto['--pv-acento']], ['#ffffff', COLORES.colorTexto.defecto, '#1a1a1a']);
 });
 
-test('tema: las esquinas y las tipografías son las de la tienda', () => {
-  for (const [clave, { radios }] of Object.entries(ESQUINAS).filter(([, e]) => e.radios)) {
-    const tema = temaDe({ esquinas: clave }, ELEMENTOS);
-    assert.deepEqual([tema['--pv-radio-chico'], tema['--pv-radio'], tema['--pv-radio-grande'], tema['--pv-radio-foto'], tema['--pv-radio-boton']], [radios.chico, radios.medio, radios.grande, radios.foto, radios.boton].map((n) => `${n}px`), clave);
+test('tema: las esquinas, los productos por fila, la foto y las tipografías son los de la tienda', () => {
+  // En cada paso de la barra de esquinas, el editor dibuja con los mismos radios que la tienda imprime (con lo de siempre, la tienda no imprime nada: ahí valen los de tienda.css).
+  for (let redondeo = REDONDEO.min; redondeo <= REDONDEO.max; redondeo += REDONDEO.paso) {
+    const r = radios(redondeo);
+    const tema = temaDe({ esquinas: redondeo }, ELEMENTOS);
+    assert.deepEqual([tema['--pv-radio-chico'], tema['--pv-radio'], tema['--pv-radio-grande'], tema['--pv-radio-foto'], tema['--pv-radio-boton']], [r.chico, r.medio, r.grande, r.foto, r.boton].map((n) => `${n}px`), `${redondeo} %`);
+    const variables = estiloDeTienda({ fuente: 'sistema', esquinas: redondeo, tarjetas: POR_FILA.defecto, colorFranja: '' }).variables;
+    assert.equal(variables, redondeo === REDONDEO.defecto ? '' : `--radio-chico: ${r.chico}px; --radio: ${r.medio}px; --radio-grande: ${r.grande}px; --radio-foto: ${r.foto}px; --radio-boton: ${r.boton}px`, `${redondeo} %`);
   }
-  const elegante = estiloDeTienda({ fuente: 'elegante', esquinas: 'redondeadas', tarjetas: 'normales', colorFranja: '' });
+  assert.equal(temaDe({}, ELEMENTOS)['--pv-radio-boton'], '999px', 'sin esquinas elegidas, las de siempre');
+  // Los productos por fila y la proporción de la foto, igual que la tienda.
+  assert.deepEqual([3, 5].map((porFila) => temaDe({ tarjetas: porFila }, ELEMENTOS)['--pv-columnas']), [3, 5]);
+  assert.deepEqual([temaDe({}, ELEMENTOS)['--pv-columnas'], temaDe({}, ELEMENTOS)['--pv-foto-alto']], [POR_FILA.defecto, FOTO_ALTO.defecto]);
+  assert.equal(temaDe({ tarjetaFoto: 75 }, ELEMENTOS)['--pv-foto-alto'], 75);
+  const elegante = estiloDeTienda({ fuente: 'elegante', esquinas: 100, tarjetas: 4, colorFranja: '' });
   assert.ok(elegante.variables.includes(`--fuente-titulos: ${temaDe({ fuente: 'elegante' }, ELEMENTOS)['--pv-fuente-titulos']}`), 'la letra de los títulos');
   // Las hojas de Google Fonts a pedir son las mismas que pide la tienda: la del menú y las escritas a mano.
-  const ajustes = { fuente: 'moderna', fuenteTitulos: 'Playfair Display', fuenteTexto: 'Lora', esquinas: 'redondeadas', tarjetas: 'normales', colorFranja: '' };
+  const ajustes = { fuente: 'moderna', fuenteTitulos: 'Playfair Display', fuenteTexto: 'Lora', esquinas: 100, tarjetas: 4, colorFranja: '' };
   const servidor = estiloDeTienda(ajustes);
   assert.deepEqual(hojasDeFuente(ajustes, ELEMENTOS), [servidor.hojaDeFuente, ...servidor.hojasExtra]);
   assert.deepEqual(hojasDeFuente({ fuente: 'sistema', fuenteTitulos: 'no válida!!' }, ELEMENTOS), []);
-  assert.equal(opcionDe(ELEMENTOS, 'esquinas', 'rectas').titulo, 'Rectas');
+  assert.equal(opcionDe(ELEMENTOS, 'logoPosicion', 'centro').titulo, 'Al centro');
+  assert.equal(opcionDe(ELEMENTOS, 'esquinas', 50), null, 'las esquinas ya no son opciones: son una barra');
   assert.equal(opcionDe(ELEMENTOS, 'campo-que-no-existe', 'x'), null);
 });
 

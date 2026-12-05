@@ -1,0 +1,162 @@
+<template>
+  <style>
+    @font-face {
+      font-family: 'Manrope';
+      font-style: normal;
+      font-weight: 400 800;
+      font-display: block;
+      src: url('assets/fonts/Manrope-latin.woff2') format('woff2'),
+           url('assets/fonts/Manrope-latin-ext.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Sora';
+      font-style: normal;
+      font-weight: 600 700;
+      font-display: block;
+      src: url('assets/fonts/Sora-latin.woff2') format('woff2'),
+           url('assets/fonts/Sora-latin-ext.woff2') format('woff2');
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #FBFAF7;
+      color: #15131C;
+      font-family: 'Manrope', sans-serif;
+      overflow: hidden;
+    }
+    #s2-wrap {
+      position: absolute;
+      inset: 0;
+      padding: 110px 160px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 44px;
+    }
+    #s2-brand-pill {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+      background: #E6E3FB;
+      padding: 14px 28px;
+      border-radius: 999px;
+    }
+    #s2-brand-mark {
+      width: 44px;
+      height: 36px;
+      object-fit: contain;
+    }
+    #s2-brand-name {
+      font-family: 'Sora', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      color: #3D2FE0;
+      letter-spacing: -0.01em;
+    }
+    #s2-headline {
+      font-size: 92px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.04;
+      color: #15131C;
+      max-width: 1480px;
+    }
+    #s2-url-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 1180px;
+      background: #F5F3EE;
+      border: 3px solid #15131C;
+      border-radius: 20px;
+      padding: 24px 32px;
+      box-shadow: 0 22px 48px rgba(21, 19, 28, 0.10);
+    }
+    #s2-url-left {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    #s2-url-caption {
+      font-family: 'Sora', sans-serif;
+      font-size: 28px;
+      font-weight: 600;
+      color: #514F5C;
+    }
+    #s2-url-domain {
+      font-size: 40px;
+      font-weight: 800;
+      color: #3D2FE0;
+      letter-spacing: -0.02em;
+    }
+    #s2-btn-open {
+      background: #3D2FE0;
+      color: #F5F3EE;
+      font-size: 30px;
+      font-weight: 700;
+      padding: 20px 36px;
+      border-radius: 14px;
+    }
+    #s2-cursor {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 58px;
+      height: 58px;
+      z-index: 6;
+      pointer-events: none;
+    }
+    #s2-zoom-portal {
+      position: absolute;
+      inset: 0;
+      background: #ECE8DF;
+      z-index: 8;
+      pointer-events: none;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s2-reveal" data-width="1920" data-height="1080">
+    <div id="s2-wrap">
+      <div id="s2-brand-pill">
+        <img id="s2-brand-mark" class="clip" data-start="0" data-duration="3.8" data-track-index="1" src="assets/brand/marca.svg" alt="VEZZA" />
+        <span id="s2-brand-name">VEZZA SHOP</span>
+      </div>
+
+      <h1 id="s2-headline" data-var-text="reveal-headline">Tu tienda online, sin vueltas</h1>
+
+      <div id="s2-url-bar">
+        <div id="s2-url-left">
+          <span id="s2-url-caption">El link propio de tu tienda</span>
+          <span id="s2-url-domain">nube-studio.vezzashop.com</span>
+        </div>
+        <div id="s2-btn-open">Ver mi tienda</div>
+      </div>
+    </div>
+
+    <div id="s2-cursor" data-layout-ignore>
+      <svg viewBox="0 0 48 48" width="58" height="58">
+        <path d="M10 6L38 22L25 26L20 39L10 6Z" fill="#15131C" stroke="#FBFAF7" stroke-width="3" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div id="s2-zoom-portal" data-layout-ignore></div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#s2-zoom-portal", { opacity: 0, scale: 0.08 }, { opacity: 0, scale: 0.08, transformOrigin: "62% 72%", duration: 0.01 }, 0);
+    tl.fromTo("#s2-brand-pill", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.28, ease: "power4.out" }, 0.05);
+    // Blur-in headline, then holds 100% dead still!
+    tl.fromTo("#s2-headline", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.24, ease: "power4.out" }, 0.14);
+    tl.fromTo("#s2-url-bar", { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.42, ease: "expo.out" }, 0.45);
+
+    // Cursor moves to "Ver mi tienda" and clicks at 2.95s (abs 8.15s) -> button zooms through!
+    tl.fromTo("#s2-cursor", { x: 1460, y: 920, opacity: 0 }, { x: 1155, y: 745, opacity: 1, duration: 0.55, ease: "expo.out" }, 2.25);
+    tl.to("#s2-cursor", { scale: 0.88, duration: 0.09, ease: "power2.in" }, 2.90);
+    tl.to("#s2-btn-open", { scale: 0.94, duration: 0.09, ease: "power2.in" }, 2.90);
+    tl.to("#s2-zoom-portal", { opacity: 1, scale: 2.4, duration: 0.44, ease: "power3.in" }, 3.32);
+
+    window.__timelines["s2-reveal"] = tl;
+  </script>
+</template>

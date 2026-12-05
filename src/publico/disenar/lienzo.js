@@ -4,6 +4,7 @@ import { el, plural, recortar } from './dom.js';
 import { temaDe, temaDeBloque } from './tema.js';
 import { mezclar } from './colores.js';
 import { avisosDeBloque, estadoDeBloque, fechaCorta, miniaturaDeVideo, proveedorDeVideo } from './acciones.js';
+import { columnas } from '../rangos.js';
 
 // ---------- Cabecera y pie ----------
 
@@ -18,11 +19,13 @@ export function dibujarCabecera(contenedor, ctx) {
   const { estilo } = ctx.estado();
   const { icono, datos } = ctx;
   const posicion = ['izquierda', 'centro', 'derecha'].includes(estilo.logoPosicion) ? estilo.logoPosicion : 'izquierda';
-  const alto = datos.esquema.cabecera.grupos[0].campos.find((c) => c.clave === 'logoTamano')?.opciones?.[estilo.logoTamano]?.vista?.alto ?? 40;
+  const alto = estilo.logoTamano ?? 40;
   let marca;
   if (estilo.logo) {
     marca = el('img', { src: ctx.urlDeImagen(estilo.logo), alt: '', clase: 'mock-logo' });
+    // Como en la tienda, el ancho máximo sigue al alto: si no, un logo ancho dejaría de verse crecer.
     marca.style.height = `${Math.round(alto * 0.6)}px`;
+    marca.style.maxWidth = `${Math.round(alto * 0.6 * 4.5)}px`;
   } else {
     marca = el('span', { clase: 'mock-nombre', texto: datos.tienda.nombre });
   }
@@ -147,6 +150,9 @@ export function bocetoDeBloque(bloque, ctx) {
   const p = bloque.props;
   const { icono } = ctx;
   let clases = '';
+  const { estilo } = ctx.estado();
+  // Tantos productos como entran por fila en la tienda (ver Productos por fila).
+  const porFila = columnas(estilo.tarjetas).ancha;
   const contenido = (() => {
     switch (bloque.tipo) {
       case 'banners':
@@ -167,7 +173,7 @@ export function bocetoDeBloque(bloque, ctx) {
         const categoria = (ctx.datos.categorias ?? []).find((c) => c.id === p.categoria);
         const titulo = p.titulo || categoria?.nombre || { ofertas: 'Ofertas', destacados: 'Destacados', coleccion: 'Productos' }[bloque.tipo];
         const carrusel = p.disposicion === 'carrusel';
-        return [el('span', { clase: 'boceto-real boceto-titulo', texto: recortar(titulo, 50) }), productos(carrusel ? 5 : Math.min(Number(p.cantidad) || 4, 8), `${bloque.tipo === 'ofertas' ? 'boceto-ofertas' : ''}${carrusel ? ' boceto-carrusel' : ''}`)];
+        return [el('span', { clase: 'boceto-real boceto-titulo', texto: recortar(titulo, 50) }), productos(carrusel ? 5 : Math.min(Number(p.cantidad) || 4, 8, porFila), `${bloque.tipo === 'ofertas' ? 'boceto-ofertas' : ''}${carrusel ? ' boceto-carrusel' : ''}`)];
       }
       case 'categorias': {
         const nombres = (ctx.datos.categorias ?? []).slice(0, Math.min(Number(p.cantidad) || 4, 8)).map((c) => c.nombre.split(' › ').at(-1));
@@ -257,13 +263,12 @@ export function bocetoDeBloque(bloque, ctx) {
         clases = `boceto-espacio boceto-espacio-${p.alto || 'mediano'}`;
         return [p.linea === 'linea' ? el('span', { clase: 'boceto-separador' }) : p.linea === 'puntos' ? el('span', { clase: 'boceto-tres-puntos' }, el('i'), el('i'), el('i')) : null];
       case 'catalogo':
-        return [el('span', { clase: 'boceto-filtros' }, el('i'), el('i'), el('i')), productos(4)];
+        return [el('span', { clase: 'boceto-filtros' }, el('i'), el('i'), el('i')), productos(porFila)];
       default:
         return [];
     }
   })();
-  const estiloDelBloque = ctx.estado().estilo;
-  const propio = temaDeBloque(p, estiloDelBloque, temaDe(estiloDelBloque, ctx.esquema));
+  const propio = temaDeBloque(p, estilo, temaDe(estilo, ctx.esquema));
   const extras = [
     p.alineacion === 'centro' ? 'boceto-centro' : '',
     p.alineacion === 'derecha' ? 'boceto-derecha' : '',

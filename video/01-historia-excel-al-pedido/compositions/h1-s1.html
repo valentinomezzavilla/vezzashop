@@ -1,0 +1,172 @@
+<template>
+  <style>
+    @font-face {
+      font-family: 'Manrope';
+      font-style: normal;
+      font-weight: 400 800;
+      font-display: block;
+      src: url('assets/fonts/Manrope-latin.woff2') format('woff2'),
+           url('assets/fonts/Manrope-latin-ext.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Sora';
+      font-style: normal;
+      font-weight: 600 700;
+      font-display: block;
+      src: url('assets/fonts/Sora-latin.woff2') format('woff2'),
+           url('assets/fonts/Sora-latin-ext.woff2') format('woff2');
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #F5F3EE;
+      color: #15131C;
+      font-family: 'Manrope', sans-serif;
+      overflow: hidden;
+    }
+    /* Decorative subtle editorial background band below safe zone */
+    #h1s1-deco {
+      position: absolute;
+      left: 84px;
+      right: 84px;
+      bottom: 120px;
+      height: 440px;
+      border-radius: 36px;
+      background: #ECE8DF;
+      opacity: 0.65;
+    }
+    /* Safe zone stage: y=[300..1236], x=[124..772] (648px wide — 100% clear on Stories, Reels & TikTok!) */
+    #h1s1-safe {
+      position: absolute;
+      top: 260px;
+      left: 96px;
+      width: 888px;
+      height: 1100px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    #h1s1-kicker {
+      font-family: 'Sora', sans-serif;
+      font-size: 30px;
+      font-weight: 700;
+      color: #3D2FE0;
+    }
+    #h1s1-title {
+      font-size: 62px;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.04;
+      color: #15131C;
+      margin-top: 10px;
+    }
+    #h1s1-excel-box {
+      background: #FBFAF7;
+      border: 4px solid #15131C;
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 24px 48px rgba(21, 19, 28, 0.14);
+    }
+    #h1s1-excel-head {
+      background: #146C43;
+      color: #F5F3EE;
+      padding: 18px 26px;
+      font-family: 'Sora', sans-serif;
+      font-size: 30px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+    }
+    #h1s1-excel-body {
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    #h1s1-prod {
+      font-size: 36px;
+      font-weight: 800;
+      color: #15131C;
+    }
+    #h1s1-meta {
+      font-size: 30px;
+      font-weight: 700;
+      color: #514F5C;
+    }
+    #h1s1-price {
+      font-size: 40px;
+      font-weight: 800;
+      color: #146C43;
+    }
+    #h1s1-action-slot {
+      position: relative;
+      height: 124px;
+    }
+    #h1s1-drop-btn {
+      position: absolute;
+      inset: 0;
+      background: #3D2FE0;
+      color: #F5F3EE;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 34px;
+      font-weight: 800;
+    }
+    #h1s1-done-pill {
+      position: absolute;
+      inset: 0;
+      background: #DCFCE7;
+      border: 4px solid #146C43;
+      color: #146C43;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 34px;
+      font-weight: 800;
+    }
+  </style>
+
+  <div id="root" data-composition-id="h1-s1" data-width="1080" data-height="1920">
+    <div id="h1s1-deco" data-layout-ignore></div>
+
+    <div id="h1s1-safe">
+      <div>
+        <div id="h1s1-kicker">CARGA MASIVA</div>
+        <h1 id="h1s1-title">De tu Excel a tu tienda online</h1>
+      </div>
+
+      <div id="h1s1-excel-box">
+        <div id="h1s1-excel-head">
+          <span>catalogo.xlsx</span>
+          <span>NB-101</span>
+        </div>
+        <div id="h1s1-excel-body">
+          <div id="h1s1-prod">Remera Nube Oversize</div>
+          <div id="h1s1-meta">Talle M · Foto en celda</div>
+          <div id="h1s1-price">$ 20.900</div>
+        </div>
+      </div>
+
+      <div id="h1s1-action-slot" data-layout-allow-overlap>
+        <div id="h1s1-drop-btn">Subir planilla .xlsx</div>
+        <div id="h1s1-done-pill">✓ 12 productos sin duplicar</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    // Frame 0: title + Excel card + upload button immediately visible!
+    tl.fromTo("#h1s1-done-pill", { opacity: 0, scale: 0.9 }, { opacity: 0, scale: 0.9, duration: 0.01 }, 0);
+    tl.fromTo("#h1s1-excel-box", { y: 0 }, { y: 18, duration: 0.35, ease: "power2.inOut" }, 1.05);
+    tl.to("#h1s1-drop-btn", { scale: 0.95, duration: 0.1, ease: "power2.in" }, 1.42);
+    tl.to("#h1s1-drop-btn", { opacity: 0, scale: 0.9, duration: 0.2, ease: "power2.in" }, 1.85);
+    tl.to("#h1s1-done-pill", { opacity: 1, scale: 1, duration: 0.32, ease: "back.out(1.5)" }, 2.02);
+
+    window.__timelines["h1-s1"] = tl;
+  </script>
+</template>

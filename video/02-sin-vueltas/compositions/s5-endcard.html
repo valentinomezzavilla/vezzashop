@@ -1,0 +1,88 @@
+<template>
+  <style>
+    @font-face {
+      font-family: 'Manrope';
+      font-style: normal;
+      font-weight: 400 800;
+      font-display: block;
+      src: url('assets/fonts/Manrope-latin.woff2') format('woff2'),
+           url('assets/fonts/Manrope-latin-ext.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Sora';
+      font-style: normal;
+      font-weight: 600 700;
+      font-display: block;
+      src: url('assets/fonts/Sora-latin.woff2') format('woff2'),
+           url('assets/fonts/Sora-latin-ext.woff2') format('woff2');
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #15131C;
+      color: #F5F3EE;
+      font-family: 'Manrope', sans-serif;
+      overflow: hidden;
+    }
+    #v2s5-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 36px;
+      padding: 96px 160px;
+      text-align: center;
+    }
+    #v2s5-logo-wrap {
+      background: #F5F3EE;
+      padding: 28px 44px;
+      border-radius: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #v2s5-logo {
+      width: 210px;
+      height: 202px;
+      object-fit: contain;
+    }
+    #v2s5-headline {
+      font-size: 78px;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      color: #F5F3EE;
+      line-height: 1.06;
+    }
+    #v2s5-cta {
+      background: #3D2FE0;
+      color: #F5F3EE;
+      font-family: 'Sora', sans-serif;
+      font-size: 34px;
+      font-weight: 700;
+      padding: 24px 52px;
+      border-radius: 18px;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s5-endcard" data-width="1920" data-height="1080">
+    <div id="v2s5-center" data-hold>
+      <div id="v2s5-logo-wrap">
+        <img id="v2s5-logo" class="clip" data-start="0" data-duration="4.8" data-track-index="1" src="assets/brand/logo.svg" alt="VEZZA" />
+      </div>
+      <h1 id="v2s5-headline" data-var-text="end-headline">Tu propio link, carrito y panel</h1>
+      <div id="v2s5-cta" data-var-text="cta-url">Probá 7 días gratis · vezzashop.com</div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#v2s5-logo-wrap", { opacity: 0, scale: 0.86, y: 24 }, { opacity: 1, scale: 1, y: 0, duration: 0.44, ease: "expo.out" }, 0.06);
+    tl.fromTo("#v2s5-headline", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.26, ease: "power4.out" }, 0.26);
+    tl.fromTo("#v2s5-cta", { opacity: 0, y: 18, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.38, ease: "expo.out" }, 0.44);
+
+    window.__timelines["s5-endcard"] = tl;
+  </script>
+</template>
