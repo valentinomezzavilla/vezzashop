@@ -11,7 +11,7 @@ import { rutasAdminSuscripcion } from './admin-suscripcion.js';
 import { rutasAdminMarca } from './admin-marca.js';
 import { rutasAdminDisenar } from './admin-disenar.js';
 import { contarPedidosNuevos } from '../pedidos.js';
-import { tokenCsrf, verificarCsrf } from '../csrf.js';
+import { tokenCsrf, verificarCsrf, verificarCsrfJson } from '../csrf.js';
 import { plural } from '../util/formato.js';
 import { interpretarHoja } from '../importacion/interpretar.js';
 import { previsualizar, aplicarImportacion, ErrorDeImportacion, claveFoto } from '../importacion/aplicar.js';
@@ -58,6 +58,7 @@ import { MODOS, activarDiseno, esDeDiseno, esModo, estadoDelDiseno, modoDe, modo
 import { limitesDeTienda, ampliarPlan } from '../limites.js';
 import { guardarImagen, borrarImagen, urlImagen, ErrorDeImagen, TAMANO_MAXIMO_IMAGEN, PROPORCION_BANNER, leerRecorte } from '../imagenes.js';
 import { ORDENES } from '../vidriera.js';
+import { listarRecursos, guardarRecurso, borrarRecurso, ErrorDeRecurso, MAX_RECURSOS, TAMANO_MAXIMO_RECURSO } from '../recursos-css.js';
 
 // El Excel puede traer fotos pegadas: por eso el límite es mucho más alto que el de una foto sola.
 const TAMANO_MAXIMO = 30 * 1024 * 1024;
@@ -100,6 +101,11 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
     limits: { fileSize: TAMANO_MAXIMO_IMAGEN, files: 2 },
   });
 
+  const recibirRecurso = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: TAMANO_MAXIMO_RECURSO, files: 1 },
+  }).single('archivo');
+
   // Corre multer y, si el archivo es muy grande o viene mal, vuelve a Diseño con un aviso.
   const conImagenes = (middleware) => (req, res, next) =>
     middleware(req, res, (error) => {
@@ -122,6 +128,11 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
       diseno: await estadoDelDiseno(db, tiendaId, { ajustes, funciones: planDeLaTienda.funciones }),
       plan: {
         ...planDeLaTienda,
+        // Los archivos que subió para su CSS propio (ver recursos-css.js).
+        recursos: await listarRecursos(config.dirSubidas, tiendaId),
+        maxRecursos: MAX_RECURSOS,
+        maxImagenMb: MEGAS_IMAGEN,
+        recursosBase: `/subidas/${tiendaId}/recursos/`,
         opciones: {
           logoPosicion: LOGO_POSICIONES,
           pieEstilo: PIE_ESTILOS,
@@ -423,6 +434,37 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
 
     req.session.aviso = { tipo: 'ok', texto: 'Listo, guardamos los cambios. Ya se ven en tu tienda.' };
     res.redirect('/admin/diseno');
+  });
+
+  // Archivos para el CSS propio (imágenes y tipografías). Los pide el JavaScript de Diseño y responden JSON; el CSS en sí no se sube: el
+  // navegador lo lee y lo pone en el campo, y se guarda con el formulario como cualquier otro texto (y pasa por la misma validación).
+  const conRecurso = (req, res, next) =>
+    recibirRecurso(req, res, (error) => {
+      if (!(error instanceof multer.MulterError)) return next(error);
+      const texto = error.code === 'LIMIT_FILE_SIZE' ? `El archivo pesa demasiado (hasta ${TAMANO_MAXIMO_RECURSO / 1024 / 1024} MB).` : 'No pudimos recibir el archivo. Probá de nuevo.';
+      res.status(400).json({ error: texto });
+    });
+  const exigirCssPropio = async (req, res, next) => {
+    const { funciones } = await datosDeDiseno(db, req.session.usuario.tiendaId);
+    if (!funciones.includes('css')) return res.status(403).json({ error: 'Tu plan no incluye el CSS propio.' });
+    next();
+  };
+
+  router.post('/diseno/recursos', conRecurso, verificarCsrfJson, exigirCssPropio, async (req, res) => {
+    if (!req.file) return res.status(400).json({ error: 'Elegí un archivo.' });
+    try {
+      const recurso = await guardarRecurso(config.dirSubidas, req.session.usuario.tiendaId, { buffer: req.file.buffer, nombreOriginal: req.file.originalname });
+      res.status(201).json({ recurso });
+    } catch (error) {
+      if (!(error instanceof ErrorDeRecurso)) throw error;
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  router.post('/diseno/recursos/:archivo/borrar', verificarCsrfJson, exigirCssPropio, async (req, res) => {
+    const borrado = await borrarRecurso(config.dirSubidas, req.session.usuario.tiendaId, req.params.archivo);
+    if (!borrado) return res.status(404).json({ error: 'Ese archivo ya no está.' });
+    res.json({ ok: true });
   });
 
   // Pasa la tienda a usar otro diseño (manual, dinámico o la maqueta que ya usó): ver diseno-activo.js. Las maquetas nuevas se eligen en su pantalla.

@@ -1779,6 +1779,21 @@ fieldset.campo legend { padding: 0; margin-bottom: .4rem; }
 .portada-orden { grid-column: 2; grid-row: 1 / span 2; display: flex; align-items: center; gap: .5rem; font-size: .8125rem; color: var(--texto-tenue); }
 .color-opcional input[type="color"] { width: 4.5rem; height: 2.5rem; padding: 2px; cursor: pointer; }
 .codigo-css { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .8125rem; line-height: 1.5; tab-size: 2; white-space: pre; overflow: auto; }
+/* CSS propio: cargar un .css y los archivos (imágenes y tipografías) que ese CSS usa. */
+.css-archivo { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-top: .5rem; }
+.css-archivo[hidden], .recursos-subir[hidden], .recursos-vacio[hidden] { display: none; }
+.recursos-css { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--borde); }
+.recursos-titulo { margin: 0 0 .25rem; font-size: .9375rem; }
+.recursos-subir { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin: .5rem 0; }
+.recursos-lista { list-style: none; display: grid; gap: .5rem; margin: .5rem 0 0; padding: 0; }
+.recurso { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .5rem .75rem; align-items: center; padding: .6rem .75rem; border: 1px solid var(--borde); border-radius: 10px; }
+.recurso-vista { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; background: var(--superficie-suave); }
+.recurso-fuente { display: grid; place-items: center; font: 600 1.25rem Georgia, serif; color: var(--texto-suave); }
+.recurso-datos { display: grid; gap: .1rem; min-width: 0; }
+.recurso-datos strong { overflow-wrap: anywhere; text-transform: capitalize; }
+.recurso-datos code { font-size: .75rem; color: var(--texto-tenue); overflow-wrap: anywhere; }
+.recurso-acciones { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .4rem; }
+@media (min-width: 720px) { .recurso { grid-template-columns: auto minmax(0, 1fr) auto; } .recurso-acciones { grid-column: auto; justify-content: flex-end; } }
 /* Planes (plataforma): lo que incluye el diseño de un plan armado a gusto puede ser largo: baja de renglón en vez de ensanchar la tabla.
    (Con poco lugar, cada fila es una tarjeta y ya baja de renglón sola.) */
 @container (min-width: 821px) {

@@ -141,6 +141,36 @@
         <textarea id="cssPropio" class="codigo-css" name="cssPropio" rows="10" maxlength="<%= opciones.maxCss %>" spellcheck="false" autocapitalize="off" aria-describedby="ayuda-cssPropio"<%- invalido('cssPropio') %>><%= sinFuente('cssPropio') %></textarea>
         <span class="ayuda" id="ayuda-cssPropio">Se agrega al final de la hoja de estilos de tu tienda, así que pisa lo demás (hasta <%= opciones.maxCss.toLocaleString('es-AR') %> caracteres). No se puede usar <code>@import</code> ni el signo <code>&lt;</code>; los <code>url()</code> tienen que ser https. En el checkout y la página del pedido también se aplica: probalo antes de comprar.</span>
         <%- err('cssPropio') %>
+        <%# Con JavaScript: elegir un archivo .css lo pone en el campo (sin subirlo al servidor: se guarda con el formulario y pasa por la misma validación). %>
+        <div class="css-archivo" data-css-archivo hidden>
+          <label class="boton boton-secundario boton-chico" for="cssArchivo">Cargar un archivo .css</label>
+          <input id="cssArchivo" class="visualmente-oculto" type="file" accept=".css,text/css" data-css-archivo-entrada>
+          <span class="ayuda" data-css-archivo-estado aria-live="polite">Reemplaza lo que haya en el campo. Revisalo y guardá los cambios.</span>
+        </div>
+      </div>
+      <div class="campo recursos-css" data-recursos data-csrf="<%= csrf %>" data-max="<%= plan.maxRecursos %>" data-tienda="<%= plan.recursosBase %>">
+        <h4 class="recursos-titulo">Imágenes y tipografías para tu CSS</h4>
+        <p class="ayuda">Subí los archivos que tu CSS necesita y copiá el código ya armado. Imágenes JPG, PNG o WEBP (hasta <%= plan.maxImagenMb %> MB) y tipografías WOFF2, WOFF, TTF u OTF (hasta 2 MB). Hasta <%= plan.maxRecursos %> archivos.</p>
+        <%# Sin JavaScript no se puede subir: el panel de archivos se muestra solo con él. %>
+        <div class="recursos-subir" data-recursos-subir hidden>
+          <label class="boton boton-secundario boton-chico" for="recursoArchivo">Subir un archivo</label>
+          <input id="recursoArchivo" class="visualmente-oculto" type="file" accept=".jpg,.jpeg,.png,.webp,.woff2,.woff,.ttf,.otf,image/jpeg,image/png,image/webp,font/woff2,font/woff,font/ttf,font/otf" multiple data-recursos-entrada>
+          <span class="ayuda" data-recursos-estado aria-live="polite"></span>
+        </div>
+        <ul class="recursos-lista" data-recursos-lista>
+          <% for (const recurso of plan.recursos) { %>
+            <li class="recurso" data-archivo="<%= recurso.archivo %>">
+              <% if (recurso.tipo === 'imagen') { %><img class="recurso-vista" src="<%= recurso.url %>" alt="" width="48" height="48" loading="lazy"><% } else { %><span class="recurso-vista recurso-fuente" aria-hidden="true">Aa</span><% } %>
+              <span class="recurso-datos"><strong><%= recurso.nombre %></strong><code><%= recurso.url %></code></span>
+              <span class="recurso-acciones">
+                <button class="boton boton-secundario boton-chico" type="button" data-recurso-copiar="<%= recurso.url %>">Copiar link</button>
+                <button class="boton boton-secundario boton-chico" type="button" data-recurso-copiar="<%= recurso.ejemplo %>"><%= recurso.tipo === 'imagen' ? 'Copiar fondo' : 'Copiar @font-face' %></button>
+                <button class="boton boton-peligro boton-chico" type="button" data-recurso-borrar>Borrar</button>
+              </span>
+            </li>
+          <% } %>
+        </ul>
+        <p class="ayuda recursos-vacio" data-recursos-vacio<%= plan.recursos.length ? ' hidden' : '' %>>Todavía no subiste archivos.</p>
       </div>
     <%- cerrar() %>
     <% if (puede.dominio) { %>

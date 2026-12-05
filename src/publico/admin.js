@@ -694,6 +694,149 @@ document.addEventListener('input', (evento) => {
   if (casilla && !casilla.checked) casilla.checked = true;
 });
 
+// ---------- Diseño a medida: archivos para el CSS propio ----------
+// Dos cosas, las dos solo con JavaScript (sin él, los controles quedan ocultos y el campo de CSS se escribe a mano):
+//  1. "Cargar un archivo .css": el navegador lo lee y lo pone en el campo. No se sube nada: se guarda con el formulario y el servidor
+//     lo valida igual que si se hubiera escrito.
+//  2. Imágenes y tipografías: se suben una por una (fetch) a /admin/diseno/recursos y devuelven el link y el código listo para copiar.
+const entradaCss = document.querySelector('[data-css-archivo-entrada]');
+if (entradaCss) {
+  const zona = entradaCss.closest('[data-css-archivo]');
+  const estado = zona.querySelector('[data-css-archivo-estado]');
+  const campo = document.getElementById('cssPropio');
+  const textoInicial = estado.textContent;
+  zona.hidden = false;
+  entradaCss.addEventListener('change', async () => {
+    const archivo = entradaCss.files[0];
+    entradaCss.value = '';
+    if (!archivo) return;
+    const maximo = Number(campo.maxLength);
+    if (!/\.css$/i.test(archivo.name)) return void (estado.textContent = 'Tiene que ser un archivo .css.');
+    if (archivo.size > 200_000) return void (estado.textContent = 'Ese archivo es demasiado grande para ser tu CSS.');
+    const css = (await archivo.text()).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    if (maximo > 0 && css.length > maximo) return void (estado.textContent = `El archivo tiene ${css.length.toLocaleString('es-AR')} caracteres y el máximo es ${maximo.toLocaleString('es-AR')}.`);
+    if (campo.value.trim() && !confirm('Esto reemplaza el CSS que hay en el campo. ¿Seguimos?')) return void (estado.textContent = textoInicial);
+    campo.value = css;
+    campo.dispatchEvent(new Event('input', { bubbles: true }));
+    estado.textContent = `Cargamos ${archivo.name}. Revisalo y guardá los cambios.`;
+  });
+}
+
+const recursos = document.querySelector('[data-recursos]');
+if (recursos) {
+  const lista = recursos.querySelector('[data-recursos-lista]');
+  const vacio = recursos.querySelector('[data-recursos-vacio]');
+  const estado = recursos.querySelector('[data-recursos-estado]');
+  const zonaSubir = recursos.querySelector('[data-recursos-subir]');
+  const entrada = recursos.querySelector('[data-recursos-entrada]');
+  const maximo = Number(recursos.dataset.max);
+  zonaSubir.hidden = false;
+  const actualizarVacio = () => (vacio.hidden = lista.children.length > 0);
+
+  const crear = (etiqueta, clase, texto) => {
+    const nodo = document.createElement(etiqueta);
+    if (clase) nodo.className = clase;
+    if (texto !== undefined) nodo.textContent = texto;
+    return nodo;
+  };
+  const boton = (texto, clase, atributo, valor = '') => {
+    const nodo = crear('button', `boton ${clase} boton-chico`, texto);
+    nodo.type = 'button';
+    nodo.setAttribute(atributo, valor);
+    return nodo;
+  };
+  // Mismo dibujo que el de la página (diseno-plan.ejs), armado con textContent: nada del servidor se interpreta como HTML.
+  function dibujar(recurso) {
+    const item = crear('li', 'recurso');
+    item.dataset.archivo = recurso.archivo;
+    if (recurso.tipo === 'imagen') {
+      const imagen = crear('img', 'recurso-vista');
+      Object.assign(imagen, { src: recurso.url, alt: '', width: 48, height: 48 });
+      item.append(imagen);
+    } else {
+      const muestra = crear('span', 'recurso-vista recurso-fuente', 'Aa');
+      muestra.setAttribute('aria-hidden', 'true');
+      item.append(muestra);
+    }
+    const datos = crear('span', 'recurso-datos');
+    datos.append(crear('strong', '', recurso.nombre), crear('code', '', recurso.url));
+    item.append(datos);
+    const acciones = crear('span', 'recurso-acciones');
+    acciones.append(
+      boton('Copiar link', 'boton-secundario', 'data-recurso-copiar', recurso.url),
+      boton(recurso.tipo === 'imagen' ? 'Copiar fondo' : 'Copiar @font-face', 'boton-secundario', 'data-recurso-copiar', recurso.ejemplo),
+      boton('Borrar', 'boton-peligro', 'data-recurso-borrar'),
+    );
+    item.append(acciones);
+    return item;
+  }
+
+  async function subir(archivo) {
+    const datos = new FormData();
+    datos.set('_csrf', recursos.dataset.csrf);
+    datos.set('archivo', archivo);
+    try {
+      const respuesta = await fetch('/admin/diseno/recursos', { method: 'POST', body: datos, headers: { accept: 'application/json' } });
+      const cuerpo = await respuesta.json().catch(() => ({}));
+      if (!respuesta.ok) return `${archivo.name}: ${cuerpo.error ?? 'no se pudo subir.'}`;
+      lista.prepend(dibujar(cuerpo.recurso));
+      return null;
+    } catch {
+      return `${archivo.name}: no se pudo subir. Revisá tu conexión.`;
+    }
+  }
+
+  entrada.addEventListener('change', async () => {
+    const elegidos = [...entrada.files];
+    entrada.value = '';
+    if (elegidos.length === 0) return;
+    const problemas = [];
+    entrada.disabled = true;
+    for (const [i, archivo] of elegidos.entries()) {
+      estado.textContent = `Subiendo ${i + 1} de ${elegidos.length}...`;
+      if (lista.children.length >= maximo) {
+        problemas.push(`Llegaste al máximo de ${maximo} archivos.`);
+        break;
+      }
+      const problema = await subir(archivo);
+      if (problema) problemas.push(problema);
+    }
+    entrada.disabled = false;
+    actualizarVacio();
+    estado.textContent = problemas.length ? problemas.join(' ') : 'Listo. Copiá el código y pegalo en tu CSS.';
+  });
+
+  recursos.addEventListener('click', async (evento) => {
+    const copiar = evento.target.closest('[data-recurso-copiar]');
+    if (copiar) {
+      const original = copiar.textContent;
+      try {
+        await navigator.clipboard.writeText(copiar.dataset.recursoCopiar);
+        copiar.textContent = '¡Copiado!';
+      } catch {
+        copiar.textContent = 'No se pudo copiar';
+      }
+      setTimeout(() => (copiar.textContent = original), 2000);
+      return;
+    }
+    const borrar = evento.target.closest('[data-recurso-borrar]');
+    if (!borrar) return;
+    const item = borrar.closest('.recurso');
+    if (!confirm('¿Borrar este archivo? Si tu CSS lo usa, deja de verse.')) return;
+    borrar.disabled = true;
+    const datos = new URLSearchParams({ _csrf: recursos.dataset.csrf });
+    const respuesta = await fetch(`/admin/diseno/recursos/${encodeURIComponent(item.dataset.archivo)}/borrar`, { method: 'POST', body: datos, headers: { accept: 'application/json' } }).catch(() => null);
+    if (respuesta && (respuesta.ok || respuesta.status === 404)) {
+      item.remove();
+      actualizarVacio();
+      estado.textContent = 'Borramos el archivo.';
+    } else {
+      borrar.disabled = false;
+      estado.textContent = 'No se pudo borrar. Probá de nuevo.';
+    }
+  });
+}
+
 // ---------- Planes (plataforma): los botones de punto de partida tildan las funciones de diseño de ese nivel ----------
 // Sin JavaScript se tildan a mano: los botones solo ahorran el trabajo.
 

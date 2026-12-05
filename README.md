@@ -285,6 +285,10 @@ Las funciones se aplican **al leer**: si un cliente baja de plan, lo que había 
 así que ninguna tienda vio cambios. Todo lo nuevo tiene como valor por defecto la vidriera de siempre: mientras la tienda no elija nada, no cambia nada.
 Los colores no se aplican al checkout ni a la página del pedido (tienen sus propios fondos fijos); el CSS propio, sí.
 
+**Archivos para el CSS propio** (`src/recursos-css.js`, en Diseño → A medida → CSS propio; los controles aparecen con JavaScript). Dos formas de subir archivos:
+- **Cargar un archivo `.css`**: el navegador lo lee y lo pone en el campo (reemplaza lo que haya, pidiendo confirmación). No se sube nada aparte: se guarda con el formulario y pasa por la misma validación que si se hubiera escrito.
+- **Imágenes y tipografías**: JPG, PNG o WEBP (se convierten a WebP, sin metadatos, hasta 1600 px) y WOFF2, WOFF, TTF u OTF (tal cual, hasta 2 MB), hasta 20 por tienda. Se guardan en `<dirSubidas>/<tiendaId>/recursos/<nombre>-<6 letras>.<ext>` y se sirven en `/subidas/<tiendaId>/recursos/…`, una ruta que el CSS propio ya puede usar. Cada archivo muestra su link y un código listo para copiar (`background-image: url(...)` o un `@font-face`). El tipo se decide por el contenido; no se aceptan SVG ni CSS. Rutas `POST /admin/diseno/recursos` y `POST /admin/diseno/recursos/:archivo/borrar` (JSON, con el token de seguridad), solo en planes con la función **CSS propio**; no hay tabla: la lista es la carpeta.
+
 **Lo que se escribe en la tarjeta del plan.** Además de las funciones, cada plan tiene una **frase** (debajo del nombre), una **lista de lo que incluye** (una línea por punto, hasta 12 de 90 caracteres) y la casilla
 **Recomendado**. La frase y el Recomendado se ven en la landing; la lista, también en `/suscribirse` y `/admin/suscripcion`. Lo que queda vacío se arma solo, como siempre. Cambiar las funciones de un plan que ya tienen clientes pasa por la pantalla de
 confirmación como el precio y los topes, y figura entre los cambios que se avisan por mail a sus clientes (evento `plan_modificado`); cambiar solo la frase, la lista o el Recomendado se guarda sin más, porque a los
@@ -968,6 +972,7 @@ src/
   diseno-editor.js       lo que se cambia desde Diseñar además de los bloques (colores, letra, cabecera, franja, pie, catálogo): el esquema de cada campo y su validación (reusa la de Diseño)
   portada-editor.js      guardar lo que arma el cliente en Diseñar (bloques y estilo), la versión anterior y las imágenes (de los bloques y el logo)
   plantillas-diseno.js   las plantillas de Diseñar (portadas enteras por rubro) y las combinaciones de colores
+  recursos-css.js        imágenes y tipografías que sube la tienda para su CSS propio (validación por contenido, listado y borrado)
   diseno-por-plan.js     funciones de diseño de cada plan (colores, portada, CSS propio, dominio...) y sus puntos de partida (esencial, acompañado, a medida): qué puede personalizar cada plan, validaciones y el estilo que se genera
   dominios-propios.js    dominio propio de una tienda: validar, pedir, verificar el DNS, activar
   pagos.js               formas de entrega y de pago (Envíos y pagos)
