@@ -549,3 +549,23 @@ test('banners: sin el plan de portada, sin token o sin sesión no se cargan', as
   assert.equal((await fetch(`http://127.0.0.1:${puerto}/admin/disenar/banners`, { method: 'POST', body: anonimo, redirect: 'manual' })).status, 302);
   assert.equal((await db.prepare('SELECT count(*) AS n FROM banners WHERE tienda_id = ?').get(t.tiendaId)).n, 0);
 });
+
+// Antes la base solo dejaba guardar las cinco primeras tipografías: elegir una plantilla con otra (moda, hogar, tecnología, outlet, lujo) y tocar "Guardar cambios" daba un error 500.
+test('guardar desde el editor una plantilla con su estilo funciona con todas, tipografía incluida', async () => {
+  const { PLANTILLAS } = await import('../src/plantillas-diseno.js');
+  for (const [clave, plantilla] of Object.entries(PLANTILLAS)) {
+    const t = await tienda();
+    const respuesta = await guardar(t, plantilla.estilo);
+    assert.equal(respuesta.status, 302, `${clave}: guardó (no dio error)`);
+    assert.equal((await ajustes(t)).fuente, plantilla.estilo.fuente, `${clave}: quedó su tipografía`);
+    assert.equal((await t.nav.pedir('/admin/disenar')).status, 200, `${clave}: la pantalla vuelve a abrir`);
+  }
+});
+
+test('una tipografía que no es de la lista se sigue rechazando (lo valida el servidor)', async () => {
+  const t = await tienda();
+  const antes = (await ajustes(t)).fuente;
+  const respuesta = await guardar(t, { fuente: 'Comic Sans' });
+  assert.notEqual(respuesta.status, 500);
+  assert.equal((await ajustes(t)).fuente, antes, 'no se guardó');
+});
