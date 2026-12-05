@@ -1,0 +1,98 @@
+<template>
+  <style>
+    @font-face {
+      font-family: 'Manrope';
+      font-style: normal;
+      font-weight: 400 800;
+      font-display: block;
+      src: url('assets/fonts/Manrope-latin.woff2') format('woff2'),
+           url('assets/fonts/Manrope-latin-ext.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Sora';
+      font-style: normal;
+      font-weight: 600 700;
+      font-display: block;
+      src: url('assets/fonts/Sora-latin.woff2') format('woff2'),
+           url('assets/fonts/Sora-latin-ext.woff2') format('woff2');
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #F5F3EE;
+      color: #15131C;
+      font-family: 'Manrope', sans-serif;
+      overflow: hidden;
+    }
+    #v3s5-poster {
+      position: absolute;
+      inset: 76px 112px;
+      border: 4px solid #15131C;
+      background: #FBFAF7;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+      padding: 64px;
+      text-align: center;
+    }
+    #v3s5-mark-svg {
+      width: 190px;
+      height: 156px;
+      overflow: visible;
+    }
+    #v3s5-brand-title {
+      font-size: 108px;
+      font-weight: 800;
+      letter-spacing: -0.045em;
+      line-height: 0.96;
+      color: #15131C;
+    }
+    #v3s5-brand-accent {
+      color: #3D2FE0;
+    }
+    #v3s5-trial {
+      font-size: 38px;
+      font-weight: 700;
+      color: #514F5C;
+    }
+    #v3s5-cta-box {
+      background: #3D2FE0;
+      color: #F5F3EE;
+      border: 3px solid #15131C;
+      font-family: 'Sora', sans-serif;
+      font-size: 36px;
+      font-weight: 700;
+      padding: 20px 54px;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s5-cierre" data-width="1920" data-height="1080">
+    <div id="v3s5-poster" data-hold>
+      <!-- Official VEZZA marca.svg polygons animated separately along their real vector angles -->
+      <svg id="v3s5-mark-svg" viewBox="0 0 298 245" role="img" aria-label="VEZZA" data-layout-ignore>
+        <polygon id="v3s5-poly-left" fill="#13121a" points="76.13,0 80.46,0 95.9,9.69 25.69,122.02 95.88,234.32 79.46,244.5 75.46,243 0,122.03"/>
+        <polygon id="v3s5-poly-right" fill="#13121a" points="297.92,122.03 222.46,243 218.46,244.5 202.04,234.32 272.23,122.02 202.02,9.69 217.46,0 221.79,0"/>
+        <polygon id="v3s5-poly-slash" fill="#3b2ee4" points="162.71,61.98 180.4,69.05 135.21,182.02 117.52,174.95"/>
+      </svg>
+
+      <h1 id="v3s5-brand-title">VEZZA <span id="v3s5-brand-accent">SHOP</span></h1>
+      <p id="v3s5-trial" data-var-text="cta-trial">7 días de prueba gratis</p>
+      <div id="v3s5-cta-box" data-var-text="cta-domain">vezzashop.com</div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#v3s5-poly-left", { x: -90, opacity: 0 }, { x: 0, opacity: 1, duration: 0.34, ease: "expo.out" }, 0.02);
+    tl.fromTo("#v3s5-poly-right", { x: 90, opacity: 0 }, { x: 0, opacity: 1, duration: 0.34, ease: "expo.out" }, 0.02);
+    tl.fromTo("#v3s5-poly-slash", { y: -70, x: 28, opacity: 0 }, { y: 0, x: 0, opacity: 1, duration: 0.34, ease: "expo.out" }, 0.14);
+    tl.fromTo("#v3s5-brand-title", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.28, ease: "power4.out" }, 0.24);
+    tl.fromTo("#v3s5-trial", { opacity: 0 }, { opacity: 1, duration: 0.24 }, 0.38);
+    tl.fromTo("#v3s5-cta-box", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.30, ease: "expo.out" }, 0.48);
+
+    window.__timelines["s5-cierre"] = tl;
+  </script>
+</template>

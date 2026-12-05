@@ -1,0 +1,197 @@
+<template>
+  <style>
+    @font-face {
+      font-family: 'Manrope';
+      font-style: normal;
+      font-weight: 400 800;
+      font-display: block;
+      src: url('assets/fonts/Manrope-latin.woff2') format('woff2'),
+           url('assets/fonts/Manrope-latin-ext.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Sora';
+      font-style: normal;
+      font-weight: 600 700;
+      font-display: block;
+      src: url('assets/fonts/Sora-latin.woff2') format('woff2'),
+           url('assets/fonts/Sora-latin-ext.woff2') format('woff2');
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      font-family: 'Manrope', sans-serif;
+      overflow: hidden;
+      background: #15131C;
+    }
+    /* Left: Old manual chat chaos */
+    #v2s1-left {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1060px;
+      height: 1080px;
+      background: #15131C;
+      padding: 84px 96px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    #v2s1-clock-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    #v2s1-clock {
+      font-family: 'Sora', sans-serif;
+      font-size: 36px;
+      font-weight: 700;
+      color: #F5F3EE;
+      background: rgba(245, 243, 238, 0.14);
+      padding: 10px 26px;
+      border-radius: 999px;
+    }
+    #v2s1-left-tag {
+      font-family: 'Sora', sans-serif;
+      font-size: 28px;
+      font-weight: 600;
+      color: #B9B6C0;
+    }
+    #v2s1-chat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      margin: 28px 0;
+    }
+    .v2s1-bubble {
+      background: #252230;
+      border: 2px solid rgba(245, 243, 238, 0.20);
+      color: #F5F3EE;
+      padding: 22px 30px;
+      border-radius: 20px 20px 20px 6px;
+      font-size: 32px;
+      font-weight: 700;
+      max-width: 820px;
+    }
+    #v2s1-msg4 {
+      background: #4B1D24;
+      border-color: #FCA5A5;
+      color: #FEE2E2;
+      align-self: flex-end;
+      border-radius: 20px 20px 6px 20px;
+    }
+    #v2s1-left-foot {
+      font-size: 34px;
+      font-weight: 800;
+      color: #F5F3EE;
+    }
+
+    /* Right: Calm VEZZA Shop mobile product view */
+    #v2s1-right {
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 860px;
+      height: 1080px;
+      background: #F5F3EE;
+      border-left: 8px solid #3D2FE0;
+      padding: 76px 80px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 3;
+    }
+    #v2s1-right-kicker {
+      font-family: 'Sora', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      color: #3D2FE0;
+      background: #E6E3FB;
+      padding: 10px 26px;
+      border-radius: 999px;
+    }
+    #v2s1-phone {
+      width: 430px;
+      height: 720px;
+      background: #FBFAF7;
+      border: 4px solid #15131C;
+      border-radius: 36px;
+      overflow: hidden;
+      box-shadow: 0 28px 60px rgba(21, 19, 28, 0.16);
+      position: relative;
+    }
+    #v2s1-phone-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      display: block;
+    }
+    #v2s1-stock-chip {
+      font-size: 30px;
+      font-weight: 800;
+      color: #146C43;
+      background: #DCFCE7;
+      border: 2px solid #146C43;
+      padding: 12px 28px;
+      border-radius: 999px;
+    }
+    #v2s1-wipe-out {
+      position: absolute;
+      inset: 0;
+      background: #3D2FE0;
+      z-index: 9;
+      pointer-events: none;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s1-caos" data-width="1920" data-height="1080">
+    <div id="v2s1-left">
+      <div id="v2s1-clock-row">
+        <span id="v2s1-clock">23:42 hs</span>
+        <span id="v2s1-left-tag">Vender todo por chat</span>
+      </div>
+
+      <div id="v2s1-chat-list">
+        <div class="v2s1-bubble" id="v2s1-msg1">¿Tenés el buzo en talle M?</div>
+        <div class="v2s1-bubble" id="v2s1-msg2">¿Cuánto queda transfiriendo?</div>
+        <div class="v2s1-bubble" id="v2s1-msg3">Pasame el alias y el costo de envío</div>
+        <div class="v2s1-bubble" id="v2s1-msg4">Uy, ya no me quedaba stock en M</div>
+      </div>
+
+      <div id="v2s1-left-foot">Consultas repetidas y stock a mano</div>
+    </div>
+
+    <div id="v2s1-right" data-layout-allow-overflow>
+      <div id="v2s1-right-kicker">CON VEZZA SHOP</div>
+      <div id="v2s1-phone">
+        <img id="v2s1-phone-img" class="clip" data-start="0" data-duration="6.0" data-track-index="1" src="assets/screens/tienda-producto-movil.webp" alt="Ficha móvil Nube Studio" />
+      </div>
+      <div id="v2s1-stock-chip">Talles, precios y stock al día</div>
+    </div>
+    <div id="v2s1-wipe-out" data-layout-ignore></div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    // Frame 0: left pane with 23:42 hs and first message already visible!
+    tl.fromTo("#v2s1-wipe-out", { clipPath: "inset(0% 44.8% 0% 55.2%)" }, { clipPath: "inset(0% 44.8% 0% 55.2%)", opacity: 0, duration: 0.01 }, 0);
+    tl.fromTo("#v2s1-msg2", { opacity: 0, y: 24 }, { opacity: 0, y: 24, duration: 0.01 }, 0);
+    tl.fromTo("#v2s1-msg3", { opacity: 0, y: 24 }, { opacity: 0, y: 24, duration: 0.01 }, 0);
+    tl.fromTo("#v2s1-msg4", { opacity: 0, y: 24 }, { opacity: 0, y: 24, duration: 0.01 }, 0);
+    tl.fromTo("#v2s1-right", { x: 880 }, { x: 880, duration: 0.01 }, 0);
+
+    // Messages pile in on left while calm VEZZA Shop pane slides open cleanly on right at 1.2s
+    tl.to("#v2s1-msg2", { opacity: 1, y: 0, duration: 0.28, ease: "power3.out" }, 0.65);
+    tl.to("#v2s1-right", { x: 0, duration: 0.56, ease: "expo.out" }, 1.20);
+    tl.to("#v2s1-msg3", { opacity: 1, y: 0, duration: 0.28, ease: "power3.out" }, 2.15);
+    tl.to("#v2s1-msg4", { opacity: 1, y: 0, duration: 0.30, ease: "back.out(1.4)" }, 3.15);
+
+    // Indigo divider expands across the frame from 5.64s -> 5.99s matching s2-takeover's wipe!
+    tl.to("#v2s1-wipe-out", { opacity: 1, duration: 0.04 }, 5.62);
+    tl.to("#v2s1-wipe-out", { clipPath: "inset(0% 0% 0% 0%)", duration: 0.34, ease: "power3.in" }, 5.64);
+
+    window.__timelines["s1-caos"] = tl;
+  </script>
+</template>

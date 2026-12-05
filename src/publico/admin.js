@@ -665,16 +665,18 @@ const vistaMenu = document.querySelector('[data-vista-menu]');
 if (vistaMenu) {
   const lista = vistaMenu.querySelector('[data-menu-lista]');
   const casillas = [...document.querySelectorAll('[data-categoria-menu]')];
+  const barraLogo = document.querySelector('input[name="logoTamano"]');
   const pintar = () => {
     vistaMenu.dataset.menu = document.querySelector('input[name="menuEstilo"]:checked')?.value ?? 'barra';
-    vistaMenu.dataset.logo = document.querySelector('input[name="logoTamano"]:checked')?.value ?? 'mediano';
+    vistaMenu.style.setProperty('--logo-prev', `${barraLogo.value}px`);
     const nombres = casillas.filter((c) => c.checked).map((c) => c.dataset.nombre);
     // Entran unas pocas; el resto se junta en "Más", como en la tienda.
     const hechos = nombres.slice(0, 4).map((nombre) => Object.assign(document.createElement('span'), { textContent: nombre }));
     if (nombres.length > 4) hechos.push(Object.assign(document.createElement('span'), { textContent: 'Más ▾' }));
     lista.replaceChildren(...hechos);
   };
-  document.addEventListener('change', (evento) => {
+  // "input" y no "change": la barra del logo se ve cambiar mientras se la arrastra, no recién al soltarla.
+  document.addEventListener('input', (evento) => {
     if (evento.target.matches('input[name="menuEstilo"], input[name="logoTamano"], [data-categoria-menu]')) pintar();
   });
   pintar();

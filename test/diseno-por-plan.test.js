@@ -85,7 +85,7 @@ test('aplicarFunciones: lo que el plan no incluye vuelve al valor de siempre, si
     colorPrincipal: '#336699', fuente: 'moderna',
     ...AJUSTES_AVANZADOS_POR_DEFECTO,
     colorFondo: '#101418', tarjetaEstilo: 'sombra', logoPosicion: 'centro', portadaSecciones: 'ofertas,banners', portadaBloques: '[{"id":"t1","tipo":"texto","props":{}}]',
-    cssPropio: 'a { color: red }', fuenteTitulos: 'Lora', anchoPagina: 'ancho',
+    cssPropio: 'a { color: red }', fuenteTitulos: 'Lora', anchoPagina: 1440, tarjetaFoto: 75,
   };
   const esencial = aplicarFunciones(guardados, ESENCIAL);
   assert.deepEqual({ ...esencial }, { colorPrincipal: '#336699', fuente: 'moderna', ...AJUSTES_AVANZADOS_POR_DEFECTO }, 'sin funciones todo lo avanzado vuelve al de siempre');
@@ -95,7 +95,8 @@ test('aplicarFunciones: lo que el plan no incluye vuelve al valor de siempre, si
   assert.deepEqual([acompanado.portadaSecciones, acompanado.portadaBloques], ['ofertas,banners', guardados.portadaBloques], 'la portada en bloques es de la función de portada');
   assert.equal(acompanado.cssPropio, '', 'el CSS propio es de otra función');
   assert.equal(acompanado.fuenteTitulos, '');
-  assert.equal(acompanado.anchoPagina, 'normal');
+  assert.equal(acompanado.anchoPagina, 1240, 'el ancho es de otra función');
+  assert.equal(acompanado.tarjetaFoto, 75, 'la proporción de la foto es de la de tarjetas');
   assert.deepEqual(aplicarFunciones(guardados, A_MEDIDA), guardados);
   assert.equal(guardados.colorFondo, '#101418', 'no modifica lo guardado');
   // Cada función es independiente de las demás: un plan puede tener el CSS propio sin los colores, o los colores sin la portada.
@@ -128,7 +129,7 @@ test('contraste y texto legible: el negro sobre el blanco es 21 a 1, y el texto 
 
 test('validarAvanzados: sin funciones se ignora todo lo que llegue, aunque venga armado a mano', () => {
   const { ajustes, errores } = validarAvanzados(
-    { colorFondoPropio: '1', colorFondo: '#101418', tarjetaEstilo: 'sombra', cssPropio: 'a{}', anchoPagina: 'completo', fuenteTitulos: 'Lora' },
+    { colorFondoPropio: '1', colorFondo: '#101418', tarjetaEstilo: 'sombra', cssPropio: 'a{}', anchoPagina: '1680', tarjetaFoto: '75', fuenteTitulos: 'Lora' },
     ESENCIAL,
   );
   assert.deepEqual(ajustes, {});
@@ -141,16 +142,16 @@ test('validarAvanzados (funciones del Acompañado): colores con su casilla y opc
       colorFondoPropio: '1', colorFondo: '#FAF5EE', colorTextoPropio: '1', colorTexto: '#1f1a14',
       colorTarjetas: '#ffffff', // sin su casilla: vuelve al de siempre
       colorCabecera: '#101418', colorCabeceraPropio: '1',
-      logoPosicion: 'centro', pieEstilo: 'oscuro', tarjetaEstilo: 'borde', tarjetaFoto: 'cuadrada', tarjetaTexto: 'centro', bannersAncho: 'completo',
+      logoPosicion: 'centro', pieEstilo: 'oscuro', tarjetaEstilo: 'borde', tarjetaFoto: '75', tarjetaTexto: 'centro', bannersAncho: 'completo',
       cabeceraFija: '0',
-      cssPropio: 'a { color: red }', fuenteTitulos: 'Lora', anchoPagina: 'completo',
+      cssPropio: 'a { color: red }', fuenteTitulos: 'Lora', anchoPagina: '1680',
     },
     ACOMPANADO,
   );
   assert.deepEqual(errores, {});
   assert.deepEqual(ajustes, {
     colorFondo: '#faf5ee', colorTexto: '#1f1a14', colorTarjetas: '', colorCabecera: '#101418',
-    logoPosicion: 'centro', pieEstilo: 'oscuro', tarjetaEstilo: 'borde', tarjetaFoto: 'cuadrada', tarjetaTexto: 'centro', bannersAncho: 'completo',
+    logoPosicion: 'centro', pieEstilo: 'oscuro', tarjetaEstilo: 'borde', tarjetaFoto: 75, tarjetaTexto: 'centro', bannersAncho: 'completo',
     cabeceraFija: false,
   });
 });
@@ -162,6 +163,21 @@ test('validarAvanzados: opciones que no existen, colores que no son #rrggbb, y l
   assert.deepEqual(validarAvanzados({}, A_MEDIDA), { ajustes: {}, errores: {} });
   // La portada ya no se ordena desde este formulario (se arma en Diseñar, con bloques): lo que llegue de antes se ignora.
   assert.deepEqual(validarAvanzados({ portadaEnviada: '1', portadaMostrar_ofertas: '1', portadaOrden_ofertas: '1' }, ACOMPANADO).ajustes, {});
+});
+
+test('validarAvanzados: la proporción de la foto y el ancho de la página son números de su barra, y cada uno sigue a su función', () => {
+  const extremos = validarAvanzados({ tarjetaFoto: '65', anchoPagina: '800' }, A_MEDIDA);
+  assert.deepEqual([extremos.ajustes, extremos.errores], [{ tarjetaFoto: 65, anchoPagina: 800 }, {}]);
+  assert.deepEqual(validarAvanzados({ tarjetaFoto: 150, anchoPagina: 1680 }, A_MEDIDA).ajustes, { tarjetaFoto: 150, anchoPagina: 1680 }, 'también como número, como los manda Diseñar');
+  // Fuera de la barra, vacío, con decimales, en otra notación o con los nombres de antes: no vale y no se guarda nada.
+  for (const raro of ['64', '151', '799', '1681', '', 'cuadrada', 'completo', '100.5', '1e2', '-100', null]) {
+    const r = validarAvanzados({ tarjetaFoto: raro, anchoPagina: raro }, A_MEDIDA);
+    assert.deepEqual(Object.keys(r.errores).sort(), ['anchoPagina', 'tarjetaFoto'], String(raro));
+    assert.deepEqual(r.ajustes, {}, String(raro));
+  }
+  // Cada uno es de su función: el Acompañado tiene las tarjetas pero no el ancho, y sin ninguna no se guarda nada.
+  assert.deepEqual(validarAvanzados({ tarjetaFoto: '75', anchoPagina: '960' }, ACOMPANADO).ajustes, { tarjetaFoto: 75 });
+  assert.deepEqual(validarAvanzados({ tarjetaFoto: '75', anchoPagina: '960' }, ESENCIAL), { ajustes: {}, errores: {} });
 });
 
 test('validarAvanzados: el texto tiene que leerse sobre el fondo y sobre las tarjetas', () => {
@@ -223,15 +239,23 @@ test('estiloAvanzado: con los valores de siempre no agrega nada, y con los elegi
   const elegido = estiloAvanzado({
     colorPrincipal: '#336699', ...AJUSTES_AVANZADOS_POR_DEFECTO,
     colorFondo: '#101418', colorCabecera: '#ffe27a', colorTarjetas: '#1c222a', pieEstilo: 'marca',
-    logoPosicion: 'centro', cabeceraFija: false, tarjetaEstilo: 'sombra', tarjetaFoto: 'cuadrada', tarjetaTexto: 'centro', bannersAncho: 'completo',
-    anchoPagina: 'angosto', fuenteTitulos: 'Playfair Display', fuenteTexto: 'Lora', cssPropio: '.nombre { color: hotpink }',
+    logoPosicion: 'centro', cabeceraFija: false, tarjetaEstilo: 'sombra', tarjetaFoto: 75, tarjetaTexto: 'centro', bannersAncho: 'completo',
+    anchoPagina: 960, fuenteTitulos: 'Playfair Display', fuenteTexto: 'Lora', cssPropio: '.nombre { color: hotpink }',
   });
-  assert.equal(elegido.atributos, ' data-cabecera="estatica" data-logo="centro" data-tarjeta="sombra" data-foto="cuadrada" data-texto-tarjeta="centro" data-banners="completo"');
-  assert.equal(elegido.variables, '--ancho: 960px; --fuente-titulos: "Playfair Display", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --fuente-texto: "Lora", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif');
+  assert.equal(elegido.atributos, ' data-cabecera="estatica" data-logo="centro" data-tarjeta="sombra" data-texto-tarjeta="centro" data-banners="completo"', 'la foto ya no es un atributo: es una variable');
+  assert.equal(elegido.variables, '--foto-alto: 75; --ancho: 960px; --fuente-titulos: "Playfair Display", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --fuente-texto: "Lora", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif');
   assert.deepEqual(elegido.hojasDeFuente, [
     'https://fonts.googleapis.com/css?family=Playfair+Display:400,500,600,700&display=swap',
     'https://fonts.googleapis.com/css?family=Lora:400,500,600,700&display=swap',
   ]);
+  // Las dos barras: el ancho a fondo es "sin tope", y lo que no es un número (una versión vieja) o se salió de la barra no rompe el CSS.
+  const con = (cambios) => estiloAvanzado({ colorPrincipal: '#336699', ...AJUSTES_AVANZADOS_POR_DEFECTO, ...cambios }).variables;
+  assert.equal(con({ anchoPagina: 1680 }), '--ancho: 100%');
+  assert.equal(con({ tarjetaFoto: 75 }), '--foto-alto: 75');
+  assert.equal(con({ anchoPagina: 1240, tarjetaFoto: 100 }), '', 'lo de siempre no agrega nada');
+  assert.equal(con({ tarjetaFoto: 125 }), '--foto-alto: 125', 'la vertical de antes sí se agrega: las tiendas que ya la tenían la conservan');
+  assert.equal(con({ anchoPagina: 'completo', tarjetaFoto: 'cuadrada' }), '', 'los nombres de antes ya no son nada');
+  assert.equal(con({ anchoPagina: 90_000, tarjetaFoto: 9_999 }), '--foto-alto: 150; --ancho: 100%', 'se llevan adentro de la barra');
   // Fondo oscuro: el texto es claro y el esquema de colores es oscuro; el checkout y el pedido quedan como siempre.
   assert.match(elegido.css, /:root:not\(:has\(\.checkout, \.pedido\)\) \{ color-scheme: dark; --fondo: #101418; --texto: #ffffff;/);
   assert.match(elegido.css, /:root \{ --tarjeta: #1c222a \}/);
@@ -382,6 +406,9 @@ test('el panel de Diseño muestra bloqueado lo que el plan no incluye, y lo que 
   assert.ok(pagina.includes('Tu plan</h2>') || pagina.includes('Tu plan'));
   assert.ok(pagina.includes('Diseño incluido: Todo'));
   assert.ok(!pagina.includes('funcion-bloqueada') && !pagina.includes('class="bloqueable" disabled'));
+  // La barra del ancho no repite el título de su sección (queda la etiqueta, solo para los lectores de pantalla); la de la foto sí lleva la suya a la vista.
+  assert.match(pagina, /<label for="anchoPagina" class="visualmente-oculto">Ancho de la página<\/label>/);
+  assert.match(pagina, /<label for="tarjetaFoto">Proporción de la foto<\/label>/);
   assert.deepEqual(await datosDeDiseno(db, medida.tiendaId), { funciones: CLAVES_DE_FUNCIONES, planNombre: null });
   assert.deepEqual((await datosDeDiseno(db, esencial.tiendaId)).funciones, []);
 });
@@ -411,7 +438,7 @@ test('un plan Esencial no puede guardar colores, portada ni CSS aunque mande los
   const t = await tienda('esencial');
   const respuesta = await guardarDiseno(t, {
     franjaTexto: 'Envíos a todo el país',
-    colorFondoPropio: '1', colorFondo: '#101418', tarjetaEstilo: 'sombra', logoPosicion: 'centro', cssPropio: 'body { display: none }', anchoPagina: 'completo', fuenteTitulos: 'Lora',
+    colorFondoPropio: '1', colorFondo: '#101418', tarjetaEstilo: 'sombra', logoPosicion: 'centro', cssPropio: 'body { display: none }', anchoPagina: '1680', tarjetaFoto: '75', fuenteTitulos: 'Lora',
   });
   assert.equal(respuesta.status, 302);
   const ajustes = await leerAjustes(db, t.tiendaId);
@@ -432,8 +459,8 @@ test('un plan Acompañado guarda colores, tarjetas, logo, pie y portada, y la vi
   await db.prepare("UPDATE productos SET destacado = 1 WHERE tienda_id = ? AND nombre = 'Taza'").run(t.tiendaId);
   const respuesta = await guardarDiseno(t, {
     colorFondoPropio: '1', colorFondo: '#101418', colorCabeceraPropio: '1', colorCabecera: '#ffe27a',
-    logoPosicion: 'derecha', cabeceraFija: '0', pieEstilo: 'oscuro', tarjetaEstilo: 'borde', tarjetaFoto: 'cuadrada', tarjetaTexto: 'centro', bannersAncho: 'completo',
-    cssPropio: 'body { display: none }', anchoPagina: 'completo', fuenteTitulos: 'Lora', // de plan a medida: se ignora
+    logoPosicion: 'derecha', cabeceraFija: '0', pieEstilo: 'oscuro', tarjetaEstilo: 'borde', tarjetaFoto: '75', tarjetaTexto: 'centro', bannersAncho: 'completo',
+    cssPropio: 'body { display: none }', anchoPagina: '1680', fuenteTitulos: 'Lora', // de plan a medida: se ignora
   });
   assert.equal(respuesta.status, 302);
   // La portada se arma en Diseñar (con bloques): acá, primero las ofertas, después los destacados y al final el catálogo.
@@ -442,10 +469,12 @@ test('un plan Acompañado guarda colores, tarjetas, logo, pie y portada, y la vi
   assert.equal(ajustes.colorFondo, '#101418');
   assert.equal(ajustes.cabeceraFija, false);
   assert.equal(ajustes.cssPropio, '');
-  assert.equal(ajustes.anchoPagina, 'normal');
+  assert.equal(ajustes.anchoPagina, 1240);
+  assert.equal(ajustes.tarjetaFoto, 75);
 
   const html = await vidriera(t);
-  assert.match(html, /<body data-cabecera="estatica" data-logo="derecha" data-tarjeta="borde" data-foto="cuadrada" data-texto-tarjeta="centro" data-banners="completo">/);
+  assert.match(html, /<body data-cabecera="estatica" data-logo="derecha" data-tarjeta="borde" data-texto-tarjeta="centro" data-banners="completo">/);
+  assert.ok(html.includes('--foto-alto: 75') && !html.includes('--ancho:'), 'la foto apaisada sí (es de su plan) y el ancho no');
   assert.ok(html.includes(':root:not(:has(.checkout, .pedido)) { color-scheme: dark; --fondo: #101418;'));
   assert.ok(html.includes('.cabecera { --vidrio: color-mix(in srgb, #ffe27a 92%, transparent)'));
   assert.ok(html.includes('.pie { background: #18181b;'));
@@ -490,7 +519,7 @@ test('colores que no se leen: no se guarda nada y el panel dice por qué', async
 test('el plan a medida guarda CSS propio, tipografías y ancho; el CSS peligroso se rechaza', async () => {
   const t = await tienda('a_medida');
   const css = '.cabecera > .marca { letter-spacing: .12em }\n.nombre { color: hotpink }';
-  const respuesta = await guardarDiseno(t, { cssPropio: css, fuenteTitulos: 'Playfair Display', fuenteTexto: 'Lora', anchoPagina: 'angosto' });
+  const respuesta = await guardarDiseno(t, { cssPropio: css, fuenteTitulos: 'Playfair Display', fuenteTexto: 'Lora', anchoPagina: '960' });
   assert.equal(respuesta.status, 302);
   const ajustes = await leerAjustes(db, t.tiendaId);
   assert.equal(ajustes.cssPropio, css);

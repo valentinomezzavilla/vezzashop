@@ -1,0 +1,268 @@
+<template>
+  <style>
+    @font-face {
+      font-family: 'Manrope';
+      font-style: normal;
+      font-weight: 400 800;
+      font-display: block;
+      src: url('assets/fonts/Manrope-latin.woff2') format('woff2'),
+           url('assets/fonts/Manrope-latin-ext.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Sora';
+      font-style: normal;
+      font-weight: 600 700;
+      font-display: block;
+      src: url('assets/fonts/Sora-latin.woff2') format('woff2'),
+           url('assets/fonts/Sora-latin-ext.woff2') format('woff2');
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #ECE8DF;
+      color: #15131C;
+      font-family: 'Manrope', sans-serif;
+      overflow: hidden;
+    }
+    #s3-stage {
+      position: absolute;
+      inset: 0;
+      padding: 72px 112px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+    #s3-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    #s3-title {
+      font-size: 62px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #15131C;
+    }
+    #s3-step-tag {
+      background: #FBFAF7;
+      border: 2px solid rgba(21, 19, 28, 0.16);
+      padding: 12px 26px;
+      border-radius: 999px;
+      font-family: 'Sora', sans-serif;
+      font-size: 28px;
+      font-weight: 600;
+      color: #3D2FE0;
+    }
+    #s3-main {
+      position: relative;
+      flex: 1;
+      display: flex;
+      gap: 36px;
+      align-items: stretch;
+    }
+    /* Left enlarged Diseño control card */
+    #s3-design-card {
+      width: 610px;
+      background: #FBFAF7;
+      border: 2px solid rgba(21, 19, 28, 0.16);
+      border-radius: 22px;
+      padding: 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 24px 48px rgba(21, 19, 28, 0.08);
+    }
+    .s3-field-label {
+      font-family: 'Sora', sans-serif;
+      font-size: 28px;
+      font-weight: 600;
+      color: #514F5C;
+      margin-bottom: 12px;
+    }
+    #s3-color-box {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      background: #F5F3EE;
+      border: 3px solid #2F6F5E;
+      border-radius: 16px;
+      padding: 18px 24px;
+    }
+    #s3-swatch {
+      width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      background: #2F6F5E;
+    }
+    #s3-hex {
+      font-family: 'Sora', sans-serif;
+      font-size: 32px;
+      font-weight: 700;
+      color: #15131C;
+    }
+    #s3-banner-box {
+      background: #F5F3EE;
+      border-radius: 16px;
+      padding: 20px 24px;
+      font-size: 28px;
+      font-weight: 700;
+      color: #15131C;
+      line-height: 1.35;
+    }
+    #s3-save-pill {
+      background: #2F6F5E;
+      color: #FBFAF7;
+      font-size: 28px;
+      font-weight: 700;
+      padding: 18px 28px;
+      border-radius: 14px;
+      text-align: center;
+    }
+    /* Right live Storefront window */
+    #s3-store-window {
+      flex: 1;
+      position: relative;
+      background: #FBFAF7;
+      border: 3px solid #15131C;
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 28px 60px rgba(21, 19, 28, 0.14);
+    }
+    #s3-store-img-wrap {
+      position: absolute;
+      inset: 0;
+    }
+    #s3-store-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      display: block;
+    }
+    /* Enlarged hero product card isolated at 1.75x */
+    #s3-product-focus {
+      position: absolute;
+      right: 40px;
+      bottom: 36px;
+      width: 680px;
+      background: #FBFAF7;
+      border: 3px solid #2F6F5E;
+      border-radius: 20px;
+      padding: 28px 32px;
+      box-shadow: 0 28px 64px rgba(21, 19, 28, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      z-index: 4;
+    }
+    #s3-prod-name {
+      font-size: 38px;
+      font-weight: 800;
+      color: #15131C;
+    }
+    #s3-prod-price-row {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    #s3-prod-price {
+      font-size: 40px;
+      font-weight: 800;
+      color: #2F6F5E;
+    }
+    #s3-prod-stock {
+      background: #DCFCE7;
+      color: #146C43;
+      font-family: 'Sora', sans-serif;
+      font-size: 28px;
+      font-weight: 600;
+      padding: 8px 20px;
+      border-radius: 999px;
+    }
+    #s3-prod-variants {
+      font-size: 28px;
+      font-weight: 700;
+      color: #514F5C;
+    }
+    #s3-cursor {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 58px;
+      height: 58px;
+      z-index: 7;
+      pointer-events: none;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s3-diseno" data-width="1920" data-height="1080">
+    <div id="s3-stage">
+      <div id="s3-top">
+        <h2 id="s3-title">Tu marca, tus colores y variantes al día</h2>
+        <span id="s3-step-tag">Diseño + Vidriera</span>
+      </div>
+
+      <div id="s3-main">
+        <div id="s3-design-card">
+          <div>
+            <div class="s3-field-label">Color principal</div>
+            <div id="s3-color-box">
+              <div id="s3-swatch" data-layout-ignore></div>
+              <span id="s3-hex">#2F6F5E</span>
+            </div>
+          </div>
+          <div>
+            <div class="s3-field-label">Franja de anuncios</div>
+            <div id="s3-banner-box">Envío gratis desde $60.000 · 6 cuotas</div>
+          </div>
+          <div id="s3-save-pill">Cambios publicados en el acto</div>
+        </div>
+
+        <div id="s3-store-window">
+          <div id="s3-store-img-wrap" data-layout-allow-overflow>
+            <img id="s3-store-img" class="clip" data-start="0" data-duration="5.5" data-track-index="1" src="assets/screens/tienda-producto.webp" alt="Ficha Remera Nube Oversize" />
+          </div>
+
+          <div id="s3-product-focus" data-layout-allow-overlap>
+            <div id="s3-prod-name">Remera Nube Oversize</div>
+            <div id="s3-prod-price-row">
+              <span id="s3-prod-price">$ 20.900,00</span>
+              <span id="s3-prod-stock">En stock · Talle M</span>
+            </div>
+            <div id="s3-prod-variants">15% off con transferencia · SKU NB-101</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="s3-cursor" data-layout-ignore>
+      <svg viewBox="0 0 48 48" width="58" height="58">
+        <path d="M10 6L38 22L25 26L20 39L10 6Z" fill="#15131C" stroke="#FBFAF7" stroke-width="3" stroke-linejoin="round"/>
+      </svg>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#s3-stage", { scale: 1.04 }, { scale: 1, duration: 0.36, ease: "expo.out" }, 0);
+    tl.fromTo("#s3-product-focus", { opacity: 0, y: 36, scale: 0.94 }, { opacity: 0, y: 36, scale: 0.94, duration: 0.01 }, 0);
+
+    // Cursor clicks color swatch at 1.6s (abs 10.6s)
+    tl.fromTo("#s3-cursor", { x: 240, y: 680, opacity: 0 }, { x: 340, y: 365, opacity: 1, duration: 0.5, ease: "expo.out" }, 0.95);
+    tl.to("#s3-cursor", { scale: 0.88, duration: 0.09, ease: "power2.in" }, 1.55);
+    tl.to("#s3-color-box", { scale: 0.97, duration: 0.09, ease: "power2.in" }, 1.55);
+    tl.to("#s3-cursor", { scale: 1, x: 1220, y: 680, duration: 0.65, ease: "power3.inOut" }, 1.68);
+    tl.to("#s3-color-box", { scale: 1, duration: 0.18, ease: "power2.out" }, 1.68);
+
+    // Storefront zooms gently on inner wrapper and isolated 1.75x product card pops forward at 3.1s (abs 12.1s)
+    tl.fromTo("#s3-store-img-wrap", { scale: 1, x: 0, y: 0 }, { scale: 1.14, x: -50, y: -20, duration: 0.65, ease: "power3.inOut" }, 2.45);
+    tl.to("#s3-product-focus", { opacity: 1, y: 0, scale: 1, duration: 0.42, ease: "expo.out" }, 3.05);
+
+    // Carry-across exit: product card travels left to hand off into Scene 4 checkout!
+    tl.to("#s3-cursor", { opacity: 0, duration: 0.2 }, 4.6);
+    tl.to("#s3-product-focus", { x: -340, scale: 0.95, duration: 0.44, ease: "power3.inOut" }, 5.02);
+
+    window.__timelines["s3-diseno"] = tl;
+  </script>
+</template>

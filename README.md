@@ -217,16 +217,24 @@ variables CSS que pone `estiloDeTienda` en el `<head>`, así que no hay estilos 
   (una página de la tienda o un `https://`) y un **color propio** opcional.
 - **Estilo:** la **tipografía** (la del sistema, Moderna/Poppins, Elegante/Playfair Display, Geométrica/Montserrat o
   Suave/Nunito; las que no son la del sistema se piden a Google Fonts solo si la tienda las elige) y las **esquinas**
-  de botones, tarjetas y fotos (redondeadas, suaves o rectas). Ver `FUENTES` y `ESQUINAS` en `src/diseno.js`.
+  de botones, tarjetas, fotos y campos, con una barra de rectas (0 %) a redondeadas (100 %, con los botones en píldora: es lo de siempre). Ver `FUENTES` en `src/diseno.js` y `REDONDEO` en `src/publico/rangos.js`.
 - **Cabecera y menú:** con vista previa en vivo. El **estilo del menú** puede ser una *barra de categorías* (las
   que no entran en la pantalla pasan solas a un botón "Más", con sus subcategorías) o un *menú desplegable* (un botón
-  abre la lista, también en la computadora). Se elige el **tamaño del logo** (32, 40 o 56 px de alto; en el celular no
-  pasa de 44) y **qué categorías de primer nivel aparecen en el menú de arriba** (el pie de página las muestra todas).
+  abre la lista, también en la computadora). Se elige el **tamaño del logo** con una barra, de chico (32 px de alto) a grande (112 px; arranca en 40 y en
+  el celular no pasa de 44), y **qué categorías de primer nivel aparecen en el menú de arriba** (el pie de página las muestra todas). El alto se guarda en px
+  (`LOGO_ALTO` en `src/publico/rangos.js`); la migración `029` pasó los tamaños de antes (chico, mediano y grande) a 32, 40 y 56 px, así que cada tienda conserva el logo que tenía.
   Una categoría sin productos visibles no se muestra, la elijan o no.
-- **Catálogo:** orden por defecto (nombre, más nuevos o precio; el visitante lo puede cambiar), **tamaño de las
-  tarjetas** (chicas, normales o grandes: 5, 4 o 3 por fila en la computadora; en el celular siempre 2), qué hacer con los **productos sin stock**
+- **Catálogo:** orden por defecto (nombre, más nuevos o precio; el visitante lo puede cambiar), **productos por
+  fila** (con una barra, de 2 a 6 en la computadora y 4 de siempre; en la tableta entra uno menos y en el celular siempre 2), qué hacer con los **productos sin stock**
   (mostrar, al final u ocultar), cuántas **categorías** se ven en la portada (las primeras 8, todas o ninguna) y los
   **títulos** de la portada ("Todos los productos" y "Destacados" se pueden cambiar).
+- **Las barras.** Lo que es una cantidad y no una lista de opciones se elige con una **barra** (en Diseño y en Diseñar), con una miniatura que se mueve mientras se la arrastra y, al lado, lo elegido escrito
+  ("45 % de redondeo", "4 por fila en la computadora"). Son cinco: el **tamaño del logo** (32 a 112 px), las **esquinas** (0 a 100 %), los **productos por fila** (2 a 6), el **ancho de la página** (800 px a *todo el
+  ancho*, que es el último paso: sin tope) y la **proporción de la foto** de las tarjetas (de apaisada, 65 %, a vertical, 150 % del ancho; 100 % es cuadrada). Cada una tiene su tope, su paso y su valor de siempre
+  en `src/publico/rangos.js`, que comparten el servidor (la hoja de estilos de la tienda) y el navegador (las miniaturas y los bocetos de Diseñar), así que lo que se ve al arrastrar es lo que queda. Con el valor de siempre la tienda
+  no agrega nada a su hoja de estilos. El ancho y la foto siguen las funciones *Ancho de la página* y *Tarjetas de producto* del plan. La migración `030` pasó los nombres de antes (esquinas redondeadas, suaves y rectas; tarjetas
+  chicas, normales y grandes; ancho angosto, normal, ancho y completo; foto vertical, cuadrada y apaisada) a números, también en los diseños guardados y en la versión anterior de Diseñar: "suaves" quedó en 60 %, "chicas" y "grandes" en 5 y 3
+  por fila, y cada tienda sigue viéndose como se veía (salvo la foto de las "suaves", que pasó de 8 a 7 px de radio).
 - **Sobre la tienda:** una **descripción** corta (sale en el pie y como descripción para buscadores y para el link
   que se comparte) y una **nota al pie** (condiciones de compra, aclaraciones).
 - **Contacto y redes:** WhatsApp (botón flotante), Instagram, Facebook, TikTok, email, dirección (con un link al
@@ -253,7 +261,7 @@ Detrás del proxy, `NODE_ENV=production` hace que se respete el host original (`
 ### Diseño por plan
 
 Cada plan tiene su propia **lista de funciones de diseño**: en `/plataforma/planes`, al crear o editar un plan, tildás las que suma (una casilla por función) y el plan
-queda a tu gusto. Lo básico lo tienen todos los planes: logo, color principal y franja, tipografía y esquinas, cabecera y menú, catálogo (orden, tamaño de tarjetas, sin stock,
+queda a tu gusto. Lo básico lo tienen todos los planes: logo, color principal y franja, tipografía y esquinas, cabecera y menú, catálogo (orden, productos por fila, sin stock,
 categorías), sobre la tienda, contacto y banners (hasta el tope del plan). Las funciones que se suman, cada una por separado:
 
 | Función | Qué desbloquea |
@@ -261,10 +269,10 @@ categorías), sobre la tienda, contacto y banners (hasta el tope del plan). Las 
 | **Colores de la tienda** | Colores de fondo, texto, tarjetas y cabecera (el texto tiene que leerse: se exige un contraste mínimo de 4,5 a 1 y, si solo se cambia el fondo, el texto se ajusta solo). |
 | **Logo y cabecera** | El logo a la izquierda, al centro o a la derecha; cabecera fija o que se va con el scroll. |
 | **Diseño dinámico** | El editor **Diseñar** (ver [Diseñar](#diseñar-el-editor-de-la-portada)): la portada se arma con 19 tipos de bloque (portada con foto, banners, galería, video, destacados, ofertas, productos de una categoría, categorías, textos, puntos fuertes, preguntas frecuentes, opiniones, números, WhatsApp, cuenta regresiva, cinta en movimiento, espacios y el catálogo), plantillas por rubro, bloques ya diseñados y combinaciones de colores; cada bloque con sus colores y degradés, forma, animación, y cuándo y dónde se ve; con deshacer, vista de celular y vista previa. Desde ahí se cambia también todo lo demás de la página según las otras funciones del plan. |
-| **Tarjetas de producto** | Sin marco, con borde o con sombra; foto vertical, cuadrada o apaisada; texto a la izquierda o centrado. |
+| **Tarjetas de producto** | Sin marco, con borde o con sombra; la proporción de la foto, de apaisada a vertical, con una barra; texto a la izquierda o centrado. |
 | **Pie de página** | Claro, oscuro, del color de la marca o de otro color. |
 | **Tipografías a elección** | Cualquier tipografía de Google Fonts para los títulos y para el texto. |
-| **Ancho de la página** | Angosto, normal, ancho o todo el ancho. |
+| **Ancho de la página** | Con una barra, de 800 px a todo el ancho de la pantalla (1240 px de siempre). |
 | **CSS propio** | Hasta 20.000 caracteres; sin `<`, `@import`, `expression()`, `javascript:` ni `url()` que no sean https o rutas de la tienda. |
 | **Dominio propio** | Ver [Dominio propio](#dominio-propio). |
 | **Códigos de seguimiento** | Píxeles y analítica en la cabecera y el pie de la tienda, que carga quien administra la plataforma desde la ficha del cliente. |
@@ -374,7 +382,7 @@ Ningún bloque nuevo trae **texto de relleno**: lo que se ve en los campos vací
 | **Franja de anuncios** | Texto, link y color. |
 | **Cabecera** | Logo (se sube ahí mismo), su tamaño y su posición, cabecera fija o que se va con el scroll, color y estilo del menú de categorías. |
 | **Pie de página** | Estilo (claro, oscuro, del color de la marca u otro color), descripción, nota, WhatsApp, email, dirección, mapa, horario y redes. |
-| **Catálogo y tarjetas** (con el bloque del catálogo) | Título, orden, productos sin stock, categorías en la portada, tamaño, marco, foto y alineación de las tarjetas. |
+| **Catálogo y tarjetas** (con el bloque del catálogo) | Título, orden, productos sin stock, categorías en la portada, productos por fila, marco, proporción de la foto y alineación de las tarjetas. |
 
 Cada ajuste sigue la **función de su plan** (colores, logo y cabecera, tarjetas, pie, tipografías, ancho, CSS propio): lo que el plan no incluye se ve **bloqueado**, con un aviso que dice qué planes sí lo incluyen, y el servidor lo ignora aunque se arme el
 pedido a mano. Lo que sigue solo en Diseño es el recorte fino de los banners, qué categorías van en el menú y los pagos.

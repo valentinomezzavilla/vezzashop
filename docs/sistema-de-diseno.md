@@ -25,8 +25,20 @@ Estilo de producto profesional: superficies neutras, un solo color de marca, bor
 - **Estructura:** menú lateral fijo en la computadora. Hasta 860 px: barra arriba, accesos rápidos abajo
   (Inicio, Pedidos, Productos, Diseño y "Más") y el menú completo como panel lateral (`#menu-panel`; sin JavaScript
   funciona con `:target`, con JavaScript lo maneja `admin.js`).
-- **Tablas:** cada `.tabla-contenedor` es un *container*: cuando la tabla no entra, las filas pasan a tarjetas según el
-  ancho real (no el de la pantalla), así también se ve bien en una notebook chica con el menú abierto.
+- **Tablas:** cada `.tabla-contenedor` es un *container*: cuando la tabla no entra (hasta 820 px), las filas pasan a
+  renglones compactos según el ancho real (no el de la pantalla), así también se ve bien en una notebook chica con el
+  menú abierto. Pedidos y Productos: de dos a tres líneas por fila (en Productos, de 560 px para arriba, una sola) y **toda
+  la fila es el blanco táctil**: el link de siempre (el número del pedido, el nombre del producto) se estira con `::after`
+  y la casilla (`.celda-seleccion-area`, de 44 px) y los botones de la fila quedan por encima con `z-index: 1`. El foco de
+  teclado se dibuja en la fila entera (`:has(:focus-visible)`), no en el link. Los `<th>` siguen en el HTML y se ocultan
+  visualmente; el precio y el stock son números alineados a la derecha en la tabla ancha y con su etiqueta (`data-etiqueta`)
+  en la fila compacta. Nombres largos: dos renglones y puntos suspensivos, nunca scroll horizontal.
+- **Listas de Productos:** bajo las pestañas van el buscador, *Ordenar por* y *Categoría* en una fila (`.filtros-lista`) y,
+  sobre la tabla, *Seleccionar todos* junto a la acción masiva de stock (`.barra-tabla`) para no empujar la lista hacia abajo
+  en el celular. Con filas marcadas, la barra flotante (`.barra-seleccion`) ocupa todo el ancho en el celular y va al final
+  del HTML para que el foco de teclado llegue después de las filas.
+- **Inicio:** lo que espera atención va primero (el aviso de pedidos nuevos, `a.aviso-pedidos`, con flecha final) y el link de la tienda es
+  una barra de una línea (en el celular, rótulo arriba y link con el botón *Copiar link* abajo), no un dato destacado.
 
 - **Gráficos y números del Dashboard** (`.dash-*`, `.grafico`, `.ranking`, `.apilada`): son HTML y CSS, sin librerías ni imágenes, así el
   texto se lee igual en el celular y sigue al tema claro y al oscuro. Las columnas y barras van en `--primario-texto` (en oscuro
@@ -59,10 +71,14 @@ Estilo de producto profesional: superficies neutras, un solo color de marca, bor
   color (muestra `.muestra-color` + el código), imagen (`.usar-imagen`, de alto máximo 56 px), texto entre comillas (`.usar-texto`) y la cantidad de banners. Lo último que se llevó se ve arriba de la maqueta como una tarjeta
   con su botón **Deshacer** (`.maqueta-usada`), y el botón **Usar en mi tienda** va junto a "Abrir en pantalla completa" (`.maqueta-cabecera-acciones`).
 
+- **Barras de forma** (`parciales/rango.ejs`, `.rango` y `.forma-*` en `admin.css`; la lógica en `src/publico/rangos.js`, `muestras.js` y `diseno-barras.js`): lo que es una cantidad y no una lista de opciones (tamaño del logo, esquinas, productos por fila,
+  ancho de la página, proporción de la foto) es un `<input type="range">` con sus dos extremos escritos a los lados (`.rango`; hasta 420 px la barra ocupa su renglón y los extremos van debajo) y, abajo, **lo elegido escrito** en un `<output>` seguido de la ayuda ("45 % de redondeo. Se aplica a…").
+  El lector de pantalla oye lo mismo que se ve (`aria-valuetext`, no el número pelado) y con `pointer: coarse` la barra mide al menos 44 px. Las que tienen **miniatura** la dibujan con las mismas cuentas que la tienda (`.forma-*`, con los tokens del panel y sus medidas en variables `--m-*`; son
+  `aria-hidden`: solo para mirar) y la mueven con el evento `input`, no con `change`, mientras se arrastra. Todas tienen alto fijo, para que nada salte al mover la barra. Sin JavaScript queda la barra con lo guardado escrito debajo. En Diseñar es el campo `rango` (`campoDeRango` en `campos.js`).
 - **Diseñar, el editor de la página** (`admin/disenar.ejs`, módulos en `src/publico/disenar/`, estilos `.disenar-*`, `.paleta-*`, `.lienzo-*`, `.bloque-lienzo`, `.boceto-*`, `.mock-*`, `.muestra`, `.vista-*` al final de `admin.css`): tres columnas en la computadora (bloques
   para sumar y partes de la página; la portada; las propiedades, con las dos de los costados fijas al bajar y con su propio desplazamiento si no entran) y una sola columna desde 1100 px hacia abajo (la lista de bloques para sumar empieza cerrada: `data-cerrada`).
   Una barra pegada arriba (`.disenar-barra`) dice si hay cambios sin guardar —con un punto de color **y** con texto— y tiene *Volver a la versión anterior*, *Vista previa* y *Guardar*; en el celular queda en una fila (los textos largos se ocultan con `.disenar-largo`).
-  **Los bocetos se pintan con el tema de la tienda**: el editor pone en `.disenar-lienzo` las variables `--pv-*` (fondo, texto, color principal, tarjetas, cabecera, franja, pie, tipografías y esquinas, ver `tema.js`) y los bocetos y los marcos las usan, así lo que se elige se ve
+  **Los bocetos se pintan con el tema de la tienda**: el editor pone en `.disenar-lienzo` las variables `--pv-*` (fondo, texto, color principal, tarjetas, cabecera, franja, pie, tipografías, esquinas, columnas y proporción de la foto, ver `tema.js`) y los bocetos y los marcos las usan, así lo que se elige se ve
   al instante; lo que rodea a los bocetos (asas, botones, textos del panel) sigue con los colores del panel. **La cabecera (con la franja) y el pie** son marcos fijos (`.lienzo-fijo`: borde punteado y el candado) con un boceto adentro (`.mock-*`) que se elige con un toque
   (`aria-pressed`); no se arrastran. Cada bloque es una tarjeta (`.bloque-lienzo`) con su **asa**, su **boceto** (`aria-hidden`: lo que lee un lector de pantalla es el resumen), y los botones subir, bajar y quitar (`.boton-icono-chico`); el elegido lleva borde `--primario`
   con halo y el que tiene un campo con error, borde `--error-solido` y "Hay campos para revisar". **Arrastrar** usa pointer events (mouse, dedo y lápiz): las asas tienen `touch-action: none`, el bloque se ve atenuado donde estaba, una copia (`.arrastre-fantasma`) sigue
@@ -81,8 +97,10 @@ Editorial y limpia: mucho blanco, las fotos mandan, siempre en modo claro.
 - **Identidad de cada tienda:** `--acento` (su color principal) y `--acento-texto` (blanco o negro, el que se lea).
   Todo lo que va sobre el acento usa `--acento-texto`.
 - **Tipografía:** la del sistema en Apple (San Francisco) e Inter en el resto.
-- **Botones:** píldora; el principal usa el acento, el secundario es `.boton-contorno`.
-- **Fotos de producto:** 4:5, radio de 12 px, fondo suave mientras cargan; al pasar el mouse, la segunda foto o un zoom leve.
+- **Botones:** píldora de siempre; el principal usa el acento, el secundario es `.boton-contorno`. La barra *Esquinas* de Diseño los cambia con `--radio-boton` (lo siguen también los chips de categorías, el selector de orden y la barra de compra del celular) y cambia el resto de las esquinas con `--radio-chico`, `--radio`, `--radio-grande` y `--radio-foto`.
+- **Fotos de producto:** cuadradas en las tiendas nuevas (`--foto-alto` es el alto en % del ancho y vale 100 si no se cambia; lo cambia la barra *Proporción de la foto*; las tiendas que ya existían conservan lo que tenían guardado, 125 = 4:5), radio de 12 px, fondo suave mientras cargan; al pasar el mouse, la segunda foto o un zoom leve.
+- **Mosaico y franja de producto** (`.tarjeta-producto`): el mosaico es la foto casi pegada a las demás (`--hueco-fotos`, 4 px), con el precio en una píldora del color del fondo sobre su esquina de abajo y el nombre y «con transferencia» debajo (`.datos` es `display: contents` para poder superponer el precio sin cambiar el orden de lectura). Los bloques de destacados, ofertas y colecciones (`.seccion-destacados`) dibujan **franjas**: más altas que el mosaico (la proporción de la foto + 20, tope 150), con la foto a sangre y el nombre y el precio en blanco sobre un degradé negro atado al bloque de texto (se lee aunque la foto sea blanca); sin foto la franja es un mosaico claro de la tienda con su texto, y agotada (con foto) es oscura con la foto apagada. Sus colores son variables locales (`--f-fondo`, `--f-texto`, `--f-suave`). El marco de tarjeta que eligió la tienda (borde o sombra) las rodea sin sumarles relleno.
+- **Cabecera y categorías:** la cabecera es plana, con filete (`--vidrio` apoyado sobre `--fondo`, sin desenfoque); en la computadora el buscador es una píldora con su nombre y la bolsa un círculo del color del texto (con el del fondo para el ícono: se lee en cualquier paleta, también con la cabecera de otro color). Las categorías con foto son círculos con un anillo del color de la tienda, en una fila que en el celular se desliza.
 - **Celular:** carrusel y galería de borde a borde, carrito como hoja que sube desde abajo, barra de compra fija en la ficha.
 - **Bloques de la portada** (`.bloque`, `vistas/tienda/portada-*.ejs`): cada bloque es una `<section>` con `margin-bottom: 3.5rem` y su contenido en un `.bloque-interior` (el catálogo, `.bloque-catalogo`, solo deja ese aire si hay algo después, para que una portada sin bloques no
   cambie). **Colores de un bloque** (los pone el cliente en Diseñar, ver `estiloDeBloque` en `src/portada.js`): con fondo (`.bloque-con-fondo`) es un recuadro con aire y su `style` redefine las variables de texto, bordes y superficies (`--fondo`, `--texto`, `--texto-suave`, `--borde`...,

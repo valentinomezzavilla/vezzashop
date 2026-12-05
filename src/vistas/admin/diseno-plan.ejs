@@ -80,7 +80,7 @@
     <%- cerrar() %>
     <%- abrir('tarjetas', 'Tarjetas de producto') %>
       <%- radio('tarjetaEstilo', 'Estilo de las tarjetas de producto', opciones.tarjetaEstilo, 'plana') %>
-      <%- radio('tarjetaFoto', 'Proporción de la foto', opciones.tarjetaFoto, 'vertical') %>
+      <%- include('../parciales/rango', { clave: 'tarjetaFoto' }) %>
       <%- radio('tarjetaTexto', 'Alineación del nombre y el precio', opciones.tarjetaTexto, 'izquierda', 'tipos-entrega') %>
     <%- cerrar() %>
   </div>
@@ -133,7 +133,7 @@
       </datalist>
     <%- cerrar() %>
     <%- abrir('ancho', 'Ancho de la página') %>
-      <%- radio('anchoPagina', 'Ancho de la página', opciones.anchoPagina, 'normal', 'tipos-entrega tipos-varios') %>
+      <%- include('../parciales/rango', { clave: 'anchoPagina', etiquetaOculta: true }) %>
     <%- cerrar() %>
     <%- abrir('css', 'CSS propio') %>
       <div class="campo">

@@ -1,13 +1,13 @@
 // El "tema" con el que el editor dibuja lo que se está armando: de los ajustes de la tienda (colores, letra, esquinas...) salen las variables CSS con las que se pintan los bocetos y los
 // marcos de la cabecera y el pie. Son cuentas simples y sin DOM (se pueden probar solas): lo que vale es lo que después muestra la vidriera, con las reglas de src/diseno-por-plan.js.
 import { colorDeTextoSobre, esColor, mezclar, textoLegibleSobre, textoLegibleSobreAmbos } from './colores.js';
+import { altoDeFoto, columnas, radios } from '../rangos.js';
 
-// Lo de siempre en la vidriera (tienda.css): blanco, tinta casi negra y esquinas bien redondeadas.
+// Lo de siempre en la vidriera (tienda.css): blanco y tinta casi negra (las esquinas, las columnas y la foto, en rangos.js).
 const FONDO = '#ffffff';
 const TEXTO = '#18181b';
 const ACENTO = '#1a1a1a';
 const PIE_CLARO = '#f5f5f6';
-const RADIOS = { chico: 10, medio: 14, grande: 20, foto: 12, boton: 999 };
 const FUENTE_DEL_SISTEMA = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
 // La opción elegida de un campo de opciones del esquema (para sacarle lo que necesita para dibujarse: `vista`).
@@ -51,7 +51,7 @@ export function temaDe(estilo, esquema) {
   // El pie: claro (el gris de siempre, o el que sale de los colores de la página), oscuro, del color de la marca o de otro color.
   const superficie = hayFondo || hayTexto ? mezclar(texto, fondo, 5) : PIE_CLARO;
   const pie = { oscuro: '#18181b', marca: acento, propio: esColor(estilo.colorPie) ? estilo.colorPie : superficie }[estilo.pieEstilo] ?? superficie;
-  const radios = opcionDe(esquema, 'esquinas', estilo.esquinas)?.vista?.radios ?? RADIOS;
+  const esquinas = radios(estilo.esquinas);
   const fuente = opcionDe(esquema, 'fuente', estilo.fuente)?.vista ?? {};
   const propiaTitulos = nombreDeFuente(estilo.fuenteTitulos);
   const propiaTexto = nombreDeFuente(estilo.fuenteTexto);
@@ -70,11 +70,13 @@ export function temaDe(estilo, esquema) {
     '--pv-pie-texto': textoLegibleSobre(pie),
     '--pv-fuente-titulos': propiaTitulos ? `"${propiaTitulos}", ${FUENTE_DEL_SISTEMA}` : fuente.titulos ?? FUENTE_DEL_SISTEMA,
     '--pv-fuente-texto': propiaTexto ? `"${propiaTexto}", ${FUENTE_DEL_SISTEMA}` : fuente.texto ?? FUENTE_DEL_SISTEMA,
-    '--pv-radio-chico': `${radios.chico}px`,
-    '--pv-radio': `${radios.medio}px`,
-    '--pv-radio-grande': `${radios.grande}px`,
-    '--pv-radio-foto': `${radios.foto}px`,
-    '--pv-radio-boton': `${radios.boton}px`,
+    '--pv-radio-chico': `${esquinas.chico}px`,
+    '--pv-radio': `${esquinas.medio}px`,
+    '--pv-radio-grande': `${esquinas.grande}px`,
+    '--pv-radio-foto': `${esquinas.foto}px`,
+    '--pv-radio-boton': `${esquinas.boton}px`,
+    '--pv-columnas': columnas(estilo.tarjetas).ancha,
+    '--pv-foto-alto': altoDeFoto(estilo.tarjetaFoto),
   };
 }
 

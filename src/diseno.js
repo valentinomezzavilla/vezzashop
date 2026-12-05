@@ -2,20 +2,18 @@
 import { enTransaccion } from './db.js';
 import { esOrden } from './vidriera.js';
 import { AJUSTES_AVANZADOS_POR_DEFECTO, BOOLEANOS_AVANZADOS, COLUMNAS_AVANZADAS, estiloAvanzado } from './diseno-por-plan.js';
+import { LOGO_ALTO, POR_FILA, REDONDEO, columnas, mensajeDeRango, radios, valorDeRango } from './publico/rangos.js';
 
+export { LOGO_ALTO };
 export const MAX_BANNERS = 6;
 const LARGO_FRANJA = 200;
 
-// Cómo se muestra el menú de categorías y el tamaño del logo (alto en la cabecera, en px).
+// Cómo se muestra el menú de categorías.
 export const ESTILOS_MENU = {
   barra: { titulo: 'Barra de categorías', ayuda: 'Las categorías van en una barra arriba. Las que no entran pasan solas a un botón "Más".' },
   desplegable: { titulo: 'Menú desplegable', ayuda: 'Un botón de menú abre la lista de categorías. Queda más limpio si tenés muchas.' },
 };
-export const TAMANOS_LOGO = {
-  chico: { titulo: 'Chico', alto: 32 },
-  mediano: { titulo: 'Mediano', alto: 40 },
-  grande: { titulo: 'Grande', alto: 56 },
-};
+// El tamaño del logo, las esquinas y los productos por fila se eligen con barras: hasta dónde llega cada una y sus cuentas están en publico/rangos.js (las comparte con las vistas previas).
 
 // Tipografía de la vidriera. 'sistema' es la de siempre (San Francisco en Apple, Inter en el resto) y no descarga nada;
 // las otras se piden a Google Fonts solo cuando la tienda las elige. `titulos` y `texto` son los valores de --fuente-titulos y
@@ -32,20 +30,6 @@ export const FUENTES = {
   artesanal: { titulo: 'Artesanal', ayuda: 'Fraunces: títulos con carácter, de taller y de hecho a mano.', google: 'Fraunces:wght@600;700', titulos: '"Fraunces", Georgia, "Times New Roman", serif', texto: null },
   tecnica: { titulo: 'Técnica', ayuda: 'Space Grotesk: precisa y actual, ideal para tecnología.', google: 'Space+Grotesk:wght@400;500;600;700', titulos: `"Space Grotesk", ${SIN_SERIFA}`, texto: `"Space Grotesk", ${SIN_SERIFA}` },
   impacto: { titulo: 'Impacto', ayuda: 'Oswald: títulos altos y angostos que se leen de lejos, para ofertas y deportes.', google: 'Oswald:wght@500;600;700', titulos: `"Oswald", ${SIN_SERIFA}`, texto: null },
-};
-
-// Redondeo de botones, tarjetas y fotos (en px). 'redondeadas' son los valores de tienda.css.
-export const ESQUINAS = {
-  redondeadas: { titulo: 'Redondeadas', ayuda: 'Botones en forma de píldora y tarjetas bien redondeadas.', radios: null },
-  suaves: { titulo: 'Suaves', ayuda: 'Esquinas apenas redondeadas.', radios: { chico: 6, medio: 8, grande: 12, foto: 8, boton: 10 } },
-  rectas: { titulo: 'Rectas', ayuda: 'Todo con esquinas en ángulo recto.', radios: { chico: 0, medio: 0, grande: 0, foto: 0, boton: 0 } },
-};
-
-// Tamaño de las tarjetas de producto: cuántas entran por fila en la tableta y en la computadora. En el celular son siempre 2.
-export const TARJETAS = {
-  chicas: { titulo: 'Chicas', ayuda: 'Más productos a la vista: 5 por fila en la computadora.', columnas: { media: 4, ancha: 5 } },
-  normales: { titulo: 'Normales', ayuda: '4 por fila en la computadora.', columnas: null },
-  grandes: { titulo: 'Grandes', ayuda: 'Fotos más grandes: 3 por fila en la computadora.', columnas: { media: 2, ancha: 3 } },
 };
 
 // Qué se hace en la vidriera con los productos que no tienen stock (los valores son los del ajuste `sinStock`).
@@ -70,14 +54,14 @@ export const AJUSTES_POR_DEFECTO = {
   disenoActivo: 'manual',
   logo: null,
   menuEstilo: 'barra',
-  logoTamano: 'mediano',
+  logoTamano: LOGO_ALTO.defecto,
   colorPrincipal: '#1a1a1a',
   franjaTexto: '',
   colorFranja: '', // '' = el color principal
   franjaEnlace: '',
   fuente: 'sistema',
-  esquinas: 'redondeadas',
-  tarjetas: 'normales',
+  esquinas: REDONDEO.defecto,
+  tarjetas: POR_FILA.defecto,
   tituloDestacados: 'Destacados',
   tituloCatalogo: 'Todos los productos',
   descuentoTransferencia: 0,
@@ -254,8 +238,6 @@ export function validarAjustes(campos) {
     else errores[campo] = mensaje;
   };
   opcion('fuente', FUENTES);
-  opcion('esquinas', ESQUINAS);
-  opcion('tarjetas', TARJETAS);
   opcion('sinStock', SIN_STOCK);
   opcion('categoriasPortada', CATEGORIAS_PORTADA);
 
@@ -295,9 +277,12 @@ export function validarAjustes(campos) {
     if (Object.hasOwn(ESTILOS_MENU, texto(campos.menuEstilo))) ajustes.menuEstilo = texto(campos.menuEstilo);
     else errores.menuEstilo = 'Elegí una de las opciones';
   }
-  if (campos.logoTamano !== undefined) {
-    if (Object.hasOwn(TAMANOS_LOGO, texto(campos.logoTamano))) ajustes.logoTamano = texto(campos.logoTamano);
-    else errores.logoTamano = 'Elegí una de las opciones';
+  // Lo que se elige con una barra (ver publico/rangos.js): un número entero dentro de lo que llega la barra.
+  for (const campo of ['logoTamano', 'esquinas', 'tarjetas']) {
+    if (campos[campo] === undefined) continue;
+    const valor = valorDeRango(campo, campos[campo]);
+    if (valor === null) errores[campo] = mensajeDeRango(campo);
+    else ajustes[campo] = valor;
   }
 
   return { ajustes, errores };
@@ -332,14 +317,15 @@ export function estiloDeTienda(ajustes) {
   const fuente = FUENTES[ajustes.fuente] ?? FUENTES.sistema;
   if (fuente.titulos) variables.push(`--fuente-titulos: ${fuente.titulos}`);
   if (fuente.texto) variables.push(`--fuente-texto: ${fuente.texto}`);
-  const radios = (ESQUINAS[ajustes.esquinas] ?? ESQUINAS.redondeadas).radios;
-  if (radios) {
-    variables.push(`--radio-chico: ${radios.chico}px`, `--radio: ${radios.medio}px`, `--radio-grande: ${radios.grande}px`, `--radio-foto: ${radios.foto}px`);
+  // Esquinas y productos por fila: con lo de siempre no se agrega nada. El botón va aparte: por defecto es una píldora (999px), no un valor de la escala.
+  if (Number.isInteger(ajustes.esquinas) && ajustes.esquinas !== REDONDEO.defecto) {
+    const r = radios(ajustes.esquinas);
+    variables.push(`--radio-chico: ${r.chico}px`, `--radio: ${r.medio}px`, `--radio-grande: ${r.grande}px`, `--radio-foto: ${r.foto}px`, `--radio-boton: ${r.boton}px`);
   }
-  // El botón va aparte: por defecto es una píldora (999px), no un valor de la escala.
-  if (radios) variables.push(`--radio-boton: ${radios.boton}px`);
-  const columnas = (TARJETAS[ajustes.tarjetas] ?? TARJETAS.normales).columnas;
-  if (columnas) variables.push(`--columnas-media: ${columnas.media}`, `--columnas: ${columnas.ancha}`);
+  if (Number.isInteger(ajustes.tarjetas) && ajustes.tarjetas !== POR_FILA.defecto) {
+    const c = columnas(ajustes.tarjetas);
+    variables.push(`--columnas-media: ${c.media}`, `--columnas: ${c.ancha}`);
+  }
   if (/^#[0-9a-f]{6}$/.test(ajustes.colorFranja)) {
     variables.push(`--franja: ${ajustes.colorFranja}`, `--franja-texto: ${colorDeTextoSobre(ajustes.colorFranja)}`);
   }

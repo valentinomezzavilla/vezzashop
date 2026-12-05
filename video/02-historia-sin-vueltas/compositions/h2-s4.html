@@ -1,0 +1,98 @@
+<template>
+  <style>
+    @font-face {
+      font-family: 'Manrope';
+      font-style: normal;
+      font-weight: 400 800;
+      font-display: block;
+      src: url('assets/fonts/Manrope-latin.woff2') format('woff2'),
+           url('assets/fonts/Manrope-latin-ext.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Sora';
+      font-style: normal;
+      font-weight: 600 700;
+      font-display: block;
+      src: url('assets/fonts/Sora-latin.woff2') format('woff2'),
+           url('assets/fonts/Sora-latin-ext.woff2') format('woff2');
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #15131C;
+      color: #F5F3EE;
+      font-family: 'Manrope', sans-serif;
+      overflow: hidden;
+    }
+    #h2s4-safe {
+      position: absolute;
+      top: 280px;
+      left: 96px;
+      width: 888px;
+      height: 1040px;
+      border: 3px solid rgba(245, 243, 238, 0.24);
+      border-radius: 36px;
+      padding: 64px 52px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 38px;
+      text-align: center;
+      background: rgba(245, 243, 238, 0.04);
+    }
+    #h2s4-logo-box {
+      background: #F5F3EE;
+      padding: 24px 38px;
+      border-radius: 24px;
+    }
+    #h2s4-logo {
+      width: 190px;
+      height: 182px;
+      object-fit: contain;
+      display: block;
+    }
+    #h2s4-title {
+      font-size: 62px;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.05;
+      color: #F5F3EE;
+    }
+    #h2s4-sub {
+      font-size: 32px;
+      font-weight: 700;
+      color: #B9B6C0;
+    }
+    #h2s4-cta {
+      background: #3D2FE0;
+      color: #F5F3EE;
+      font-family: 'Sora', sans-serif;
+      font-size: 36px;
+      font-weight: 700;
+      padding: 24px 44px;
+      border-radius: 20px;
+      width: 100%;
+    }
+  </style>
+
+  <div id="root" data-composition-id="h2-s4" data-width="1080" data-height="1920">
+    <div id="h2s4-safe" data-hold>
+      <div id="h2s4-logo-box">
+        <img id="h2s4-logo" class="clip" data-start="0" data-duration="3.6" data-track-index="1" src="assets/brand/logo.svg" alt="VEZZA" />
+      </div>
+      <h1 id="h2s4-title" data-var-text="end-headline">Tu tienda vende sola</h1>
+      <p id="h2s4-sub">Probá 7 días gratis</p>
+      <div id="h2s4-cta" data-var-text="cta-url">vezzashop.com</div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#h2s4-safe", { scale: 0.92, y: 30 }, { scale: 1, y: 0, duration: 0.36, ease: "expo.out" }, 0);
+    tl.fromTo("#h2s4-cta", { scale: 0.94, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.32, ease: "expo.out" }, 0.24);
+
+    window.__timelines["h2-s4"] = tl;
+  </script>
+</template>

@@ -1,0 +1,126 @@
+<template>
+  <style>
+    @font-face {
+      font-family: 'Manrope';
+      font-style: normal;
+      font-weight: 400 800;
+      font-display: block;
+      src: url('assets/fonts/Manrope-latin.woff2') format('woff2'),
+           url('assets/fonts/Manrope-latin-ext.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Sora';
+      font-style: normal;
+      font-weight: 600 700;
+      font-display: block;
+      src: url('assets/fonts/Sora-latin.woff2') format('woff2'),
+           url('assets/fonts/Sora-latin-ext.woff2') format('woff2');
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #FBFAF7;
+      color: #15131C;
+      font-family: 'Manrope', sans-serif;
+      overflow: hidden;
+    }
+    #v3s4-layout {
+      position: absolute;
+      inset: 76px 112px;
+      border: 4px solid #15131C;
+      display: grid;
+      grid-template-columns: 660px 1fr;
+      background: #F5F3EE;
+    }
+    #v3s4-left {
+      border-right: 4px solid #15131C;
+      padding: 44px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    #v3s4-label {
+      font-family: 'Sora', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      color: #514F5C;
+    }
+    #v3s4-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .v3s4-step {
+      padding: 18px 26px;
+      border: 3px solid #15131C;
+      font-size: 46px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      background: #FBFAF7;
+      color: #15131C;
+    }
+    #v3s4-st2 {
+      background: #DCFCE7;
+      border-color: #146C43;
+      color: #146C43;
+    }
+    #v3s4-st4 {
+      background: #3D2FE0;
+      border-color: #3D2FE0;
+      color: #F5F3EE;
+    }
+    #v3s4-right {
+      position: relative;
+      overflow: hidden;
+      background: #FBFAF7;
+    }
+    #v3s4-img-wrap {
+      position: absolute;
+      inset: 0;
+    }
+    #v3s4-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: left top;
+      display: block;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s4-payoff" data-width="1920" data-height="1080">
+    <div id="v3s4-layout">
+      <div id="v3s4-left">
+        <span id="v3s4-label">PANEL DE PEDIDOS + DASHBOARD</span>
+
+        <div id="v3s4-stack">
+          <div class="v3s4-step" id="v3s4-st1">NUEVO</div>
+          <div class="v3s4-step" id="v3s4-st2">PAGADO</div>
+          <div class="v3s4-step" id="v3s4-st3">ENVIADO</div>
+          <div class="v3s4-step" id="v3s4-st4">ENTREGADO</div>
+        </div>
+      </div>
+
+      <div id="v3s4-right">
+        <div id="v3s4-img-wrap" data-layout-allow-overflow>
+          <img id="v3s4-img" class="clip" data-start="0" data-duration="5.5" data-track-index="1" src="assets/screens/panel-pedidos.webp" alt="Tabla de pedidos" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#v3s4-st2", { opacity: 0, x: -30 }, { opacity: 0, x: -30, duration: 0.01 }, 0);
+    tl.fromTo("#v3s4-st3", { opacity: 0, x: -30 }, { opacity: 0, x: -30, duration: 0.01 }, 0);
+    tl.fromTo("#v3s4-st4", { opacity: 0, x: -30 }, { opacity: 0, x: -30, duration: 0.01 }, 0);
+
+    // 120 BPM beat cascade: 1.0s (PAGADO), 2.0s (ENVIADO), 3.0s (ENTREGADO)
+    tl.to("#v3s4-st2", { opacity: 1, x: 0, duration: 0.22, ease: "power4.out" }, 1.00);
+    tl.to("#v3s4-st3", { opacity: 1, x: 0, duration: 0.22, ease: "power4.out" }, 2.00);
+    tl.to("#v3s4-st4", { opacity: 1, x: 0, duration: 0.24, ease: "expo.out" }, 3.00);
+    tl.fromTo("#v3s4-img-wrap", { scale: 1 }, { scale: 1.08, x: -24, duration: 2.2, ease: "power2.out" }, 1.00);
+
+    window.__timelines["s4-payoff"] = tl;
+  </script>
+</template>

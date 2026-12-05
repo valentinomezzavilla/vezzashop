@@ -7,8 +7,8 @@ import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { abrirBase } from '../src/db.js';
 import { crearTienda } from '../src/tiendas.js';
-import { actualizarAjustes, leerAjustes, FUENTES, ESQUINAS, TARJETAS, TAMANOS_LOGO, SIN_STOCK, CATEGORIAS_PORTADA } from '../src/diseno.js';
-import { LOGO_POSICIONES, PIE_ESTILOS, TARJETA_ESTILOS, TARJETA_FOTOS, TARJETA_TEXTOS, BANNERS_ANCHOS, ANCHOS_PAGINA } from '../src/diseno-por-plan.js';
+import { actualizarAjustes, leerAjustes, ESTILOS_MENU, FUENTES, SIN_STOCK, CATEGORIAS_PORTADA } from '../src/diseno.js';
+import { LOGO_POSICIONES, PIE_ESTILOS, TARJETA_ESTILOS, TARJETA_TEXTOS, BANNERS_ANCHOS } from '../src/diseno-por-plan.js';
 import { PLANTILLAS } from '../src/plantillas-diseno.js';
 
 let db;
@@ -19,20 +19,18 @@ before(async () => {
   tiendaId = (await crearTienda(db, { nombre: 'Opciones', email: 'opciones@ejemplo.com', slug: 'opciones' })).tienda.id;
 });
 
+// Las que siguen siendo una lista de nombres. (Las esquinas, los productos por fila, el ancho de la página, la proporción de la foto y el tamaño del logo ya son
+// números en una barra y sin CHECK: ver las migraciones 029 y 030.)
 const LISTAS = {
+  menuEstilo: ESTILOS_MENU,
   fuente: FUENTES,
-  esquinas: ESQUINAS,
-  tarjetas: TARJETAS,
-  logoTamano: TAMANOS_LOGO,
   sinStock: SIN_STOCK,
   categoriasPortada: CATEGORIAS_PORTADA,
   logoPosicion: LOGO_POSICIONES,
   pieEstilo: PIE_ESTILOS,
   tarjetaEstilo: TARJETA_ESTILOS,
-  tarjetaFoto: TARJETA_FOTOS,
   tarjetaTexto: TARJETA_TEXTOS,
   bannersAncho: BANNERS_ANCHOS,
-  anchoPagina: ANCHOS_PAGINA,
 };
 
 for (const [ajuste, lista] of Object.entries(LISTAS)) {

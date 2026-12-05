@@ -1,0 +1,145 @@
+<template>
+  <style>
+    @font-face {
+      font-family: 'Manrope';
+      font-style: normal;
+      font-weight: 400 800;
+      font-display: block;
+      src: url('assets/fonts/Manrope-latin.woff2') format('woff2'),
+           url('assets/fonts/Manrope-latin-ext.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Sora';
+      font-style: normal;
+      font-weight: 600 700;
+      font-display: block;
+      src: url('assets/fonts/Sora-latin.woff2') format('woff2'),
+           url('assets/fonts/Sora-latin-ext.woff2') format('woff2');
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #F5F3EE;
+      color: #15131C;
+      font-family: 'Manrope', sans-serif;
+      overflow: hidden;
+    }
+    #h1s3-safe {
+      position: absolute;
+      top: 260px;
+      left: 96px;
+      width: 888px;
+      height: 1080px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    #h1s3-kicker {
+      font-family: 'Sora', sans-serif;
+      font-size: 30px;
+      font-weight: 700;
+      color: #146C43;
+    }
+    #h1s3-title {
+      font-size: 62px;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.05;
+      color: #15131C;
+      margin-top: 10px;
+    }
+    #h1s3-order-card {
+      background: #FBFAF7;
+      border: 4px solid #15131C;
+      border-radius: 26px;
+      padding: 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      box-shadow: 0 28px 60px rgba(21, 19, 28, 0.15);
+    }
+    #h1s3-ord-num {
+      font-size: 44px;
+      font-weight: 800;
+      color: #15131C;
+    }
+    #h1s3-ord-item {
+      font-size: 32px;
+      font-weight: 700;
+      color: #514F5C;
+    }
+    #h1s3-badge-slot {
+      position: relative;
+      height: 82px;
+    }
+    .h1s3-st {
+      position: absolute;
+      inset: 0;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Sora', sans-serif;
+      font-size: 34px;
+      font-weight: 700;
+    }
+    #h1s3-nuevo {
+      background: #E6E3FB;
+      color: #3D2FE0;
+      border: 3px solid #3D2FE0;
+    }
+    #h1s3-pagado {
+      background: #DCFCE7;
+      color: #146C43;
+      border: 3px solid #146C43;
+    }
+    #h1s3-wsp {
+      background: #146C43;
+      color: #FBFAF7;
+      padding: 22px;
+      border-radius: 18px;
+      text-align: center;
+      font-size: 32px;
+      font-weight: 800;
+    }
+  </style>
+
+  <div id="root" data-composition-id="h1-s3" data-width="1080" data-height="1920">
+    <div id="h1s3-safe">
+      <div>
+        <div id="h1s3-kicker">PANEL DE PEDIDOS</div>
+        <h2 id="h1s3-title">Cobra solo y baja el stock</h2>
+      </div>
+
+      <div id="h1s3-order-card">
+        <div>
+          <div id="h1s3-ord-num">Pedido #7 · $ 20.900</div>
+          <div id="h1s3-ord-item">Camila Rodríguez · Talle M</div>
+        </div>
+
+        <div id="h1s3-badge-slot" data-layout-allow-overlap>
+          <div class="h1s3-st" id="h1s3-nuevo">• Nuevo pedido</div>
+          <div class="h1s3-st" id="h1s3-pagado">✓ Pagado en el acto</div>
+        </div>
+
+        <div id="h1s3-wsp">Avisar por WhatsApp</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#h1s3-order-card", { y: 40, scale: 0.95 }, { y: 0, scale: 1, duration: 0.34, ease: "expo.out" }, 0);
+    tl.fromTo("#h1s3-pagado", { opacity: 0, scale: 0.86 }, { opacity: 0, scale: 0.86, duration: 0.01 }, 0);
+    tl.fromTo("#h1s3-wsp", { opacity: 0.45, scale: 0.96 }, { opacity: 0.45, scale: 0.96, duration: 0.01 }, 0);
+
+    // At 1.5s (abs 8.9s): flips automatically to Pagado!
+    tl.to("#h1s3-nuevo", { opacity: 0, scale: 0.88, duration: 0.18, ease: "power2.in" }, 1.42);
+    tl.to("#h1s3-pagado", { opacity: 1, scale: 1, duration: 0.28, ease: "back.out(1.6)" }, 1.52);
+    tl.to("#h1s3-order-card", { borderColor: "#146C43", duration: 0.25 }, 1.52);
+    tl.to("#h1s3-wsp", { opacity: 1, scale: 1, duration: 0.30, ease: "expo.out" }, 2.15);
+
+    window.__timelines["h1-s3"] = tl;
+  </script>
+</template>

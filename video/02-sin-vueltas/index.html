@@ -1,0 +1,184 @@
+<!doctype html>
+<html
+  lang="es-AR"
+  data-composition-variables='[
+    {"id":"color-ground","type":"color","label":"Fondo crema","default":"#F5F3EE"},
+    {"id":"color-dark","type":"color","label":"Fondo oscuro","default":"#15131C"},
+    {"id":"color-accent","type":"color","label":"Acento VEZZA","default":"#3D2FE0"},
+    {"id":"font-display","type":"string","label":"Fuente principal","default":"Manrope"},
+    {"id":"takeover-headline","type":"string","label":"Titular central","default":"Tu vidriera vende sola las 24 hs"},
+    {"id":"end-headline","type":"string","label":"Titular de cierre","default":"Tu propio link, carrito y panel"},
+    {"id":"cta-url","type":"string","label":"Llamado a la acción","default":"Probá 7 días gratis · vezzashop.com"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>VEZZA Shop · Sin vueltas (Antes vs. Ahora)</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face {
+        font-family: 'Manrope';
+        font-style: normal;
+        font-weight: 400 800;
+        font-display: block;
+        src: url('assets/fonts/Manrope-latin.woff2') format('woff2'),
+             url('assets/fonts/Manrope-latin-ext.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Sora';
+        font-style: normal;
+        font-weight: 600 700;
+        font-display: block;
+        src: url('assets/fonts/Sora-latin.woff2') format('woff2'),
+             url('assets/fonts/Sora-latin-ext.woff2') format('woff2');
+      }
+      :root {
+        --color-ground: #F5F3EE;
+        --color-dark: #15131C;
+        --color-accent: #3D2FE0;
+        --font-display: 'Manrope', sans-serif;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--color-ground);
+        font-family: var(--font-display);
+        -webkit-font-smoothing: antialiased;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+      }
+      #v2-bg {
+        position: absolute;
+        inset: 0;
+        background: var(--color-ground);
+        z-index: 0;
+      }
+      .scene-host {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="28"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <div id="v2-bg" data-layout-ignore></div>
+
+      <div
+        id="s1-caos"
+        class="clip scene-host"
+        data-composition-id="s1-caos"
+        data-composition-src="compositions/s1-caos.html"
+        data-start="0"
+        data-duration="6.0"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-beat="hook-antes-ahora"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 1"
+      ></div>
+
+      <div
+        id="s2-takeover"
+        class="clip scene-host"
+        data-composition-id="s2-takeover"
+        data-composition-src="compositions/s2-takeover.html"
+        data-start="6.0"
+        data-duration="4.2"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-beat="reveal-vidriera"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 2"
+      ></div>
+
+      <div
+        id="s3-compra"
+        class="clip scene-host"
+        data-composition-id="s3-compra"
+        data-composition-src="compositions/s3-compra.html"
+        data-start="10.2"
+        data-duration="6.3"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-beat="proof-checkout"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 3"
+      ></div>
+
+      <div
+        id="s4-control"
+        class="clip scene-host"
+        data-composition-id="s4-control"
+        data-composition-src="compositions/s4-control.html"
+        data-start="16.5"
+        data-duration="6.7"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-beat="payoff-dashboard"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 4"
+      ></div>
+
+      <div
+        id="s5-endcard"
+        class="clip scene-host"
+        data-composition-id="s5-endcard"
+        data-composition-src="compositions/s5-endcard.html"
+        data-start="23.2"
+        data-duration="4.8"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-beat="endcard"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 5"
+      ></div>
+
+      <!-- SFX lane 2 (strictly disjoint intervals) -->
+      <audio id="v2-sfx-notif" class="clip" src="assets/sfx/notification.mp3" data-start="0.25" data-duration="1.00" data-volume="0.34" data-track-index="2"></audio>
+      <audio id="v2-sfx-mobile-open" class="clip" src="assets/sfx/pop.mp3" data-start="1.30" data-duration="0.72" data-volume="0.40" data-track-index="2"></audio>
+      <audio id="v2-sfx-msg-pile" class="clip" src="assets/sfx/pop.mp3" data-start="2.70" data-duration="0.72" data-volume="0.34" data-track-index="2"></audio>
+      <audio id="v2-sfx-wipe" class="clip" src="assets/sfx/whoosh.mp3" data-start="6.15" data-duration="0.57" data-volume="0.44" data-track-index="2"></audio>
+      <audio id="v2-sfx-url-tap" class="clip" src="assets/sfx/click-soft.mp3" data-start="8.80" data-duration="0.37" data-volume="0.40" data-track-index="2"></audio>
+      <audio id="v2-sfx-ship-select" class="clip" src="assets/sfx/click-soft.mp3" data-start="12.10" data-duration="0.37" data-volume="0.40" data-track-index="2"></audio>
+      <audio id="v2-sfx-discount-pop" class="clip" src="assets/sfx/pop.mp3" data-start="13.60" data-duration="0.72" data-volume="0.40" data-track-index="2"></audio>
+      <audio id="v2-sfx-confirm-click" class="clip" src="assets/sfx/click.mp3" data-start="15.30" data-duration="0.37" data-volume="0.46" data-track-index="2"></audio>
+      <audio id="v2-sfx-stock-pop" class="clip" src="assets/sfx/pop.mp3" data-start="17.90" data-duration="0.72" data-volume="0.40" data-track-index="2"></audio>
+      <audio id="v2-sfx-dash-chime" class="clip" src="assets/sfx/chime.mp3" data-start="19.80" data-duration="2.50" data-volume="0.38" data-track-index="2"></audio>
+      <audio id="v2-sfx-end-bass" class="clip" src="assets/sfx/impact-bass-2.mp3" data-start="23.30" data-duration="2.59" data-volume="0.42" data-track-index="2"></audio>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      tl.to("#v2-bg", { opacity: 1, duration: 28 }, 0);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
