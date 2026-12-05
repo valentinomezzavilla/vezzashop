@@ -1,14 +1,16 @@
 // "Descargar plantilla": un .zip con el HTML de la tienda (tal como se ve hoy) para escribir un CSS propio que coincida con él.
 //
 // Trae la portada, el catálogo y una ficha de producto (las páginas que cambian de estructura), la hoja de estilos de la tienda
-// (tienda.css, y tema-maqueta.css si usa una maqueta), el CSS propio que ya tiene (mi-estilo.css, ya enlazado en cada página) y un LEEME con
-// los nombres de las clases. Se abre con doble clic: cada página lleva los links a imágenes y páginas de la tienda ya completos.
+// (tienda.css, y tema-maqueta.css si usa una maqueta), el CSS propio que ya tiene (mi-estilo.css, ya enlazado en cada página), un LEEME para
+// personas y las instrucciones para una IA (INSTRUCCIONES-IA.md, ver instrucciones-ia.js). Se abre con doble clic: cada página lleva los links a imágenes y páginas de la tienda ya completos.
 //
 // Las páginas se piden a la vidriera de verdad, la misma que arma la vista previa de Diseñar (ver capturarPagina), y después se limpian:
 // sin scripts (la plantilla es estática, y así los códigos de seguimiento no cuentan visitas), sin el CSS propio incrustado (va aparte,
 // en mi-estilo.css) y con las direcciones que empiezan con "/" convertidas a direcciones completas de la tienda.
 import { readFile } from 'node:fs/promises';
 import { zipSync, strToU8 } from 'fflate';
+import { MAX_CSS_PROPIO } from './diseno-por-plan.js';
+import { atributosDelBody, clasesPorPagina, instruccionesParaIa, leerVariables, puntosDeCorte } from './instrucciones-ia.js';
 
 const CARPETA_PUBLICA = new URL('./publico/', import.meta.url);
 const ESPERA_MAXIMA_MS = 15_000;
@@ -80,81 +82,55 @@ export function prepararHtml(html, { origen, locales = {}, quitar = [], titulo =
   return salida.replace(/^(<!doctype html>\s*)/i, (inicio) => `${inicio}${aviso}\n`);
 }
 
-const GUIA = `
-CÓMO LLEGAR A CADA PARTE DE LA TIENDA
-=====================================
-
-Abrí portada.html, catalogo.html o producto.html en el navegador, hacé clic derecho sobre lo que querés cambiar y elegí "Inspeccionar":
-ahí ves su clase. También podés buscar en estos archivos (son el HTML de tu tienda, sin tocar nada).
-
-Estructura de toda la tienda
-  header.cabecera        la cabecera (con el logo, la búsqueda y el carrito)
-  nav.navegacion         el menú de categorías
-  main.contenido         lo que cambia en cada página
-  footer.pie             el pie (.pie-bloque, .pie-categorias)
-  body[data-tarjeta], body[data-foto], body[data-texto-tarjeta], body[data-banners]
-                         lo que elegiste en Diseño para las tarjetas y los banners (solo aparecen si no es lo de siempre)
-
-Bloques de la portada (cada uno es una <section>)
-  .bloque.bloque-<tipo>  texto, valores, preguntas, galeria, numeros, cinta, contacto, cuenta, categorias, video, testimonios
-  .bloque.hero           la portada grande (.hero-sobre, .hero-dividido, .hero-solo-texto)
-  .seccion-destacados    destacados (con .seccion-ofertas las ofertas y con .bloque-coleccion una colección)
-  .bloque-espacio        el espacio en blanco
-  .carrusel              los banners
-  Adentro de cada uno:   .bloque-interior, .bloque-contenido, .titulo-seccion
-  Lo que elegiste en Diseñar: .bloque-con-fondo, .bloque-completo, .bloque-forma-ola / -curva / -diagonal,
-                         .bloque-aire-compacto / -amplio, .anima, .solo-computadora, .solo-celular
-  Ojo: los bloques no tienen un nombre propio. Dos bloques del mismo tipo se distinguen por su título (#titulo-<id>)
-  o por el lugar que ocupan (:nth-of-type).
-
-Catálogo y producto
-  .grilla  .tarjeta-producto (.foto, .etiquetas, .datos, .nombre, .precio)  .chips  .migas  .paginacion
-  .precio-grande  .selector-variantes  .relacionados  .visor
-  .boton  .boton-contorno  .boton-grande
-
-Variables (lo más cómodo para cambios generales: se redefinen en :root)
-  Colores    --acento  --acento-suave  --acento-texto  --fondo  --texto  --texto-suave  --texto-tenue
-             --superficie  --superficie-hover  --borde  --borde-fuerte  --oferta  --ok  --error
-  Formas     --radio  --radio-chico  --radio-grande  --radio-foto
-  Medidas    --ancho  --margen  --alto-cabecera  --forma-alto
-  Letra      --fuente-titulos  --fuente-texto
-  Sombras    --sombra  --sombra-alta  --sombra-flotante
-
-Ejemplo
-  :root { --acento: #0a7d4b; --radio: 4px; }
-  .tarjeta-producto .nombre { font-weight: 700; letter-spacing: .02em; }
-  .seccion-ofertas .precio { color: var(--oferta); }
-
-Lo que no se puede en el CSS propio
-  - El signo <       - @import y @charset       - expression(), javascript: y parecidos
-  - url(...) que no empiece con https:// o con / (las imágenes y tipografías que subís en Diseño se usan con su link /subidas/...)
-`;
-
 const leeme = ({ nombre, origen, paginas, conTema, hayCss }) => `PLANTILLA DE ${nombre.toUpperCase()}
 ${'='.repeat(`PLANTILLA DE ${nombre}`.length)}
 
 Esto es el HTML de tu tienda (${origen}) tal como se ve hoy, para que tu CSS coincida con él.
 
 Qué trae
-${paginas.map(([archivo, detalle]) => `  ${archivo.padEnd(18)} ${detalle}`).join('\n')}
-  tienda.css         la hoja de estilos de la tienda (solo para mirar: no se sube)${conTema ? '\n  tema-maqueta.css   la hoja de la maqueta que usa tu tienda (solo para mirar)' : ''}
-  mi-estilo.css      ${hayCss ? 'tu CSS propio de hoy' : 'vacío: escribí tu CSS acá'}. Está enlazado en las tres páginas: guardá y recargá para ver los cambios
+${paginas.map(([archivo, detalle]) => `  ${archivo.padEnd(20)} ${detalle}`).join('\n')}
+  mi-estilo.css        ${hayCss ? 'tu CSS propio de hoy' : 'vacío: escribí tu CSS acá'}. Está enlazado en las páginas: guardá y recargá para ver los cambios
+  INSTRUCCIONES-IA.md  las instrucciones para una IA (o para quien programa): reglas, mapa de clases y variables de TU tienda, y cómo entregar
+  tienda.css           la hoja de estilos de la tienda (solo para mirar: no se sube)${conTema ? '\n  tema-maqueta.css     la hoja de la maqueta que usa tu tienda (solo para mirar)' : ''}
 
 Cómo usarla
   1. Abrí portada.html en tu navegador (doble clic). Las imágenes y los links vienen de tu tienda, así que hace falta internet.
-  2. Escribí tu CSS en mi-estilo.css con cualquier editor de texto.
+  2. Escribí tu CSS en mi-estilo.css con cualquier editor de texto, o pedíselo a una IA (abajo).
   3. Cuando te guste, entrá a Diseño > A medida > CSS propio, tocá "Cargar un archivo .css" y elegí mi-estilo.css. Después, "Guardar cambios".
+
+Con una IA
+  Dale esta carpeta (o los archivos .html, mi-estilo.css e INSTRUCCIONES-IA.md) y decile qué querés. Por ejemplo:
+    "Leé INSTRUCCIONES-IA.md. Quiero que mi tienda se vea más cálida y artesanal: tonos tierra, bordes más redondeados y títulos con
+     una letra con serif. Devolveme el mi-estilo.css completo."
+  Mientras más claro el pedido, mejor sale. Pedí poco CSS: con unas variables y algunas reglas se cambia casi todo, y una hoja más corta
+  también hace que la tienda cargue más rápido.
 
 Es una foto de hoy: si cambiás bloques o colores en Diseño, descargá la plantilla de nuevo.
 Las páginas no tienen JavaScript (así se ven todos los bloques, sin animaciones). Las imágenes y tipografías que subiste para tu CSS
 se ven en la tienda de verdad; en tu computadora, con el CSS tal cual, pueden no cargar.
-${GUIA}`;
+`;
 
 // Arma el .zip. `paginas`: [{ archivo, detalle, html }]. Devuelve un Buffer.
-export async function armarPlantilla({ nombre, origen, paginas, conTema, cssPropio }) {
+export async function armarPlantilla({ nombre, origen, paginas, conTema, cssPropio, recursos = [] }) {
   const tiendaCss = await readFile(new URL('tienda.css', CARPETA_PUBLICA));
+  const textoCss = tiendaCss.toString('utf8');
+  const datosDeInstrucciones = {
+    nombre,
+    origen,
+    maxCss: MAX_CSS_PROPIO,
+    paginas,
+    conTema,
+    hayCss: Boolean(cssPropio),
+    variables: leerVariables(textoCss, paginas[0].html),
+    cortes: puntosDeCorte(textoCss),
+    clases: clasesPorPagina(paginas),
+    atributos: atributosDelBody(paginas[0].html),
+    lineasDeTienda: textoCss.split('\n').length,
+    recursos,
+  };
   const archivos = {
     'LEEME.txt': strToU8(leeme({ nombre, origen, paginas: paginas.map((p) => [p.archivo, p.detalle]), conTema, hayCss: Boolean(cssPropio) })),
+    'INSTRUCCIONES-IA.md': strToU8(instruccionesParaIa(datosDeInstrucciones)),
     'tienda.css': new Uint8Array(tiendaCss),
     'mi-estilo.css': strToU8(cssPropio ? `${cssPropio.trimEnd()}\n` : '/* Tu CSS propio. Cuando termines: Diseño > A medida > CSS propio > "Cargar un archivo .css". */\n'),
   };
@@ -164,7 +140,7 @@ export async function armarPlantilla({ nombre, origen, paginas, conTema, cssProp
 }
 
 // Todo junto: pide las páginas, las limpia y devuelve el .zip. Sin catálogo no hay ficha de producto: esa página no va.
-export async function generarPlantillaDeCss({ db, vidriera, req, res, tienda, origen, cssPropio }) {
+export async function generarPlantillaDeCss({ db, vidriera, req, res, tienda, origen, cssPropio, recursos = [] }) {
   const producto = await db.prepare('SELECT slug FROM productos WHERE tienda_id = ? AND visible = 1 ORDER BY destacado DESC, id LIMIT 1').get(tienda.id);
   const pedidas = [
     { archivo: 'portada.html', ruta: '/', detalle: 'la portada con sus bloques' },
@@ -183,5 +159,5 @@ export async function generarPlantillaDeCss({ db, vidriera, req, res, tienda, or
   const codigos = await db.prepare('SELECT codigo_cabecera AS cabecera, codigo_pie AS pie FROM tiendas WHERE id = ?').get(tienda.id);
   const quitar = [codigos?.cabecera, codigos?.pie, enUso ? cssPropio : ''].filter(Boolean);
   const paginas = capturadas.map(({ archivo, detalle, html }) => ({ archivo, detalle, html: prepararHtml(html, { origen, locales, quitar, titulo: tienda.nombre }) }));
-  return armarPlantilla({ nombre: tienda.nombre, origen, paginas, conTema, cssPropio: enUso ? cssPropio : '' });
+  return armarPlantilla({ nombre: tienda.nombre, origen, paginas, conTema, cssPropio: enUso ? cssPropio : '', recursos });
 }

@@ -15,6 +15,9 @@ import { funcionesDePreset } from '../src/diseno-por-plan.js';
 import { interpretarHoja } from '../src/importacion/interpretar.js';
 import { aplicarImportacion } from '../src/importacion/aplicar.js';
 import { prepararHtml } from '../src/plantilla-css.js';
+import { atributosDelBody, clasesPorPagina, leerVariables, puntosDeCorte } from '../src/instrucciones-ia.js';
+import { guardarRecurso } from '../src/recursos-css.js';
+import { MAX_CSS_PROPIO } from '../src/diseno-por-plan.js';
 import { crearNavegador } from './ayudantes.js';
 
 let db;
@@ -109,7 +112,7 @@ test('la plantilla trae las tres páginas, las hojas de estilo, tu CSS y el LEEM
   assert.equal(respuesta.status, 200);
   assert.equal(respuesta.headers.get('content-type'), 'application/zip');
   assert.match(respuesta.headers.get('content-disposition'), new RegExp(`^attachment; filename="?plantilla-${t.slug}\\.zip"?$`));
-  assert.deepEqual(Object.keys(archivos).sort(), ['LEEME.txt', 'catalogo.html', 'mi-estilo.css', 'portada.html', 'producto.html', 'tienda.css']);
+  assert.deepEqual(Object.keys(archivos).sort(), ['INSTRUCCIONES-IA.md', 'LEEME.txt', 'catalogo.html', 'mi-estilo.css', 'portada.html', 'producto.html', 'tienda.css']);
 
   const origen = `http://${t.slug}.localhost:${puerto}`;
   for (const pagina of ['portada.html', 'catalogo.html', 'producto.html']) {
@@ -136,14 +139,62 @@ test('la plantilla trae las tres páginas, las hojas de estilo, tu CSS y el LEEM
   assert.match(archivos['tienda.css'], /--acento/);
   assert.match(archivos['LEEME.txt'], new RegExp(`PLANTILLA DE CASA ${contador}`));
   assert.match(archivos['LEEME.txt'], /Cargar un archivo \.css/);
-  assert.match(archivos['LEEME.txt'], /\.tarjeta-producto/);
-  assert.match(archivos['LEEME.txt'], /--acento/);
+  assert.match(archivos['LEEME.txt'], /INSTRUCCIONES-IA\.md/);
+  assert.doesNotMatch(archivos['LEEME.txt'], /\.tarjeta-producto/, 'el LEEME es para personas: la guía de clases está en las instrucciones');
+});
+
+test('INSTRUCCIONES-IA.md: las reglas, el tope vigente, los datos de ESTA tienda y los archivos subidos', async () => {
+  const t = await tienda();
+  const recurso = await guardarRecurso(dirSubidas, t.tiendaId, { buffer: Buffer.concat([Buffer.from('wOF2'), Buffer.alloc(40)]), nombreOriginal: 'Mi Letra.woff2' });
+  const { archivos } = await descargar(t);
+  const md = archivos['INSTRUCCIONES-IA.md'];
+  assert.match(md, new RegExp(`^# Instrucciones para la IA: CSS propio de Casa ${contador}`));
+  // Reglas duras: las mismas que valida el servidor, con el tope de verdad.
+  assert.match(md, new RegExp(`\\*\\*Máximo ${MAX_CSS_PROPIO.toLocaleString('es-AR').replace('.', '\\.')} caracteres\\*\\*`));
+  for (const regla of ['@import', '@charset', 'expression(', 'javascript:', 'Ninguna `<`', 'https://', 'Solo CSS']) assert.ok(md.includes(regla), `regla: ${regla}`);
+  // El método: poco CSS, variables primero, y no leer tienda.css entero.
+  assert.match(md, /poco CSS, bien puesto/);
+  assert.match(md, /Primero, variables/);
+  assert.match(md, /No la leas entera/);
+  assert.match(md, /grep -n "tarjeta-producto" tienda\.css/);
+  // Lo que no hay que romper y cómo entregar.
+  assert.match(md, /No ocultes/);
+  assert.match(md, /prefers-reduced-motion/);
+  assert.match(md, /Entrega:\*\* el contenido completo y final de `mi-estilo\.css`/);
+  // Datos de esta tienda: su color principal, clases que de verdad existen, puntos de corte de la hoja y el CSS que ya tiene.
+  assert.match(md, /`--acento: #9a3412`/);
+  assert.match(md, /`--radio: 14px`/);
+  assert.match(md, /\*\*En todas las páginas:\*\*[^\n]*`cabecera`/);
+  assert.match(md, /\*\*Solo en `catalogo\.html`:\*\*/);
+  assert.match(md, /`tarjeta-producto`/);
+  assert.match(md, /@media \(max-width: 640px\)/);
+  assert.match(md, /Partí de él y no pierdas lo que ya funciona/);
+  // Los archivos subidos, con su link y su código.
+  assert.ok(md.includes(recurso.url));
+  assert.match(md, /@font-face \{/);
+});
+
+test('instrucciones-ia: variables, puntos de corte, clases y atributos salen de lo que la tienda tiene', () => {
+  const css = '/* x */\n:root {\n  --acento: #18181b; /* c */\n  --fondo: #fff;\n  --e1: 4px; --t-sm: .875rem;\n  --radio: 14px;\n}\n@media (max-width: 640px) { a { b: c } } @media (min-width: 760px) { a { b: c } } @media (hover: hover) { a {} } @media (max-width: 640px) { d {} }';
+  const html = '<html><head><style>:root { --acento: #9a3412; --logo-alto: 40px; --fuente-titulos: "Playfair Display", serif; }</style></head><body data-tarjeta="borde" data-x class="js-anima a"><div class="b c">1</div></body></html>';
+  const { propias, deSiempre } = leerVariables(css, html);
+  assert.deepEqual(propias, [['--acento', '#9a3412'], ['--fuente-titulos', '"Playfair Display", serif']], 'las propias de la tienda, sin el ruido (--logo-alto)');
+  assert.deepEqual(deSiempre, [['--fondo', '#fff'], ['--radio', '14px']], 'las de siempre, sin las propias, sin los comentarios y sin la escala de espacios');
+  assert.deepEqual(puntosDeCorte(css), [640, 760]);
+  assert.deepEqual(atributosDelBody(html), ['data-tarjeta="borde"', 'data-x']);
+  assert.deepEqual(atributosDelBody('<body class="x">'), []);
+  const { comunes, propias: porPagina } = clasesPorPagina([
+    { archivo: 'uno.html', html: '<head class="no"></head><body><p class="a b js-anima"></p><i class="solo-uno"></i></body>' },
+    { archivo: 'dos.html', html: '<body><p class="b a"></p><i class="solo-dos"></i></body>' },
+  ]);
+  assert.deepEqual(comunes, ['a', 'b']);
+  assert.deepEqual(porPagina, [{ archivo: 'uno.html', clases: ['solo-uno'] }, { archivo: 'dos.html', clases: ['solo-dos'] }]);
 });
 
 test('sin CSS propio, mi-estilo.css viene vacío con una guía; sin productos no hay ficha', async () => {
   const t = await tienda({ css: '', productos: false });
   const { archivos } = await descargar(t);
-  assert.deepEqual(Object.keys(archivos).sort(), ['LEEME.txt', 'catalogo.html', 'mi-estilo.css', 'portada.html', 'tienda.css']);
+  assert.deepEqual(Object.keys(archivos).sort(), ['INSTRUCCIONES-IA.md', 'LEEME.txt', 'catalogo.html', 'mi-estilo.css', 'portada.html', 'tienda.css']);
   assert.match(archivos['mi-estilo.css'], /^\/\* Tu CSS propio/);
   assert.match(archivos['LEEME.txt'], /vacío: escribí tu CSS acá/);
 });

@@ -463,7 +463,7 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
     const tienda = await buscarTienda(db, tiendaId);
     let zip;
     try {
-      zip = await generarPlantillaDeCss({ db, vidriera, req, res, tienda, origen: urlPublicaDeTienda(req, config, tienda), cssPropio: (await leerAjustes(db, tiendaId)).cssPropio });
+      zip = await generarPlantillaDeCss({ db, vidriera, req, res, tienda, origen: urlPublicaDeTienda(req, config, tienda), cssPropio: (await leerAjustes(db, tiendaId)).cssPropio, recursos: await listarRecursos(config.dirSubidas, tiendaId) });
     } catch (error) {
       console.error('No se pudo armar la plantilla:', error);
       return volver('No pudimos armar la plantilla. Probá de nuevo en un momento.');
