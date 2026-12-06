@@ -54,7 +54,7 @@ async function tienda(nivel = 'acompanado') {
   // Diseñar solo edita con el diseño dinámico en uso (ver diseno-activo.js).
   await actualizarAjustes(db, creada.id, { disenoActivo: 'dinamico' });
   // Con productos (y uno destacado) la vidriera dibuja los destacados y el catálogo.
-  const { productos } = interpretarHoja([['SKU', 'Nombre', 'Precio', 'Stock'], ['TAZA', 'Taza', 1500, 10], ['MATE', 'Mate', 2500, 10]]);
+  const { productos } = interpretarHoja([['ID', 'Nombre', 'Precio', 'Stock'], ['TAZA', 'Taza', 1500, 10], ['MATE', 'Mate', 2500, 10]]);
   await aplicarImportacion(db, creada.id, productos);
   await db.prepare("UPDATE productos SET destacado = 1 WHERE tienda_id = ? AND nombre = 'Taza'").run(creada.id);
   const nav = crearNavegador(`http://127.0.0.1:${puerto}`);

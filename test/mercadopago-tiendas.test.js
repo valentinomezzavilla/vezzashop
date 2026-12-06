@@ -180,7 +180,7 @@ async function tienda({ conectada = true, mercadopago = true, avisosMail = false
   contador++;
   const slug = `tienda-mp-${contador}`;
   const { tienda: creada, clave } = await crearTienda(db, { nombre: `Nube ${contador}`, email: `${slug}@ejemplo.com`, slug });
-  const { productos } = interpretarHoja([['SKU', 'Nombre', 'Precio', 'Stock'], ['TAZA', 'Taza', 1500, 100]]);
+  const { productos } = interpretarHoja([['ID', 'Nombre', 'Precio', 'Stock'], ['TAZA', 'Taza', 1500, 100]]);
   await aplicarImportacion(db, creada.id, productos);
   await actualizarAjustes(db, creada.id, {
     whatsapp: '5493511234567', emailContacto: 'hola@nube.com', pagoMercadopago: mercadopago, pagoTransferencia: true, transferenciaAlias: 'mi.alias.mp', avisosPedidoEmail: avisosMail,
@@ -201,7 +201,7 @@ async function tienda({ conectada = true, mercadopago = true, avisosMail = false
 
 const DIRECCION = { calle: 'Obispo Trejo 300', piso: '', ciudad: 'Córdoba', provincia: 'Córdoba', cp: '5000', referencias: '' };
 const camposCheckout = (t, { entrega, pago = 'mercadopago', email = 'lucia@correo.com', cantidad = 2 } = {}) => [
-  ['sku', 'TAZA'], ['cantidad', String(cantidad)], ['nombre', 'Lucía Gómez'], ['telefono', '351 123 4567'], ['email', email],
+  ['id', 'TAZA'], ['cantidad', String(cantidad)], ['nombre', 'Lucía Gómez'], ['telefono', '351 123 4567'], ['email', email],
   ['entrega', String(entrega ?? t.retiro)], ['pago', pago],
   ...Object.entries(DIRECCION),
 ];
@@ -480,7 +480,7 @@ test('con la cuenta conectada, confirmar el pedido manda al comprador a Mercado 
   assert.equal(pedido.mp.preferenciaId, preferencia.id);
   assert.equal(pedido.mp.initPoint, respuesta.location);
   // Todavía no se pagó: el pedido sigue "nuevo" y el stock está reservado.
-  assert.equal((await db.prepare("SELECT stock FROM variantes WHERE tienda_id = ? AND sku = 'TAZA'").get(t.tiendaId)).stock, 98);
+  assert.equal((await db.prepare("SELECT stock FROM variantes WHERE tienda_id = ? AND id_producto = 'TAZA'").get(t.tiendaId)).stock, 98);
 });
 
 test('el pago lleva las direcciones públicas (vuelta automática y aviso) cuando la tienda se ve en https', async () => {
@@ -512,14 +512,14 @@ test('sin la cuenta conectada, Mercado Pago sigue como antes: el pedido se crea 
   assert.ok(pagina.includes('Pedir el link de pago por WhatsApp'));
   assert.ok(!pagina.includes('Pagar con Mercado Pago</button>'));
   // El checkout no ofrece Mercado Pago "en línea".
-  const checkout = (await pedirConHost(puerto, t.host, '/checkout?sku=TAZA&cantidad=1')).cuerpo;
+  const checkout = (await pedirConHost(puerto, t.host, '/checkout?id=TAZA&cantidad=1')).cuerpo;
   assert.ok(!checkout.includes('te llevamos a Mercado Pago'.toLowerCase()) || checkout.includes('data-nota-mp hidden'));
   assert.ok(sp(checkout).includes('"enLinea":false'));
 });
 
 test('con la cuenta conectada el checkout lo dice, y con una entrega a coordinar Mercado Pago no se puede elegir (no hay monto final)', async () => {
   const t = await tienda();
-  const checkout = sp((await pedirConHost(puerto, t.host, '/checkout?sku=TAZA&cantidad=1')).cuerpo);
+  const checkout = sp((await pedirConHost(puerto, t.host, '/checkout?id=TAZA&cantidad=1')).cuerpo);
   assert.ok(checkout.includes('Pagás en el momento en Mercado Pago'));
   assert.ok(checkout.includes('"enLinea":true'));
   assert.ok(checkout.includes('data-sin-opcion'));

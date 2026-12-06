@@ -1583,7 +1583,7 @@ fieldset.campo legend { padding: 0; margin-bottom: .4rem; }
 .tabla-variantes th:last-child, .tabla-variantes td:last-child { padding-right: .5rem; width: 1%; }
 .tabla-variantes th { font-size: .72rem; }
 .tabla-variantes input { width: 100%; min-height: 34px; padding: 0 .55rem; font-size: .875rem; min-width: 58px; border-radius: 7px; }
-.tabla-variantes .entrada-sku { min-width: 104px; }
+.tabla-variantes .entrada-id { min-width: 104px; }
 .tabla-variantes .entrada-precio { min-width: 78px; }
 .tabla-variantes .entrada-stock { min-width: 52px; }
 .tabla-variantes [data-fila] { animation: aviso-entrar 220ms var(--suave) backwards; }
@@ -2026,9 +2026,9 @@ fieldset.campo legend { padding: 0; margin-bottom: .4rem; }
     border: 1px solid var(--borde); border-radius: 10px; background: var(--superficie-solida);
   }
   .tabla-variantes .fila-variante td { flex: 1 1 72px; min-width: 0; padding: 0; }
-  .tabla-variantes .fila-variante .celda-sku { flex-basis: 100%; }
+  .tabla-variantes .fila-variante .celda-id { flex-basis: 100%; }
   .tabla-variantes .fila-variante .celda-quitar { flex: 0 0 auto; width: auto; }
-  .tabla-variantes input, .tabla-variantes .entrada-sku, .tabla-variantes .entrada-precio, .tabla-variantes .entrada-stock { min-width: 0; min-height: 44px; font-size: 1rem; }
+  .tabla-variantes input, .tabla-variantes .entrada-id, .tabla-variantes .entrada-precio, .tabla-variantes .entrada-stock { min-width: 0; min-height: 44px; font-size: 1rem; }
   .tabla-variantes .fila-con-error { border-color: var(--error-borde); margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
   .tabla-variantes .fila-errores { display: block; margin-bottom: .6rem; padding: .5rem .9rem; border: 1px solid var(--error-borde); border-top: 0; border-radius: 0 0 10px 10px; background: var(--error-fondo); }
   .tabla-variantes .fila-errores td { padding: 0 !important; background: none; }
@@ -2934,3 +2934,6 @@ button.enlace:focus-visible { outline: none; border-radius: 4px; box-shadow: var
 .celda-elegir { display: inline-flex; align-items: center; margin-right: .75rem; }
 .celda-elegir input { width: 16px; height: 16px; margin: 0; accent-color: var(--primario); cursor: pointer; }
 .tabla-clientes td:first-child { display: flex; align-items: center; }
+
+/* Carga masiva: el aviso de abajo no pega con la tarjeta de IDs generados. */
+.tarjeta + .ayuda { margin-top: 1rem; }

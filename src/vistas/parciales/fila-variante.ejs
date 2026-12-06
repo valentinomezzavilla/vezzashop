@@ -5,9 +5,9 @@
       <input type="text" name="valor<%= n + 1 %>" value="<%= v.valores[n] ?? '' %>" maxlength="60" aria-label="<%= atributos[n] || `Variante ${n + 1}` %>" data-valor="<%= n %>">
     </td>
   <% } %>
-  <td class="celda-sku" data-etiqueta="SKU">
+  <td class="celda-id" data-etiqueta="ID">
     <input type="hidden" name="varianteId" value="<%= v.id %>">
-    <input type="text" name="sku" value="<%= v.sku %>" maxlength="64" aria-label="SKU" class="entrada-sku" data-campo="sku">
+    <input type="text" name="idProducto" value="<%= v.idProducto %>" maxlength="64" aria-label="ID" class="entrada-id" data-campo="idProducto">
   </td>
   <td data-etiqueta="Precio"><input type="text" name="precio" value="<%= v.precio %>" inputmode="decimal" aria-label="Precio" class="entrada-precio" data-campo="precio"></td>
   <td data-etiqueta="Oferta"><input type="text" name="precioPromocional" value="<%= v.precioPromocional %>" inputmode="decimal" aria-label="Precio de oferta" class="entrada-precio" data-campo="precioPromocional"></td>

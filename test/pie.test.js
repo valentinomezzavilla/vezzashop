@@ -39,7 +39,7 @@ const pie = async (slug) => {
 test('el pie junta categorías y contacto en botones en fila, con las redes y la dirección en el bloque de la marca', async () => {
   const { tienda } = await crearTienda(db, { nombre: 'Pie Completo', email: 'piecompleto@ejemplo.com' });
   const { productos } = interpretarHoja([
-    ['SKU', 'Nombre', 'Precio', 'Stock', 'Categorías'],
+    ['ID', 'Nombre', 'Precio', 'Stock', 'Categorías'],
     ['R-1', 'Remera', 10000, 5, 'Ropa'],
     ['P-1', 'Pelota', 20000, 5, 'Deportes'],
   ]);

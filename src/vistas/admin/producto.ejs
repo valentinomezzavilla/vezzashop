@@ -104,7 +104,7 @@
               <% for (let n = 0; n < maxAtributos; n++) { %>
                 <th scope="col" data-columna-valor="<%= n %>"<%= atributo(n) ? '' : ' hidden' %>><%= atributo(n) || `Variante ${n + 1}` %></th>
               <% } %>
-              <th scope="col">SKU</th>
+              <th scope="col">ID</th>
               <th scope="col">Precio</th>
               <th scope="col">Oferta <span class="opcional">(opc.)</span></th>
               <th scope="col">Stock</th>
@@ -119,7 +119,7 @@
         </table>
       </div>
       <template data-plantilla-fila>
-        <%- include('../parciales/fila-variante', { v: { id: '', sku: '', valores: [], precio: '', precioPromocional: '', stock: '0' }, i: 'NUEVA', maxAtributos, atributos: f.atributos, erroresFila: null }) %>
+        <%- include('../parciales/fila-variante', { v: { id: '', idProducto: '', valores: [], precio: '', precioPromocional: '', stock: '0' }, i: 'NUEVA', maxAtributos, atributos: f.atributos, erroresFila: null }) %>
       </template>
       <div class="acciones acciones-variantes">
         <button class="boton boton-secundario boton-chico" type="button" data-agregar-fila><%- icono('mas', { tamano: 16 }) %> Agregar variante</button>

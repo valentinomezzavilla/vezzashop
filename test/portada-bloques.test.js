@@ -219,13 +219,13 @@ async function tienda({ entrar = false } = {}) {
   await db.prepare('UPDATE tiendas SET plan_id = ? WHERE id = ?').run(planId, creada.id);
   await actualizarAjustes(db, creada.id, { disenoActivo: 'dinamico', whatsapp: '5491122334455' });
   const { productos } = interpretarHoja([
-    ['SKU', 'Nombre', 'Precio', 'Stock', 'Categorías'],
+    ['ID', 'Nombre', 'Precio', 'Stock', 'Categorías'],
     ['TAZA', 'Taza de cerámica', 1500, 10, 'Tazas'],
     ['TAZA2', 'Taza grande', 1800, 10, 'Tazas'],
     ['MATE', 'Mate de calabaza', 2500, 10, 'Mates'],
   ]);
   await aplicarImportacion(db, creada.id, productos);
-  await db.prepare("UPDATE productos SET destacado = 1 WHERE tienda_id = ? AND sku = 'TAZA'").run(creada.id).catch(() => {});
+  await db.prepare("UPDATE productos SET destacado = 1 WHERE tienda_id = ? AND id_producto = 'TAZA'").run(creada.id).catch(() => {});
   const categorias = Object.fromEntries((await db.prepare('SELECT id, nombre FROM categorias WHERE tienda_id = ?').all(creada.id)).map((c) => [c.nombre, String(c.id)]));
   let nav = null;
   if (entrar) {

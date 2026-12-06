@@ -61,7 +61,7 @@ const escaparLike = (texto) => texto.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 // Arma el SELECT de productos visibles con todos los filtros posibles. Devuelve { sql, parametros }.
 //  - categoriaId: esa categoría y sus subcategorías. categoriaIds: cualquiera de esas (sin subcategorías).
-//  - busqueda: cada palabra tiene que aparecer en el nombre, la marca o algún SKU. Sin importar tildes.
+//  - busqueda: cada palabra tiene que aparecer en el nombre, la marca o algún ID. Sin importar tildes.
 //  - conStock, enOferta, precioMin/precioMax (centavos, sobre el precio final más bajo), excluirSlug.
 //  - sinStock: el ajuste de la tienda; con 'ocultar' los productos sin stock no salen (igual que conStock).
 function consultaVisibles(tiendaId, opciones) {
@@ -89,7 +89,7 @@ function consultaVisibles(tiendaId, opciones) {
   for (const palabra of busqueda.split(/\s+/).map(slugificar).filter(Boolean).slice(0, 6)) {
     const patron = `%${escaparLike(palabra)}%`;
     donde.push(`(p.slug LIKE ? ESCAPE '\\' OR slugificar(p.marca) LIKE ? ESCAPE '\\'
-      OR exists (SELECT 1 FROM variantes b WHERE b.producto_id = p.id AND lower(b.sku) LIKE ? ESCAPE '\\'))`);
+      OR exists (SELECT 1 FROM variantes b WHERE b.producto_id = p.id AND lower(b.id_producto) LIKE ? ESCAPE '\\'))`);
     parametros.push(patron, patron, patron);
   }
   if (conStock || sinStock === 'ocultar') tener.push('sum(v.stock) > 0');
@@ -157,19 +157,19 @@ export async function productosRelacionados(db, tiendaId, { slug, categoriaIds, 
 }
 
 // Datos frescos de las variantes del carrito (solo de productos visibles). Las que ya no existen no vuelven.
-export async function variantesParaCarrito(db, tiendaId, skus) {
-  if (skus.length === 0) return [];
+export async function variantesParaCarrito(db, tiendaId, ids) {
+  if (ids.length === 0) return [];
   return (await db
     .prepare(
-      `SELECT v.sku, v.stock, v.precio_centavos AS precio, coalesce(v.precio_promocional_centavos, v.precio_centavos) AS "precioFinal",
+      `SELECT v.id_producto AS "idProducto", v.stock, v.precio_centavos AS precio, coalesce(v.precio_promocional_centavos, v.precio_centavos) AS "precioFinal",
               v.valor1, v.valor2, v.valor3, p.atributo1, p.atributo2, p.atributo3, p.nombre, p.slug,
               (SELECT archivo FROM producto_fotos f WHERE f.producto_id = p.id ORDER BY f.orden, f.id LIMIT 1) AS foto
        FROM variantes v JOIN productos p ON p.id = v.producto_id
-       WHERE v.tienda_id = ? AND p.visible = 1 AND v.sku IN (${skus.map(() => '?').join(', ')})`,
+       WHERE v.tienda_id = ? AND p.visible = 1 AND v.id_producto IN (${ids.map(() => '?').join(', ')})`,
     )
-    .all(tiendaId, ...skus))
+    .all(tiendaId, ...ids))
     .map((v) => ({
-      sku: v.sku,
+      idProducto: v.idProducto,
       stock: v.stock,
       precio: v.precio,
       precioFinal: v.precioFinal,
@@ -196,13 +196,13 @@ export async function productoVisible(db, tiendaId, slug) {
   const atributos = [producto.atributo1, producto.atributo2, producto.atributo3].filter((a) => a !== null);
   const variantes = (await db
     .prepare(
-      `SELECT sku, valor1, valor2, valor3, precio_centavos AS precio,
+      `SELECT id_producto AS "idProducto", valor1, valor2, valor3, precio_centavos AS precio,
               precio_promocional_centavos AS "precioPromocional", stock
        FROM variantes WHERE producto_id = ? ORDER BY id`,
     )
     .all(producto.id))
     .map((v) => ({
-      sku: v.sku,
+      idProducto: v.idProducto,
       valores: [v.valor1, v.valor2, v.valor3].slice(0, atributos.length),
       precio: v.precio,
       precioPromocional: v.precioPromocional,

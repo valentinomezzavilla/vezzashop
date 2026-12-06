@@ -38,13 +38,13 @@ after(() => servidor.close());
 
 const vidriera = (slug, ruta) => pedirConHost(puerto, `${slug}.localhost`, ruta);
 const comprar = (slug, campos, headers) => enviarConHost(puerto, `${slug}.localhost`, '/checkout', campos, headers);
-const stockDe = async (tiendaId, sku) => (await db.prepare('SELECT stock FROM variantes WHERE tienda_id = ? AND sku = ?').get(tiendaId, sku)).stock;
+const stockDe = async (tiendaId, id_producto) => (await db.prepare('SELECT stock FROM variantes WHERE tienda_id = ? AND id_producto = ?').get(tiendaId, id_producto)).stock;
 
 // Tienda con productos y el panel abierto. Buzo $30.000 (stock 3), Gorra $5.000 (stock 1).
 async function tienda(slug) {
   const { tienda: creada, clave } = await crearTienda(db, { nombre: slug, email: `${slug}@ejemplo.com` });
   const { productos, errores } = interpretarHoja([
-    ['SKU', 'Nombre', 'Precio', 'Stock', 'Atributo 1', 'Valor 1'],
+    ['ID', 'Nombre', 'Precio', 'Stock', 'Atributo 1', 'Valor 1'],
     ['BUZO-M', 'Buzo', 30000, 3, 'Talle', 'M'],
     ['GORRA', 'Gorra', 5000, 1, null, null],
   ]);
@@ -119,10 +119,10 @@ test('Mercado Pago en línea: que el costo se coordine depende de la provincia',
 });
 
 test('leerItems junta repetidos, ignora basura y pone topes', async () => {
-  assert.deepEqual(leerItems({ sku: ['A', 'B', 'A', '', 'C'], cantidad: ['2', '1', '3', '5', 'x'] }), [
-    { sku: 'A', cantidad: 5 }, { sku: 'B', cantidad: 1 },
+  assert.deepEqual(leerItems({ id: ['A', 'B', 'A', '', 'C'], cantidad: ['2', '1', '3', '5', 'x'] }), [
+    { idProducto: 'A', cantidad: 5 }, { idProducto: 'B', cantidad: 1 },
   ]);
-  assert.deepEqual(leerItems({ sku: 'A', cantidad: '999' }), [{ sku: 'A', cantidad: 50 }]);
+  assert.deepEqual(leerItems({ id: 'A', cantidad: '999' }), [{ idProducto: 'A', cantidad: 50 }]);
   assert.deepEqual(leerItems({}), []);
 });
 
@@ -159,7 +159,7 @@ test('validarMetodoEntrega pide el costo salvo que se coordine después', async 
 test('sin formas de entrega y pago no hay checkout: el carrito sigue por WhatsApp', async () => {
   const { tiendaId } = await tienda('sinconfigurar');
   (await actualizarAjustes(db, tiendaId, { whatsapp: '5493511234567' }));
-  assert.equal((await vidriera('sinconfigurar', '/checkout?sku=GORRA&cantidad=1')).location, '/');
+  assert.equal((await vidriera('sinconfigurar', '/checkout?id=GORRA&cantidad=1')).location, '/');
   const ficha = (await vidriera('sinconfigurar', '/producto/gorra')).cuerpo;
   assert.match(ficha, /Enviar pedido por WhatsApp/);
   assert.doesNotMatch(ficha, /data-carrito-checkout/);
@@ -179,23 +179,23 @@ test('con entrega y pago configurados, el carrito lleva al checkout (aunque la t
 test('el checkout muestra lo del carrito con precios de la base y ajusta lo que no tiene stock', async () => {
   const { nav } = await tienda('vercheckout');
   await configurar(nav);
-  const { status, cuerpo, headers } = await vidriera('vercheckout', '/checkout?sku=BUZO-M&cantidad=5&sku=NO-EXISTE&cantidad=1');
+  const { status, cuerpo, headers } = await vidriera('vercheckout', '/checkout?id=BUZO-M&cantidad=5&id=NO-EXISTE&cantidad=1');
   assert.equal(status, 200);
   assert.equal(headers['cache-control'], 'private, no-store');
   assert.match(cuerpo, /<meta name="robots" content="noindex">/);
   assert.match(cuerpo, /De Buzo quedan 3: ajustamos la cantidad/);
   assert.match(cuerpo, /Un producto ya no tiene stock y lo sacamos/);
-  assert.match(cuerpo, /name="sku" value="BUZO-M"><input type="hidden" name="cantidad" value="3">/);
+  assert.match(cuerpo, /name="id" value="BUZO-M"><input type="hidden" name="cantidad" value="3">/);
   assert.match(cuerpo, /3 × \$\s30\.000,00 · Talle M/);
   assert.match(cuerpo, /Retiro en el local[\s\S]*Moto en Córdoba Capital[\s\S]*Todo el país[\s\S]*A coordinar/);
   assert.doesNotMatch(cuerpo, /Gratis desde/, 'con $90.000 ya llegó al envío gratis: no hace falta avisarlo');
-  assert.match((await vidriera('vercheckout', '/checkout?sku=GORRA&cantidad=1')).cuerpo, /Gratis desde \$\s60\.000,00/);
+  assert.match((await vidriera('vercheckout', '/checkout?id=GORRA&cantidad=1')).cuerpo, /Gratis desde \$\s60\.000,00/);
   assert.match(cuerpo, /Transferencia bancaria <span class="beneficio-off">10% off/);
 
   // $90.000 ya pasa el "gratis desde" de la moto.
   const datos = JSON.parse(cuerpo.match(/<script type="application\/json" id="datos-checkout">([^<]+)<\/script>/)[1]);
   assert.equal(datos.subtotal, 9000000);
-  assert.deepEqual(datos.carrito, [{ sku: 'BUZO-M', cantidad: 3 }]);
+  assert.deepEqual(datos.carrito, [{ idProducto: 'BUZO-M', cantidad: 3 }]);
   assert.match(cuerpo, /data-entrega-costo="\d+">Gratis</, 'la moto ya sale gratis');
 
   const vacio = (await vidriera('vercheckout', '/checkout')).cuerpo;
@@ -207,7 +207,7 @@ test('comprar con envío y transferencia: crea el pedido, descuenta stock y mues
   const { nav, tiendaId } = await tienda('compra');
   const ids = await configurar(nav);
   const respuesta = await comprar('compra', [
-    ['sku', 'BUZO-M'], ['cantidad', '1'], ['sku', 'GORRA'], ['cantidad', '1'],
+    ['id', 'BUZO-M'], ['cantidad', '1'], ['id', 'GORRA'], ['cantidad', '1'],
     ...Object.entries(CLIENTE), ...Object.entries(DIRECCION),
     ['entrega', ids['Moto en Córdoba Capital']], ['pago', 'transferencia'], ['notas', 'Tocar timbre'],
     // Lo que mande el navegador sobre precios no se usa.
@@ -243,7 +243,7 @@ test('comprar con envío y transferencia: crea el pedido, descuenta stock y mues
   assert.equal((await vidriera('compra', '/pedido/inventado-1234567890')).status, 404);
 
   // El segundo pedido de la tienda es el #2.
-  const otro = await comprar('compra', [['sku', 'BUZO-M'], ['cantidad', '1'], ...Object.entries(CLIENTE), ['entrega', ids['Retiro en el local']], ['pago', 'efectivo']]);
+  const otro = await comprar('compra', [['id', 'BUZO-M'], ['cantidad', '1'], ...Object.entries(CLIENTE), ['entrega', ids['Retiro en el local']], ['pago', 'efectivo']]);
   assert.equal(otro.status, 303);
   const segundo = (await db.prepare('SELECT numero, descuento_porcentaje, envio_centavos, direccion_calle FROM pedidos WHERE token = ?').get(otro.location.match(/\/pedido\/([\w-]+)/)[1]));
   assert.deepEqual({ ...segundo }, { numero: 2, descuento_porcentaje: 5, envio_centavos: 0, direccion_calle: '' }, 'el retiro no guarda dirección');
@@ -253,7 +253,7 @@ test('con datos que faltan no se crea nada y se marca qué revisar', async () =>
   const { nav, tiendaId } = await tienda('incompleta');
   const ids = await configurar(nav);
   const respuesta = await comprar('incompleta', [
-    ['sku', 'BUZO-M'], ['cantidad', '2'], ['nombre', 'Lu'], ['telefono', '12'],
+    ['id', 'BUZO-M'], ['cantidad', '2'], ['nombre', 'Lu'], ['telefono', '12'],
     ['entrega', ids['Moto en Córdoba Capital']], ['pago', 'transferencia'], ['calle', ''],
   ]);
   assert.equal(respuesta.status, 400);
@@ -270,7 +270,7 @@ test('el efectivo solo con entregas que lo aceptan', async () => {
   const { nav } = await tienda('efectivo');
   const ids = await configurar(nav);
   const respuesta = await comprar('efectivo', [
-    ['sku', 'GORRA'], ['cantidad', '1'], ...Object.entries(CLIENTE), ...Object.entries(DIRECCION),
+    ['id', 'GORRA'], ['cantidad', '1'], ...Object.entries(CLIENTE), ...Object.entries(DIRECCION),
     ['entrega', ids['Moto en Córdoba Capital']], ['pago', 'efectivo'],
   ]);
   assert.equal(respuesta.status, 400);
@@ -280,7 +280,7 @@ test('el efectivo solo con entregas que lo aceptan', async () => {
 test('si el stock cambió mientras tanto, no se crea el pedido y se avisa', async () => {
   const { nav, tiendaId } = await tienda('carrera');
   const ids = await configurar(nav);
-  const campos = [['sku', 'GORRA'], ['cantidad', '1'], ...Object.entries(CLIENTE), ['entrega', ids['Retiro en el local']], ['pago', 'transferencia']];
+  const campos = [['id', 'GORRA'], ['cantidad', '1'], ...Object.entries(CLIENTE), ['entrega', ids['Retiro en el local']], ['pago', 'transferencia']];
   assert.equal((await comprar('carrera', campos)).status, 303);
   const segundo = await comprar('carrera', campos);
   assert.equal(segundo.status, 400);
@@ -292,7 +292,7 @@ test('si el stock cambió mientras tanto, no se crea el pedido y se avisa', asyn
 test('no se aceptan pedidos desde otro sitio ni de robots', async () => {
   const { nav, tiendaId } = await tienda('protegida');
   const ids = await configurar(nav);
-  const campos = [['sku', 'BUZO-M'], ['cantidad', '1'], ...Object.entries(CLIENTE), ['entrega', ids['Retiro en el local']], ['pago', 'transferencia']];
+  const campos = [['id', 'BUZO-M'], ['cantidad', '1'], ...Object.entries(CLIENTE), ['entrega', ids['Retiro en el local']], ['pago', 'transferencia']];
   assert.equal((await comprar('protegida', campos, { origin: 'https://otro-sitio.com' })).status, 403);
   assert.equal((await comprar('protegida', [...campos, ['sitio', 'https://spam.com']])).location, '/');
   assert.equal((await db.prepare('SELECT count(*) AS n FROM pedidos WHERE tienda_id = ?').get(tiendaId)).n, 0);
@@ -305,7 +305,7 @@ test('el panel lista los pedidos, los avanza de estado y al cancelar devuelve el
   const { nav, tiendaId } = await tienda('panelpedidos');
   const ids = await configurar(nav);
   const respuesta = await comprar('panelpedidos', [
-    ['sku', 'BUZO-M'], ['cantidad', '2'], ...Object.entries(CLIENTE), ['entrega', ids['Retiro en el local']], ['pago', 'transferencia'],
+    ['id', 'BUZO-M'], ['cantidad', '2'], ...Object.entries(CLIENTE), ['entrega', ids['Retiro en el local']], ['pago', 'transferencia'],
   ]);
   const token = respuesta.location.match(/\/pedido\/([\w-]+)/)[1];
   const { id } = (await db.prepare('SELECT id FROM pedidos WHERE token = ?').get(token));
@@ -342,7 +342,7 @@ test('el panel lista los pedidos, los avanza de estado y al cancelar devuelve el
 test('una tienda no ve ni toca los pedidos ni las entregas de otra', async () => {
   const duenia = await tienda('duenia');
   const ids = await configurar(duenia.nav);
-  const respuesta = await comprar('duenia', [['sku', 'BUZO-M'], ['cantidad', '1'], ...Object.entries(CLIENTE), ['entrega', ids['Retiro en el local']], ['pago', 'transferencia']]);
+  const respuesta = await comprar('duenia', [['id', 'BUZO-M'], ['cantidad', '1'], ...Object.entries(CLIENTE), ['entrega', ids['Retiro en el local']], ['pago', 'transferencia']]);
   const { id } = (await db.prepare('SELECT id FROM pedidos WHERE token = ?').get(respuesta.location.match(/\/pedido\/([\w-]+)/)[1]));
 
   const intrusa = await tienda('intrusa');
@@ -415,13 +415,13 @@ test('el checkout cobra el envío según la provincia elegida', async () => {
     [campo('Córdoba')]: '4500', [campo('Tierra del Fuego')]: '12000',
   });
   const correo = (await listarMetodosEntrega(db, tiendaId)).find((e) => e.nombre === 'Correo a provincias');
-  const pagina = (await vidriera('porprov', '/checkout?sku=BUZO-M&cantidad=1')).cuerpo;
+  const pagina = (await vidriera('porprov', '/checkout?id=BUZO-M&cantidad=1')).cuerpo;
   assert.match(pagina, new RegExp(`data-entrega-costo="${correo.id}">Según provincia<`));
   const datos = JSON.parse(pagina.match(/<script type="application\/json" id="datos-checkout">([^<]+)<\/script>/)[1]);
   assert.deepEqual(datos.entregas.find((e) => e.id === String(correo.id)).preciosProvincia, { Córdoba: 450000, 'Tierra del Fuego': 1200000 });
 
   const comprarEn = (provincia) => comprar('porprov', [
-    ['sku', 'BUZO-M'], ['cantidad', '1'], ...Object.entries(CLIENTE), ...Object.entries({ ...DIRECCION, provincia }),
+    ['id', 'BUZO-M'], ['cantidad', '1'], ...Object.entries(CLIENTE), ...Object.entries({ ...DIRECCION, provincia }),
     ['entrega', String(correo.id)], ['pago', 'transferencia'],
   ]);
   const envioDe = async (provincia) => {
@@ -435,7 +435,7 @@ test('el checkout cobra el envío según la provincia elegida', async () => {
   assert.match(sinProvincia.cuerpo, /Elegí la provincia/);
   assert.equal((await comprarEn('Narnia')).status, 400, 'una provincia inventada se rechaza');
   const conError = await comprar('porprov', [
-    ['sku', 'BUZO-M'], ['cantidad', '1'], ['nombre', 'Lu'], ['telefono', '12'], ...Object.entries({ ...DIRECCION, provincia: 'Córdoba' }),
+    ['id', 'BUZO-M'], ['cantidad', '1'], ['nombre', 'Lu'], ['telefono', '12'], ...Object.entries({ ...DIRECCION, provincia: 'Córdoba' }),
     ['entrega', String(correo.id)], ['pago', 'transferencia'],
   ]);
   assert.equal(conError.status, 400);
@@ -455,9 +455,9 @@ test('con precios por provincia, el aviso "Gratis desde" no aparece si la compra
     tipo: 'domicilio', nombre: 'Correo con tabla', costo: '8000', gratisDesde: '20000', activo: '1', [campo('Córdoba')]: '4500',
   });
   const correo = (await listarMetodosEntrega(db, tiendaId)).find((e) => e.nombre === 'Correo con tabla');
-  const compraChica = (await vidriera('gratisprov', '/checkout?sku=GORRA&cantidad=1')).cuerpo;
+  const compraChica = (await vidriera('gratisprov', '/checkout?id=GORRA&cantidad=1')).cuerpo;
   assert.match(compraChica, /Gratis desde \$\s20\.000,00/, 'con $5.000 todavía no llegó: se avisa');
-  const compraGrande = (await vidriera('gratisprov', '/checkout?sku=BUZO-M&cantidad=1')).cuerpo;
+  const compraGrande = (await vidriera('gratisprov', '/checkout?id=BUZO-M&cantidad=1')).cuerpo;
   assert.match(compraGrande, new RegExp(`data-entrega-costo="${correo.id}">Según provincia<`));
   assert.doesNotMatch(compraGrande, /Gratis desde \$\s20\.000,00/, 'con $30.000 ya llegó: no se avisa');
 });

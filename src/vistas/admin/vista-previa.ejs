@@ -41,12 +41,45 @@
     <div class="dato dato-destacado"><strong data-dato="variantes-nuevas"><%= resumen.variantesNuevas %></strong><span>variantes nuevas</span></div>
     <div class="dato"><strong data-dato="variantes-actualizadas"><%= resumen.variantesActualizadas %></strong><span>variantes a actualizar</span></div>
     <div class="dato"><strong data-dato="fotos-nuevas"><%= resumen.fotosNuevas %></strong><span>fotos a agregar</span></div>
+    <div class="dato"><strong data-dato="stock-sumado"><%= resumen.stockSumado %></strong><span>unidades de stock a sumar</span></div>
   </section>
+  <% const aGenerar = idsGenerados.length > 0; %>
+  <% if (resumen.stockSumado > 0) { %>
+    <p class="ayuda" data-aviso="stock-sumado">Los IDs que ya existen no se duplican: se le suman <strong><%= resumen.stockSumado %></strong> unidad<%= resumen.stockSumado === 1 ? '' : 'es' %> de stock al que tienen hoy. Si subís dos veces el mismo archivo, el stock se suma dos veces.</p>
+  <% } %>
+  <% if (aGenerar) { %>
+    <section class="tarjeta" data-seccion="ids-generados">
+      <div class="tarjeta-titulo">
+        <span class="tarjeta-titulo-icono" aria-hidden="true"><%- icono('alerta') %></span>
+        <div>
+          <h2><%= faltaColumnaId ? 'Tu archivo no tiene la columna ID' : `Hay ${idsGenerados.length} fila${idsGenerados.length === 1 ? '' : 's'} sin ID` %></h2>
+          <p class="texto-suave">El ID es obligatorio: con él reconocemos cada variante y evitamos duplicar productos. Podemos generarlo por vos (nombre + valores). Si la variante ya existe en tu tienda, usamos su ID de siempre y se le suma el stock.</p>
+        </div>
+      </div>
+      <div class="tabla-contenedor">
+        <table class="tabla">
+          <thead><tr><th scope="col">Fila</th><th scope="col">Producto</th><th scope="col">ID</th><th scope="col">Qué pasa</th></tr></thead>
+          <tbody>
+          <% for (const g of idsGenerados.slice(0, 50)) { %>
+            <tr>
+              <td class="celda-fila">Fila <%= g.fila %></td>
+              <td class="celda-envolver"><%= g.producto %><% if (g.valores.length) { %> <span class="texto-suave">(<%= g.valores.join(' / ') %>)</span><% } %></td>
+              <td><code><%= g.idProducto %></code></td>
+              <td><%= g.existente ? 'Ya existe: se suma el stock' : 'Variante nueva' %></td>
+            </tr>
+          <% } %>
+          </tbody>
+        </table>
+      </div>
+      <% if (idsGenerados.length > 50) { %><p class="ayuda">Y <%= idsGenerados.length - 50 %> más.</p><% } %>
+    </section>
+  <% } %>
   <p class="ayuda">Las celdas vacías no cambian lo que ya está cargado. Los productos que no están en el archivo quedan como están.</p>
   <div class="acciones">
     <form method="post" action="/admin/importar/confirmar">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
-      <button class="boton boton-grande" type="submit"><%- icono('check', { tamano: 18 }) %> Confirmar importación</button>
+      <% if (aGenerar) { %><input type="hidden" name="generarIds" value="1"><% } %>
+      <button class="boton boton-grande" type="submit"><%- icono('check', { tamano: 18 }) %> <%= aGenerar ? 'Generar los IDs y confirmar importación' : 'Confirmar importación' %></button>
     </form>
     <a class="boton boton-fantasma boton-grande" href="/admin/importar">Cancelar</a>
   </div>

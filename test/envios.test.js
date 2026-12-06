@@ -67,7 +67,7 @@ async function tienda() {
   contador++;
   const slug = `tienda-envios-${contador}`;
   const { tienda: creada, clave } = await crearTienda(db, { nombre: `Nube ${contador}`, email: `${slug}@ejemplo.com`, slug });
-  const { productos } = interpretarHoja([['SKU', 'Nombre', 'Precio', 'Stock'], ['TAZA', 'Taza', 1500, 100]]);
+  const { productos } = interpretarHoja([['ID', 'Nombre', 'Precio', 'Stock'], ['TAZA', 'Taza', 1500, 100]]);
   await aplicarImportacion(db, creada.id, productos);
   await actualizarAjustes(db, creada.id, { whatsapp: '5493511234567', emailContacto: 'hola@nube.com', direccion: 'Av. Colón 1234, Córdoba' });
   const nav = crearNavegador(`http://127.0.0.1:${puerto}`);
@@ -80,7 +80,7 @@ const SIN_DIRECCION = { calle: '', piso: '', ciudad: '', provincia: '', cp: '', 
 
 // Un pedido a domicilio (por defecto, paga por transferencia y dejó su email).
 async function pedidoADomicilio(tiendaId, { pago = 'transferencia', email = 'lucia@correo.com', nombre = 'Lucía Gómez' } = {}) {
-  const { id, numero, token } = await crearPedido(db, tiendaId, [{ sku: 'TAZA', cantidad: 2 }], {
+  const { id, numero, token } = await crearPedido(db, tiendaId, [{ idProducto: 'TAZA', cantidad: 2 }], {
     cliente: { nombre, telefono: '351 123 4567', email },
     entrega: { tipo: 'domicilio', nombre: 'Moto en Córdoba', descripcion: '', costo: 450000, gratisDesde: null },
     direccion: DIRECCION,
@@ -91,7 +91,7 @@ async function pedidoADomicilio(tiendaId, { pago = 'transferencia', email = 'luc
 }
 
 async function pedidoConRetiro(tiendaId, { pago = 'efectivo' } = {}) {
-  const { id, numero, token } = await crearPedido(db, tiendaId, [{ sku: 'TAZA', cantidad: 1 }], {
+  const { id, numero, token } = await crearPedido(db, tiendaId, [{ idProducto: 'TAZA', cantidad: 1 }], {
     cliente: { nombre: 'Marcos Paz', telefono: '351 765 4321', email: 'marcos@correo.com' },
     entrega: { tipo: 'retiro', nombre: 'Retiro en el local', descripcion: '', costo: 0, gratisDesde: null },
     direccion: SIN_DIRECCION,

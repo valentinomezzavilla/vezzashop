@@ -366,7 +366,7 @@ test('suspender cierra la tienda a los compradores y deja el panel del cliente e
   const { nav } = await superadmin();
   const cliente = await altaDeCliente(nav, { planId: await nuevoPlan() });
   assert.equal((await vidriera(cliente.slug)).status, 200);
-  await cliente.panel.enviar('/admin/productos/nuevo', { nombre: 'Antes', sku: 'A-1', precio: '1000', stock: '1' });
+  await cliente.panel.enviar('/admin/productos/nuevo', { nombre: 'Antes', idProducto: 'A-1', precio: '1000', stock: '1' });
 
   const suspender = await nav.enviar(`/plataforma/clientes/${cliente.id}/suspender`, { motivo: 'Falta de pago de noviembre' }, { desde: `/plataforma/clientes/${cliente.id}` });
   assert.equal(suspender.status, 302);
@@ -378,7 +378,7 @@ test('suspender cierra la tienda a los compradores y deja el panel del cliente e
   assert.match(cerrada.cuerpo, /no está disponible por el momento/);
   assert.doesNotMatch(cerrada.cuerpo, /Falta de pago/);
   assert.equal((await vidriera(cliente.slug, '/producto/antes')).status, 503);
-  assert.equal((await vidriera(cliente.slug, '/api/carrito?skus=A-1')).status, 503);
+  assert.equal((await vidriera(cliente.slug, '/api/carrito?ids=A-1')).status, 503);
 
   // El dueño puede mirar su panel, con el motivo y cómo contactarte...
   const inicio = await cliente.panel.pedir('/admin/productos');
@@ -388,7 +388,7 @@ test('suspender cierra la tienda a los compradores y deja el panel del cliente e
   assert.match(html, /Motivo: Falta de pago de noviembre/);
   assert.match(html, new RegExp(CONTACTO));
   // ...pero no cambiar nada
-  const crear = await cliente.panel.enviar('/admin/productos/nuevo', { nombre: 'Durante', sku: 'D-1', precio: '1000', stock: '1' }, { desde: '/admin/productos' });
+  const crear = await cliente.panel.enviar('/admin/productos/nuevo', { nombre: 'Durante', idProducto: 'D-1', precio: '1000', stock: '1' }, { desde: '/admin/productos' });
   assert.equal(crear.status, 302);
   assert.equal(crear.headers.get('location'), '/admin/inicio');
   assert.equal((await db.prepare('SELECT count(*) AS n FROM productos WHERE tienda_id = ? AND nombre = ?').get(cliente.id, 'Durante')).n, 0);
@@ -405,7 +405,7 @@ test('suspender cierra la tienda a los compradores y deja el panel del cliente e
   assert.equal((await vidriera(cliente.slug)).status, 200);
   const otra = crearNavegador(base());
   await otra.enviar('/admin/ingresar', { email: cliente.email, clave: cliente.clave });
-  assert.equal((await otra.enviar('/admin/productos/nuevo', { nombre: 'Después', sku: 'P-1', precio: '1000', stock: '1' }, { desde: '/admin/productos/nuevo' })).status, 302);
+  assert.equal((await otra.enviar('/admin/productos/nuevo', { nombre: 'Después', idProducto: 'P-1', precio: '1000', stock: '1' }, { desde: '/admin/productos/nuevo' })).status, 302);
   assert.equal((await db.prepare('SELECT count(*) AS n FROM productos WHERE tienda_id = ?').get(cliente.id)).n, 2);
   assert.equal((await buscarTienda(db, cliente.id)).motivoSuspension, '', 'el motivo se borra al reactivar');
 });
@@ -456,7 +456,7 @@ test('cambiar de plan y guardar notas; un cliente inexistente da 404 y los POST 
 
 // ---------- Topes del plan ----------
 
-const PRODUCTO = (n) => ({ nombre: `Producto ${n}`, sku: `P-${n}-${Date.now().toString(36)}`, precio: '1000', stock: '1' });
+const PRODUCTO = (n) => ({ nombre: `Producto ${n}`, idProducto: `P-${n}-${Date.now().toString(36)}`, precio: '1000', stock: '1' });
 
 test('tope de productos: al llegar no se crean más (a mano ni por Excel), editar sigue andando y subir de plan lo libera', async () => {
   const { nav } = await superadmin();
@@ -481,7 +481,7 @@ test('tope de productos: al llegar no se crean más (a mano ni por Excel), edita
   assert.equal(edicion.status, 200);
 
   // Por Excel: la vista previa avisa y aplicar no crea nada
-  const hoja = (...nombres) => interpretarHoja([['SKU', 'Nombre', 'Precio', 'Stock'], ...nombres.map((n, i) => [`X-${n}-${i}`, `Excel ${n}`, 1000, 1]), ]).productos;
+  const hoja = (...nombres) => interpretarHoja([['ID', 'Nombre', 'Precio', 'Stock'], ...nombres.map((n, i) => [`X-${n}-${i}`, `Excel ${n}`, 1000, 1]), ]).productos;
   const limites = await limitesDeTienda(db, id);
   const { errores } = await previsualizar(db, id, hoja('a'), limites);
   assert.equal(errores.length, 1);
@@ -489,8 +489,8 @@ test('tope de productos: al llegar no se crean más (a mano ni por Excel), edita
   await assert.rejects(aplicarImportacion(db, id, hoja('a', 'b'), new Map(), limites), ErrorDeImportacion);
   assert.equal((await db.prepare('SELECT count(*) AS n FROM productos WHERE tienda_id = ?').get(id)).n, 2);
   // Actualizar productos que ya existen no cuenta como crear: pasa aunque esté lleno
-  const existentes = await db.prepare('SELECT p.nombre, v.sku FROM productos p JOIN variantes v ON v.producto_id = p.id WHERE p.tienda_id = ?').all(id);
-  const actualizar = interpretarHoja([['SKU', 'Nombre', 'Precio', 'Stock'], ...existentes.map((e) => [e.sku, e.nombre, 2000, 5])]).productos;
+  const existentes = await db.prepare('SELECT p.nombre, v.id_producto FROM productos p JOIN variantes v ON v.producto_id = p.id WHERE p.tienda_id = ?').all(id);
+  const actualizar = interpretarHoja([['ID', 'Nombre', 'Precio', 'Stock'], ...existentes.map((e) => [e.idProducto, e.nombre, 2000, 5])]).productos;
   assert.equal((await previsualizar(db, id, actualizar, limites)).errores.length, 0);
 
   // Subir de plan lo libera
@@ -502,7 +502,7 @@ test('tope de productos: al llegar no se crean más (a mano ni por Excel), edita
 
 test('el tope de productos por Excel cuenta solo los productos nuevos, y avisa una sola vez', async () => {
   const { tienda } = await crearTienda(db, { nombre: unico('Excel'), email: `${unico('e')}@c.com` });
-  const hoja = (n) => interpretarHoja([['SKU', 'Nombre', 'Precio', 'Stock'], ...Array.from({ length: n }, (_, i) => [`E-${i}`, `Excel ${i}`, 1000, 1])]).productos;
+  const hoja = (n) => interpretarHoja([['ID', 'Nombre', 'Precio', 'Stock'], ...Array.from({ length: n }, (_, i) => [`E-${i}`, `Excel ${i}`, 1000, 1])]).productos;
   // Con 5 productos nuevos y un tope de 3: un solo error, en la fila del primero que se pasa
   const { errores } = await previsualizar(db, tienda.id, hoja(5), { maxProductos: 3 });
   assert.equal(errores.length, 1);
@@ -530,7 +530,7 @@ test('tope de fotos por producto', async () => {
   assert.match(html, /Ya tiene 2 fotos, el máximo de tu plan/);
   assert.match(html, /Hasta 2, de hasta/, 'el editor muestra el tope del plan');
   // Excel: el límite de fotos del plan también cuenta
-  const productos = interpretarHoja([['SKU', 'Nombre', 'Precio', 'Stock'], ['F-1', 'Con fotos', 1000, 1]]).productos;
+  const productos = interpretarHoja([['ID', 'Nombre', 'Precio', 'Stock'], ['F-1', 'Con fotos', 1000, 1]]).productos;
   productos[0].fotos = [PNG, otraFoto(1), otraFoto(2)].map((contenido, i) => ({ huella: `h${i}`, contenido }));
   const { errores } = await previsualizar(db, id, productos, { maxFotos: 2 });
   assert.match(errores[0].mensaje, /quedaría con 3 fotos y el máximo es 2/);

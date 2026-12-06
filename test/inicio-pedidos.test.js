@@ -40,7 +40,7 @@ after(() => {
 async function tienda(slug) {
   const { tienda: creada, clave } = await crearTienda(db, { nombre: slug, email: `${slug}@ejemplo.com` });
   const { productos } = interpretarHoja([
-    ['SKU', 'Nombre', 'Precio', 'Stock'],
+    ['ID', 'Nombre', 'Precio', 'Stock'],
     ['TAZA', 'Taza', 1500, 50],
     ['PLATO', 'Plato', 2500, 50],
   ]);
@@ -72,7 +72,7 @@ const DATOS = (extra = {}) => ({
 
 test('inicio: con pasos pendientes se ve la lista para completar la tienda y no los pedidos', async () => {
   const { nav, tiendaId } = await tienda('inicio-pendiente');
-  await crearPedido(db, tiendaId, [{ sku: 'TAZA', cantidad: 1 }], DATOS());
+  await crearPedido(db, tiendaId, [{ idProducto: 'TAZA', cantidad: 1 }], DATOS());
   const html = await (await nav.pedir('/admin/inicio')).text();
   assert.match(html, /Completá tu tienda/);
   assert.match(html, /de 8 pasos listos/);
@@ -92,7 +92,7 @@ test('inicio: al completar todos los pasos, la lista desaparece y se ven los úl
   assert.match(html, /Todavía no te llegó ningún pedido/, 'sin pedidos: un estado vacío');
   assert.match(html, /data-copiar="http/, 'con el link de la tienda para compartir');
 
-  for (let n = 1; n <= 8; n++) await crearPedido(db, tiendaId, [{ sku: 'TAZA', cantidad: 1 }], DATOS({ cliente: { nombre: `Cliente ${n}`, telefono: '351 123 4567', email: '' } }));
+  for (let n = 1; n <= 8; n++) await crearPedido(db, tiendaId, [{ idProducto: 'TAZA', cantidad: 1 }], DATOS({ cliente: { nombre: `Cliente ${n}`, telefono: '351 123 4567', email: '' } }));
   html = await (await nav.pedir('/admin/inicio')).text();
   assert.match(html, /8 por atender · 8 en total/);
   const filas = [...html.matchAll(/class="lista-pedidos-numero">#(\d+)</g)].map((m) => Number(m[1]));
@@ -118,8 +118,8 @@ test('inicio: si se deshace un paso, vuelve la lista', async () => {
 
 test('la lista de pedidos tiene un menú de acciones por fila y un botón "Ver" para el celular', async () => {
   const { nav, tiendaId } = await tienda('lista-acciones');
-  const transferencia = await crearPedido(db, tiendaId, [{ sku: 'TAZA', cantidad: 1 }], DATOS());
-  const efectivo = await crearPedido(db, tiendaId, [{ sku: 'PLATO', cantidad: 1 }], DATOS({ pago: { clave: 'efectivo', descuento: 0 } }));
+  const transferencia = await crearPedido(db, tiendaId, [{ idProducto: 'TAZA', cantidad: 1 }], DATOS());
+  const efectivo = await crearPedido(db, tiendaId, [{ idProducto: 'PLATO', cantidad: 1 }], DATOS({ pago: { clave: 'efectivo', descuento: 0 } }));
   const html = await (await nav.pedir('/admin/pedidos?filtro=todos')).text();
 
   assert.match(html, /<th scope="col"><span class="visualmente-oculto">Acciones<\/span><\/th>/);
@@ -142,7 +142,7 @@ test('la lista de pedidos tiene un menú de acciones por fila y un botón "Ver" 
 
 test('una acción rápida de la lista vuelve a la lista con su filtro; desde el detalle, al detalle', async () => {
   const { nav, tiendaId } = await tienda('lista-volver');
-  const pedido = await crearPedido(db, tiendaId, [{ sku: 'TAZA', cantidad: 1 }], DATOS());
+  const pedido = await crearPedido(db, tiendaId, [{ idProducto: 'TAZA', cantidad: 1 }], DATOS());
   const volver = '/admin/pedidos?filtro=nuevo&q=ana';
 
   const desdeLista = await nav.enviar(`/admin/pedidos/${pedido.id}/estado`, { estado: 'pagado', volver }, { desde: '/admin/pedidos' });
@@ -159,8 +159,8 @@ test('una acción rápida de la lista vuelve a la lista con su filtro; desde el 
 
 test('el menú no ofrece paso siguiente ni cancelar cuando el pedido ya terminó, y la lista limita la cantidad', async () => {
   const { nav, tiendaId } = await tienda('lista-terminados');
-  const entregado = await crearPedido(db, tiendaId, [{ sku: 'TAZA', cantidad: 1 }], DATOS());
-  const cancelado = await crearPedido(db, tiendaId, [{ sku: 'PLATO', cantidad: 1 }], DATOS());
+  const entregado = await crearPedido(db, tiendaId, [{ idProducto: 'TAZA', cantidad: 1 }], DATOS());
+  const cancelado = await crearPedido(db, tiendaId, [{ idProducto: 'PLATO', cantidad: 1 }], DATOS());
   await nav.enviar(`/admin/pedidos/${entregado.id}/estado`, { estado: 'entregado' }, { desde: '/admin/pedidos' });
   await nav.enviar(`/admin/pedidos/${cancelado.id}/cancelar`, {}, { desde: '/admin/pedidos' });
   const html = await (await nav.pedir('/admin/pedidos?filtro=todos')).text();
@@ -179,7 +179,7 @@ test('el menú no ofrece paso siguiente ni cancelar cuando el pedido ya terminó
 
 test('el detalle del pedido tiene el ancla #cancelar para llegar desde el menú', async () => {
   const { nav, tiendaId } = await tienda('lista-ancla');
-  const pedido = await crearPedido(db, tiendaId, [{ sku: 'TAZA', cantidad: 1 }], DATOS());
+  const pedido = await crearPedido(db, tiendaId, [{ idProducto: 'TAZA', cantidad: 1 }], DATOS());
   const html = await (await nav.pedir(`/admin/pedidos/${pedido.id}`)).text();
   assert.match(html, /<section class="tarjeta seccion-editor zona-peligro" id="cancelar">/);
 });

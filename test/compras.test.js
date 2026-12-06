@@ -13,7 +13,7 @@ import { aplicarImportacion } from '../src/importacion/aplicar.js';
 import { leerAjustes, guardarAjustes } from '../src/diseno.js';
 import { pedirConHost } from './ayudantes.js';
 
-const ENCABEZADOS = ['SKU', 'Nombre', 'Marca', 'Categorías', 'Precio', 'Precio promocional', 'Stock', 'Atributo 1', 'Valor 1', 'Visible'];
+const ENCABEZADOS = ['ID', 'Nombre', 'Marca', 'Categorías', 'Precio', 'Precio promocional', 'Stock', 'Atributo 1', 'Valor 1', 'Visible'];
 
 let servidor;
 let puerto;
@@ -32,7 +32,7 @@ before(async () => {
   ]));
   (await guardarAjustes(db, moda.tienda.id, { ...(await leerAjustes(db, moda.tienda.id)), whatsapp: '5493511234567', descuentoTransferencia: 10 }));
   (await importar(db, muchos.tienda.id, [
-    ['SKU', 'Nombre', 'Precio', 'Stock'],
+    ['ID', 'Nombre', 'Precio', 'Stock'],
     ...Array.from({ length: 30 }, (_, i) => [`P-${i}`, `Producto ${String(i).padStart(2, '0')}`, 1000 + i, 1]),
   ]));
 
@@ -63,7 +63,7 @@ test('el buscador encuentra sin importar tildes ni mayúsculas, y no muestra ocu
     assert.deepEqual(nombres, ['Camión de Juguete'], `buscando "${q}"`);
   }
   assert.deepEqual(nombresEnGrilla((await pedir('/buscar?q=nandu')).cuerpo), ['Camión de Juguete'], 'busca también en la marca');
-  assert.deepEqual(nombresEnGrilla((await pedir('/buscar?q=buzo-1')).cuerpo), ['Buzo Frisa'], 'y en el SKU');
+  assert.deepEqual(nombresEnGrilla((await pedir('/buscar?q=buzo-1')).cuerpo), ['Buzo Frisa'], 'y en el ID');
 });
 
 test('búsqueda vacía o sin resultados guía al visitante en vez de dejarlo en blanco', async () => {
@@ -110,9 +110,9 @@ test('el catálogo se pagina de a 24 con "Ver más"', async () => {
 // ---------- Carrito ----------
 
 test('el carrito pide precios y stock frescos, solo de productos visibles', async () => {
-  const { variantes } = await json('/api/carrito?skus=CAM-S,CAM-M,OCU-1,NO-EXISTE');
+  const { variantes } = await json('/api/carrito?ids=CAM-S,CAM-M,OCU-1,NO-EXISTE');
   assert.deepEqual(
-    variantes.map((v) => [v.sku, v.nombre, v.detalle, v.precioFinal, v.disponibles]).sort(),
+    variantes.map((v) => [v.idProducto, v.nombre, v.detalle, v.precioFinal, v.disponibles]).sort(),
     [['CAM-M', 'Camión de Juguete', 'Color Azul', 1250000, 0], ['CAM-S', 'Camión de Juguete', 'Color Rojo', 990000, 3]],
   );
   assert.deepEqual(await json('/api/carrito'), { variantes: [] });

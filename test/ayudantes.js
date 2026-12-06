@@ -35,7 +35,7 @@ export function crearNavegador(base) {
     assert.ok(encontrado, `no encontré el token CSRF en ${ruta}`);
     return encontrado[1];
   }
-  // campos: un objeto, o una lista de pares [nombre, valor] para mandar campos repetidos (sku=A&sku=B).
+  // campos: un objeto, o una lista de pares [nombre, valor] para mandar campos repetidos (id=A&id=B).
   async function enviar(ruta, campos, { desde = ruta } = {}) {
     const pares = Array.isArray(campos) ? campos : Object.entries(campos);
     const cuerpo = new URLSearchParams([['_csrf', await csrfDe(desde)], ...pares]);
@@ -134,8 +134,8 @@ export async function leerCatalogo(db, tiendaId) {
       visible: p.visible,
       atributos,
       categorias: categorias.sort(),
-      variantes: (await db.prepare('SELECT * FROM variantes WHERE producto_id = ? ORDER BY sku').all(p.id)).map((v) => ({
-        sku: v.sku,
+      variantes: (await db.prepare('SELECT * FROM variantes WHERE producto_id = ? ORDER BY id_producto').all(p.id)).map((v) => ({
+        idProducto: v.id_producto,
         valores: [v.valor1, v.valor2, v.valor3].slice(0, atributos.length),
         precio: v.precio_centavos,
         stock: v.stock,

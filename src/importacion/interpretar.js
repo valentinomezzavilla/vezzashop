@@ -3,6 +3,7 @@
 // No toca la base de datos: lo que depende de lo ya cargado se valida en aplicar.js.
 
 import { slugificar } from '../util/slug.js';
+import { generarIdProducto, idLibre, MAX_ID_PRODUCTO } from '../util/id-producto.js';
 import {
   ErrorDeValor,
   textoCelda,
@@ -13,7 +14,7 @@ import {
 } from './valores.js';
 
 export const COLUMNAS = [
-  { clave: 'sku', titulo: 'SKU', obligatoria: true },
+  { clave: 'idProducto', titulo: 'ID', obligatoria: true, alias: ['sku', 'codigo', 'id producto', 'codigo de producto'] },
   { clave: 'nombre', titulo: 'Nombre', obligatoria: true },
   { clave: 'descripcion', titulo: 'Descripción' },
   { clave: 'categorias', titulo: 'Categorías', alias: ['categoria'] },
@@ -71,22 +72,38 @@ function parsearCategorias(valor) {
     .filter((ruta) => ruta.length > 0);
 }
 
+// Dos filas de la misma variante (mismo ID, o mismos valores sin ID): queda una sola. El stock se suma; de lo demás vale lo primero que se cargó.
+function juntarVariantes(destino, otra) {
+  if (otra.stock !== null) destino.stock = (destino.stock ?? 0) + otra.stock;
+  for (const campo of ['precioCentavos', 'precioPromocionalCentavos', 'pesoKg', 'altoCm', 'anchoCm', 'profundidadCm', 'link', 'textoImg']) {
+    if (destino[campo] === null) destino[campo] = otra[campo];
+  }
+}
+
+// Devuelve { productos, errores, columnaImg, sinId, faltaColumnaId }.
+// El ID es la columna obligatoria que identifica cada variante. Si el archivo no tiene la columna o hay filas con la celda vacía, no es un error:
+// a esas filas se les arma un ID (variante.idGenerado = true) y `sinId` lista sus filas, para que quien llama le ofrezca a la persona generarlos.
+// Dos filas con el mismo ID, del mismo producto y con los mismos valores, son la misma variante: se juntan y se suma el stock.
 export function interpretarHoja(filas) {
   const [encabezados = [], ...datos] = filas;
   const indice = mapearEncabezados(encabezados);
 
-  const faltantes = COLUMNAS.filter((c) => c.obligatoria && !(c.clave in indice));
+  const faltantes = COLUMNAS.filter((c) => c.obligatoria && c.clave !== 'idProducto' && !(c.clave in indice));
   if (faltantes.length > 0) {
     return {
       productos: [],
       errores: faltantes.map((c) => ({ fila: 1, mensaje: `Falta la columna "${c.titulo}"` })),
       columnaImg: null,
+      sinId: [],
+      faltaColumnaId: false,
     };
   }
 
   const errores = [];
   const productos = new Map(); // slug -> producto
-  const filaPorSku = new Map();
+  const sinId = []; // filas sin ID
+  const variantePorId = new Map(); // ID (en minúsculas) -> variante
+  const variantePorValores = new Map(); // slug + valores -> variante (para las filas sin ID)
 
   datos.forEach((celdas, i) => {
     const fila = i + 2; // la fila 1 son los encabezados
@@ -104,9 +121,9 @@ export function interpretarHoja(filas) {
       }
     };
 
-    const sku = textoCelda(celda('sku'));
+    const idDeLaFila = textoCelda(celda('idProducto'));
     const nombre = textoCelda(celda('nombre'));
-    if (!sku) error('Falta el SKU');
+    if (idDeLaFila && idDeLaFila.length > MAX_ID_PRODUCTO) error(`El ID puede tener hasta ${MAX_ID_PRODUCTO} caracteres`);
     if (!nombre) error('Falta el nombre');
 
     const precioCentavos = leer('precio', parsearPrecio);
@@ -117,7 +134,7 @@ export function interpretarHoja(filas) {
     }
     const variante = {
       fila,
-      sku,
+      idProducto: idDeLaFila,
       valores: [],
       precioCentavos,
       precioPromocionalCentavos,
@@ -131,11 +148,7 @@ export function interpretarHoja(filas) {
       textoImg: textoCelda(celda('img')),
     };
 
-    if (sku) {
-      if (filaPorSku.has(sku)) error(`El SKU "${sku}" está repetido (ya aparece en la fila ${filaPorSku.get(sku)})`);
-      else filaPorSku.set(sku, fila);
-    }
-    if (!sku || !nombre) return;
+    if (!nombre || (idDeLaFila && idDeLaFila.length > MAX_ID_PRODUCTO)) return;
 
     const slug = slugificar(nombre);
     if (!slug) {
@@ -184,6 +197,44 @@ export function interpretarHoja(filas) {
       if (atributo) variante.valores.push(valor);
     }
 
+    // Ya con los valores: ¿es una variante que ya apareció más arriba en el archivo?
+    const claveValores = `${slug}\u0000${variante.valores.map((v) => String(v).toLowerCase()).join('\u0000')}`;
+    let repetida = null;
+    if (idDeLaFila) {
+      const previa = variantePorId.get(idDeLaFila.toLowerCase());
+      if (previa) {
+        if (previa.claveValores === claveValores && !variante.valores.includes(null)) {
+          repetida = previa;
+        } else {
+          const mismoProducto = previa.slug === slug;
+          error(
+            mismoProducto
+              ? `El ID "${idDeLaFila}" está repetido en la fila ${previa.fila} con otros valores: cada variante necesita su propio ID`
+              : `El ID "${idDeLaFila}" está repetido: ya es de "${previa.nombre}" (fila ${previa.fila}). Cada variante necesita su propio ID`,
+          );
+          return;
+        }
+      }
+    } else {
+      sinId.push(fila);
+      repetida = variantePorValores.get(claveValores) ?? null;
+    }
+    if (repetida) {
+      juntarVariantes(repetida, variante);
+      (producto.repetidas ??= []).push({ fila, link: variante.link, textoImg: variante.textoImg });
+      return;
+    }
+    if (!idDeLaFila) {
+      variante.idProducto = idLibre(generarIdProducto(nombre, variante.valores.filter(Boolean)), (id) => variantePorId.has(id.toLowerCase()));
+      variante.idGenerado = true;
+    }
+    Object.defineProperties(variante, {
+      claveValores: { value: claveValores },
+      slug: { value: slug },
+      nombre: { value: nombre },
+    });
+    variantePorId.set(variante.idProducto.toLowerCase(), variante);
+    variantePorValores.set(claveValores, variante);
     producto.variantes.push(variante);
   });
 
@@ -215,5 +266,5 @@ export function interpretarHoja(filas) {
   }
 
   errores.sort((a, b) => a.fila - b.fila);
-  return { productos: [...productos.values()], errores, columnaImg: indice.img ?? null };
+  return { productos: [...productos.values()], errores, columnaImg: indice.img ?? null, sinId, faltaColumnaId: !('idProducto' in indice) };
 }

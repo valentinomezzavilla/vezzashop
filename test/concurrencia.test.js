@@ -20,7 +20,7 @@ async function tiendaConStock(stock) {
   const db = await abrirBase(':memory:');
   const { tienda } = await crearTienda(db, { nombre: 'Concurrencia', email: 'c@ejemplo.com' });
   const { productos, errores } = interpretarHoja([
-    ['SKU', 'Nombre', 'Precio', 'Stock'],
+    ['ID', 'Nombre', 'Precio', 'Stock'],
     ['UNICO', 'Producto', 1000, stock],
   ]);
   assert.deepEqual(errores, []);
@@ -32,7 +32,7 @@ async function tiendaConStock(stock) {
 async function comprarATodos(db, tiendaId, cuantos) {
   const resultados = await Promise.all(
     Array.from({ length: cuantos }, () =>
-      crearPedido(db, tiendaId, [{ sku: 'UNICO', cantidad: 1 }], DATOS).then(
+      crearPedido(db, tiendaId, [{ idProducto: 'UNICO', cantidad: 1 }], DATOS).then(
         (pedido) => ({ pedido }),
         (error) => {
           if (!(error instanceof ErrorDeStock)) throw error;
@@ -54,7 +54,7 @@ test('20 compras a la vez de un producto con 5 unidades: se venden 5, no queda s
   assert.equal(pedidos.length, 5, 'se vende exactamente lo que había');
   assert.equal(rechazados, 15, 'el resto se rechaza por falta de stock');
   assert.deepEqual(pedidos.map((p) => p.numero).sort((a, b) => a - b), [1, 2, 3, 4, 5], 'los números de pedido son correlativos y no se repiten');
-  assert.equal((await db.prepare('SELECT stock FROM variantes WHERE sku = ?').get('UNICO')).stock, 0);
+  assert.equal((await db.prepare('SELECT stock FROM variantes WHERE id_producto = ?').get('UNICO')).stock, 0);
   assert.equal((await db.prepare('SELECT count(*) AS n FROM pedido_items').get()).n, 5);
   await db.cerrar();
 });
@@ -65,14 +65,14 @@ test('20 compras a la vez de productos distintos: todas salen con número de ped
   const db = await abrirBase(':memory:');
   const { tienda } = await crearTienda(db, { nombre: 'Concurrencia', email: 'c@ejemplo.com' });
   const { productos, errores } = interpretarHoja([
-    ['SKU', 'Nombre', 'Precio', 'Stock'],
+    ['ID', 'Nombre', 'Precio', 'Stock'],
     ...Array.from({ length: 20 }, (_, i) => [`S-${i}`, `Producto ${i}`, 1000, 3]),
   ]);
   assert.deepEqual(errores, []);
   await aplicarImportacion(db, tienda.id, productos);
 
   const pedidos = await Promise.all(
-    Array.from({ length: 20 }, (_, i) => crearPedido(db, tienda.id, [{ sku: `S-${i}`, cantidad: 1 }], DATOS)),
+    Array.from({ length: 20 }, (_, i) => crearPedido(db, tienda.id, [{ idProducto: `S-${i}`, cantidad: 1 }], DATOS)),
   );
 
   assert.deepEqual(pedidos.map((p) => p.numero).sort((a, b) => a - b), Array.from({ length: 20 }, (_, i) => i + 1));

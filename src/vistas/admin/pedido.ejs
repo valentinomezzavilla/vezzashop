@@ -136,7 +136,7 @@
           <tbody>
             <% for (const item of pedido.items) { %>
               <tr>
-                <td><span class="celda-fila"><%= item.nombre %></span><span class="ayuda celda-nota"><%= item.detalle ? `${item.detalle} · ` : '' %>SKU <%= item.sku %></span></td>
+                <td><span class="celda-fila"><%= item.nombre %></span><span class="ayuda celda-nota"><%= item.detalle ? `${item.detalle} · ` : '' %>ID <%= item.idProducto %></span></td>
                 <td class="numero"><%= item.cantidad %></td>
                 <td class="numero precio-celda"><%= formatearPrecio(item.precio) %></td>
                 <td class="numero precio-celda"><%= formatearPrecio(item.precio * item.cantidad) %></td>

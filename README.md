@@ -16,8 +16,8 @@ tarjeta sigue siendo manual (link de pago que manda la tienda; ver [Mercado Pago
 | **Inicio** | Ve el link de su tienda, el aviso de pedidos nuevos, números (visibles, ocultos, sin stock, unidades), una card que lleva al **Dashboard** con un vistazo de los últimos 30 días (ventas con su variación, pedidos y ticket promedio), una lista de pasos para completar la tienda y alertas de productos sin stock o con pocas unidades. Cuando ya está hecho el último paso, la lista desaparece y en su lugar se ven los últimos pedidos. |
 | **Dashboard** | Las estadísticas del negocio, en su propia pestaña del menú (ver más abajo). |
 | **Pedidos** | Ve los pedidos que llegan desde la tienda (por atender, nuevos, pagados, enviados, entregados, cancelados), busca por número, nombre, teléfono o email, y en cada uno: productos, datos del cliente, entrega, pago, el próximo paso con un botón ("Marcar como pagado", "Enviado" / "Listo para retirar", "Entregado"), WhatsApp al cliente y cancelar (devuelve el stock). Cada fila de la lista tiene un menú **Acciones** (ver el pedido, el paso siguiente, escribirle por WhatsApp, cancelar); en el celular, donde la fila es una tarjeta, hay un botón **Ver**. |
-| **Productos** | Busca por nombre, marca o SKU; filtra (visibles, ocultos, destacados, con stock, pocas unidades, sin stock, en oferta, sin foto) y por categoría (con sus subcategorías, o sin categoría); ordena por nombre, precio, stock o antigüedad; oculta o destaca con un clic; crea, edita y borra productos. Con varios marcados en la lista: mostrar, ocultar, destacar, quitar de destacados o borrar (se confirma viendo cuáles). **"Ocultar los sin stock"** saca de la tienda, de una vez, todo lo visible que no tiene stock. |
-| **Editor de producto** | Nombre, descripción, marca, visible, destacado, categorías y variantes (hasta 3 tipos, por ejemplo Talle y Color) con SKU, precio, oferta y stock. Crea todas las combinaciones de una vez y aplica un precio o stock a todas las variantes. Hasta 10 fotos por producto, ordenables; la primera es la principal. |
+| **Productos** | Busca por nombre, marca o ID; filtra (visibles, ocultos, destacados, con stock, pocas unidades, sin stock, en oferta, sin foto) y por categoría (con sus subcategorías, o sin categoría); ordena por nombre, precio, stock o antigüedad; oculta o destaca con un clic; crea, edita y borra productos. Con varios marcados en la lista: mostrar, ocultar, destacar, quitar de destacados o borrar (se confirma viendo cuáles). **"Ocultar los sin stock"** saca de la tienda, de una vez, todo lo visible que no tiene stock. |
+| **Editor de producto** | Nombre, descripción, marca, visible, destacado, categorías y variantes (hasta 3 tipos, por ejemplo Talle y Color) con ID, precio, oferta y stock. Crea todas las combinaciones de una vez y aplica un precio o stock a todas las variantes. Hasta 10 fotos por producto, ordenables; la primera es la principal. |
 | **Categorías** | Crea, renombra, mueve dentro de otra y borra (con sus subcategorías; los productos no se borran). |
 | **Carga masiva** | Ver más abajo. |
 | **Diseño** | Ver más abajo. |
@@ -140,12 +140,14 @@ guardar ve un resumen (o la lista de errores, con el número de fila) y confirma
 Reglas:
 
 - Cada fila es una variante. Las filas con el mismo **Nombre** forman un solo producto.
-- Obligatorios: **SKU** y **Nombre** en todas las filas, y **Precio** en las variantes nuevas.
+- Obligatorios: **ID** y **Nombre** en todas las filas, y **Precio** en las variantes nuevas. El **ID** es el código único de cada variante (por ejemplo `REM-NEG-M`); las planillas viejas con columna `SKU` se siguen entendiendo.
+- Si la planilla no trae la columna ID, o hay filas con el ID vacío, la vista previa **ofrece generarlos** (nombre + valores, por ejemplo `REMERA-LISA-S-NEGRO`; si la variante ya existe en la tienda se usa su ID de siempre) y no deja confirmar sin que se acepte.
 - Hasta 3 atributos por producto (`Atributo 1` / `Valor 1`, por ejemplo Talle / M).
 - Categorías con `>` para subcategorías y coma para varias: `Ropa > Remeras, Ofertas`.
 - Precios en pesos: `12500`, `12.500` y `12.500,50` son válidos. Se guardan en centavos.
-- Volver a subir la planilla **no duplica**: actualiza por SKU. Las celdas vacías no borran nada,
+- Volver a subir la planilla **no duplica productos**: si el ID ya existe se actualiza esa variante y su **stock se suma** al actual (no lo reemplaza; subir dos veces el mismo archivo suma dos veces). Las celdas vacías no borran nada,
   y los productos que no están en la planilla no se tocan.
+- Dos filas con el mismo ID, del mismo producto y con los mismos valores, se juntan en una variante (se suma el stock). Un ID repetido en otro producto, o con otros valores, es un error.
 - Si hay un solo error, no se guarda nada (tampoco las fotos).
 - Archivo `.xlsx` de hasta 30 MB.
 
@@ -177,7 +179,7 @@ es el del panel; si un cliente entra a `/admin` desde su subdominio, lo manda al
 - Catálogo, categorías (incluye los productos de las subcategorías) y ficha de producto con selector
   de variantes.
 - **Buscador** (lupa o tecla `/`) con sugerencias mientras se escribe y página `/buscar`. Busca en el
-  nombre, la marca y los SKU, sin importar tildes ni mayúsculas.
+  nombre, la marca y los ID, sin importar tildes ni mayúsculas.
 - **Filtros** (con stock, en oferta, rango de precio) y **orden**, en la URL para poder compartirlos.
   El catálogo se pagina de a 24 con "Ver más productos".
 - **Carrito**: se agrega con cantidad, vive en el navegador (`localStorage`) y al abrirlo se piden precios y

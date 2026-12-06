@@ -94,7 +94,7 @@ test('un formulario sin token CSRF se rechaza', async () => {
 test('carga masiva: subir Excel, ver resumen, confirmar y ver los productos', async () => {
   const nav = await ingresarComoNuevaTienda('ropita');
   const archivo = await excel([
-    ['SKU', 'Nombre', 'Precio', 'Stock', 'Atributo 1', 'Valor 1'],
+    ['ID', 'Nombre', 'Precio', 'Stock', 'Atributo 1', 'Valor 1'],
     ['REM-S', 'Remera Básica', 12500, 10, 'Talle', 'S'],
     ['REM-M', 'Remera Básica', 12500, 5, null, 'M'],
     ['GORRA', 'Gorra', 8000, 3, null, null],
@@ -121,10 +121,57 @@ test('carga masiva: subir Excel, ver resumen, confirmar y ver los productos', as
   assert.deepEqual(readdirSync(dirImportaciones), [], 'el archivo temporal se borra al confirmar');
 });
 
+test('un Excel sin IDs ofrece generarlos y solo se confirma si la persona acepta', async () => {
+  const nav = await ingresarComoNuevaTienda('sinids');
+  const archivo = await excel([
+    ['Nombre', 'Precio', 'Stock', 'Atributo 1', 'Valor 1'],
+    ['Remera Básica', 12500, 10, 'Talle', 'S'],
+    ['Gorra', 8000, 3, null, null],
+  ]);
+
+  const html = await (await nav.subirExcel(archivo)).text();
+  assert.match(html, /Tu archivo no tiene la columna ID/);
+  assert.match(html, /<code>REMERA-BASICA-S<\/code>/);
+  assert.match(html, /<code>GORRA<\/code>/);
+  assert.match(html, /name="generarIds" value="1"/);
+  assert.match(html, /Generar los IDs y confirmar/);
+
+  // Sin aceptar (por ejemplo, un formulario armado a mano) el servidor no guarda nada.
+  const sinAceptar = await nav.enviar('/admin/importar/confirmar', {}, { desde: '/admin/importar' });
+  assert.equal(sinAceptar.headers.get('location'), '/admin/importar');
+  assert.doesNotMatch(await (await nav.pedir('/admin/productos')).text(), /Gorra/);
+
+  await nav.subirExcel(archivo);
+  const aceptada = await nav.enviar('/admin/importar/confirmar', { generarIds: '1' }, { desde: '/admin/importar' });
+  assert.equal(aceptada.headers.get('location'), '/admin/productos');
+  assert.match(await (await nav.pedir('/admin/productos')).text(), /Gorra/);
+});
+
+test('volver a subir un Excel con los mismos IDs no duplica los productos y suma el stock', async () => {
+  const nav = await ingresarComoNuevaTienda('resubida');
+  const archivo = await excel([
+    ['ID', 'Nombre', 'Precio', 'Stock'],
+    ['TAZA', 'Taza', 1000, 4],
+  ]);
+  await nav.subirExcel(archivo);
+  await nav.enviar('/admin/importar/confirmar', {}, { desde: '/admin/importar' });
+
+  const html = await (await nav.subirExcel(archivo)).text();
+  assert.match(html, /data-dato="productos-nuevos">0</);
+  assert.match(html, /data-dato="variantes-actualizadas">1</);
+  assert.match(html, /data-dato="stock-sumado">4</);
+  assert.doesNotMatch(html, /name="generarIds"/, 'con IDs en el archivo no hay nada que generar');
+
+  await nav.enviar('/admin/importar/confirmar', {}, { desde: '/admin/importar' });
+  const productos = await (await nav.pedir('/admin/productos')).text();
+  assert.match(productos, /Se sumaron 4 unidades de stock/);
+  assert.equal((productos.match(/Taza/g) ?? []).length > 0, true);
+});
+
 test('un Excel con errores muestra las filas y no deja confirmar', async () => {
   const nav = await ingresarComoNuevaTienda('conerrores');
   const archivo = await excel([
-    ['SKU', 'Nombre', 'Precio'],
+    ['ID', 'Nombre', 'Precio'],
     ['A', 'Taza', 1000],
     ['B', 'Plato', 'gratis'],
   ]);
@@ -148,7 +195,7 @@ test('un archivo que no es Excel muestra un error entendible', async () => {
 
 test('cada cliente ve solo los productos de su tienda', async () => {
   const navA = await ingresarComoNuevaTienda('tiendaa');
-  await navA.subirExcel(await excel([['SKU', 'Nombre', 'Precio'], ['X1', 'Producto Secreto De A', 1000]]));
+  await navA.subirExcel(await excel([['ID', 'Nombre', 'Precio'], ['X1', 'Producto Secreto De A', 1000]]));
   await navA.enviar('/admin/importar/confirmar', {}, { desde: '/admin/importar' });
 
   const navB = await ingresarComoNuevaTienda('tiendab');
@@ -162,6 +209,8 @@ test('la plantilla descargada trae todas las columnas que se pueden importar', a
 
   const filas = await readSheet(Buffer.from(await respuesta.arrayBuffer()));
   assert.deepEqual(filas[0], COLUMNAS.map((c) => c.titulo));
+  assert.equal(filas[0][0], 'ID', 'la primera columna es el ID (obligatoria)');
+  assert.ok(!filas[0].some((c) => /sku/i.test(c)), 'ya no hay una columna SKU');
   assert.deepEqual(interpretarHoja(filas).errores, []);
 });
 
@@ -177,7 +226,7 @@ test('salir cierra la sesión', async () => {
 test('carga masiva con fotos pegadas y por link, sin duplicar al volver a subir', async () => {
   const nav = await ingresarComoNuevaTienda('confotos');
   const hoja = [
-    ['SKU', 'Nombre', 'Precio', 'img', 'link-img'],
+    ['ID', 'Nombre', 'Precio', 'img', 'link-img'],
     ['A1', 'Flotante', 1000, null, null],
     ['B1', 'Por Link', 1000, null, `${fotos}/foto.png`],
     ['C1', 'En Celda', 1000, null, null],
@@ -204,7 +253,7 @@ test('carga masiva con fotos pegadas y por link, sin duplicar al volver a subir'
 
 test('un link caído se ve en la vista previa y no deja confirmar', async () => {
   const nav = await ingresarComoNuevaTienda('linkcaido');
-  const archivo = await excel([['SKU', 'Nombre', 'Precio', 'link-img'], ['X', 'Algo', 1000, `${fotos}/no-existe`]]);
+  const archivo = await excel([['ID', 'Nombre', 'Precio', 'link-img'], ['X', 'Algo', 1000, `${fotos}/no-existe`]]);
   const html = await (await nav.subirExcel(archivo)).text();
   assert.match(html, /Fila 2/);
   assert.match(html, /Foto de &#34;link-img&#34;: el link respondió con un error \(404\)/);
@@ -213,7 +262,7 @@ test('un link caído se ve en la vista previa y no deja confirmar', async () => 
 
 test('subir otro archivo descarta la carpeta pendiente anterior', async () => {
   const nav = await ingresarComoNuevaTienda('dosveces');
-  const archivo = await excel([['SKU', 'Nombre', 'Precio'], ['Z', 'Zeta', 1000]]);
+  const archivo = await excel([['ID', 'Nombre', 'Precio'], ['Z', 'Zeta', 1000]]);
   await nav.subirExcel(archivo);
   await nav.subirExcel(archivo);
   const prefijo = `${await tiendaIdDe('dosveces')}-`;
@@ -222,7 +271,7 @@ test('subir otro archivo descarta la carpeta pendiente anterior', async () => {
 
 test('una importación pendiente del formato viejo se trata como si no hubiera ninguna', async () => {
   const nav = await ingresarComoNuevaTienda('sesionvieja');
-  await nav.subirExcel(await excel([['SKU', 'Nombre', 'Precio'], ['V', 'Vieja', 1000]]));
+  await nav.subirExcel(await excel([['ID', 'Nombre', 'Precio'], ['V', 'Vieja', 1000]]));
   await db.prepare(
     `UPDATE sesiones SET datos = jsonb_set(datos::jsonb, '{importacion}', ?::jsonb)::text
      WHERE (datos::jsonb #>> '{usuario,tiendaId}')::int = ?`,

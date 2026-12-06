@@ -423,7 +423,7 @@ export async function productosVendidos(db, tiendaId, rango, { conVariantes = tr
   const variantes = conVariantes
     ? await db
         .prepare(
-          `SELECT i.sku, max(i.nombre) AS nombre, max(i.detalle) AS detalle, max(pr.id) AS id,
+          `SELECT i.id_producto AS "idProducto", max(i.nombre) AS nombre, max(i.detalle) AS detalle, max(pr.id) AS id,
                   sum(i.cantidad) AS unidades, sum(i.precio_centavos * i.cantidad) AS monto
            FROM pedido_items i JOIN pedidos p ON p.id = i.pedido_id
            LEFT JOIN productos pr ON pr.tienda_id = p.tienda_id AND pr.slug = i.slug
@@ -459,7 +459,7 @@ export async function ventasPorCategoria(db, tiendaId, rango) {
        lineas AS (
          SELECT i.pedido_id, i.cantidad, i.precio_centavos * i.cantidad AS monto, v.producto_id
          FROM pedido_items i JOIN pedidos p ON p.id = i.pedido_id
-         LEFT JOIN variantes v ON v.tienda_id = p.tienda_id AND v.sku = i.sku
+         LEFT JOIN variantes v ON v.tienda_id = p.tienda_id AND v.id_producto = i.id_producto
          WHERE ${EN_EL_PERIODO} AND ${CONCRETADO}
        ),
        mapa AS (
@@ -480,7 +480,7 @@ export async function ventasPorMarca(db, tiendaId, rango) {
     .prepare(
       `SELECT pr.marca AS nombre, sum(i.cantidad) AS unidades, sum(i.precio_centavos * i.cantidad) AS monto, count(DISTINCT i.pedido_id) AS pedidos
        FROM pedido_items i JOIN pedidos p ON p.id = i.pedido_id
-       JOIN variantes v ON v.tienda_id = p.tienda_id AND v.sku = i.sku JOIN productos pr ON pr.id = v.producto_id
+       JOIN variantes v ON v.tienda_id = p.tienda_id AND v.id_producto = i.id_producto JOIN productos pr ON pr.id = v.producto_id
        WHERE ${EN_EL_PERIODO} AND ${CONCRETADO} AND pr.marca <> ''
        GROUP BY pr.marca ORDER BY monto DESC, pr.marca LIMIT 10`,
     )
@@ -496,7 +496,7 @@ export async function productosSinVentas(db, tiendaId, rango) {
     .prepare(
       `WITH vendidos AS (
          SELECT DISTINCT v.producto_id
-         FROM pedidos o JOIN pedido_items i ON i.pedido_id = o.id JOIN variantes v ON v.tienda_id = o.tienda_id AND v.sku = i.sku
+         FROM pedidos o JOIN pedido_items i ON i.pedido_id = o.id JOIN variantes v ON v.tienda_id = o.tienda_id AND v.id_producto = i.id_producto
          WHERE o.tienda_id = ? AND o.estado IN ('pagado', 'enviado', 'entregado') AND o.creado_en >= ? AND o.creado_en < ?
        )
        SELECT p.id, p.nombre, sum(v.stock) AS unidades, sum(v.stock * ${PRECIO_VIGENTE}) AS valor, count(*) OVER () AS total
@@ -577,11 +577,11 @@ export async function inventario(db, tiendaId, ahora = new Date()) {
   // Si se sigue vendiendo como en los últimos 30 días, ¿en cuántos días se acaba cada variante?
   const aLaVenta = await db
     .prepare(
-      `SELECT v.sku, v.stock, p.id, p.nombre, v.valor1, v.valor2, v.valor3, s.unidades, v.stock * ${DIAS_PARA_VENDER}.0 / s.unidades AS dias
+      `SELECT v.id_producto AS "idProducto", v.stock, p.id, p.nombre, v.valor1, v.valor2, v.valor3, s.unidades, v.stock * ${DIAS_PARA_VENDER}.0 / s.unidades AS dias
        FROM variantes v JOIN productos p ON p.id = v.producto_id
-       JOIN (SELECT i.sku, sum(i.cantidad) AS unidades
+       JOIN (SELECT i.id_producto, sum(i.cantidad) AS unidades
              FROM pedido_items i JOIN pedidos o ON o.id = i.pedido_id
-             WHERE o.tienda_id = ? AND o.estado IN ('pagado', 'enviado', 'entregado') AND o.creado_en >= ? GROUP BY i.sku) s ON s.sku = v.sku
+             WHERE o.tienda_id = ? AND o.estado IN ('pagado', 'enviado', 'entregado') AND o.creado_en >= ? GROUP BY i.id_producto) s ON s.id_producto = v.id_producto
        WHERE v.tienda_id = ? AND v.stock > 0 AND s.unidades > 0
        ORDER BY dias, p.nombre LIMIT 8`,
     )
@@ -596,7 +596,7 @@ export async function inventario(db, tiendaId, ahora = new Date()) {
     .prepare(
       `WITH vendidos AS (
          SELECT DISTINCT v.producto_id
-         FROM pedidos o JOIN pedido_items i ON i.pedido_id = o.id JOIN variantes v ON v.tienda_id = o.tienda_id AND v.sku = i.sku
+         FROM pedidos o JOIN pedido_items i ON i.pedido_id = o.id JOIN variantes v ON v.tienda_id = o.tienda_id AND v.id_producto = i.id_producto
          WHERE o.tienda_id = ? AND o.estado IN ('pagado', 'enviado', 'entregado') AND o.creado_en >= ?
        )
        SELECT p.id, p.nombre, sum(v.stock) AS unidades, sum(v.stock * ${PRECIO_VIGENTE}) AS valor,

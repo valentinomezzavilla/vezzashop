@@ -32,28 +32,29 @@ const lista = (valor) => (Array.isArray(valor) ? valor : valor === undefined ? [
 
 // ---------- Carrito ----------
 
-// Lo que viene en la URL o en el formulario: sku=A&cantidad=2&sku=B&cantidad=1. Sin repetidos y con topes.
+// Lo que viene en la URL o en el formulario: id=A&cantidad=2&id=B&cantidad=1. Sin repetidos y con topes.
+// (Los links y carritos de antes decían sku=: se siguen entendiendo.)
 export function leerItems(campos) {
-  const skus = lista(campos.sku);
+  const ids = lista(campos.id !== undefined ? campos.id : campos.sku);
   const cantidades = lista(campos.cantidad);
   const items = new Map();
-  skus.forEach((sku, n) => {
-    const limpio = String(sku ?? '').trim();
+  ids.forEach((id, n) => {
+    const limpio = String(id ?? '').trim();
     const cantidad = Number.parseInt(cantidades[n], 10);
     if (!limpio || limpio.length > 100 || !Number.isInteger(cantidad) || cantidad < 1) return;
     items.set(limpio, Math.min((items.get(limpio) ?? 0) + cantidad, MAX_POR_LINEA));
   });
-  return [...items].slice(0, MAX_LINEAS).map(([sku, cantidad]) => ({ sku, cantidad }));
+  return [...items].slice(0, MAX_LINEAS).map(([idProducto, cantidad]) => ({ idProducto, cantidad }));
 }
 
 // Las líneas del carrito con los precios y el stock de ahora. Lo que ya no está o no tiene stock suficiente
 // se ajusta, y se avisa qué cambió.
 export async function lineasDelCarrito(db, tiendaId, items) {
-  const porSku = new Map((await variantesParaCarrito(db, tiendaId, items.map((i) => i.sku))).map((v) => [v.sku, v]));
+  const porId = new Map((await variantesParaCarrito(db, tiendaId, items.map((i) => i.idProducto))).map((v) => [v.idProducto, v]));
   const lineas = [];
   const cambios = [];
   for (const item of items) {
-    const variante = porSku.get(item.sku);
+    const variante = porId.get(item.idProducto);
     if (!variante || variante.stock <= 0) {
       cambios.push(`${variante?.nombre ?? 'Un producto'} ya no tiene stock y lo sacamos.`);
       continue;
@@ -63,7 +64,7 @@ export async function lineasDelCarrito(db, tiendaId, items) {
       cambios.push(`De ${variante.nombre} quedan ${disponibles}: ajustamos la cantidad.`);
     }
     lineas.push({
-      sku: variante.sku,
+      idProducto: variante.idProducto,
       nombre: variante.nombre,
       detalle: variante.detalle,
       slug: variante.slug,
@@ -169,10 +170,10 @@ export function crearPedido(db, tiendaId, items, datos) {
     if (lineas.length === 0) throw new ErrorDeStock(['Tu carrito está vacío.']);
 
     const descontar = tx.prepare(
-      `UPDATE variantes SET stock = stock - ?, actualizado_en = ahora() WHERE tienda_id = ? AND sku = ? AND stock >= ?`,
+      `UPDATE variantes SET stock = stock - ?, actualizado_en = ahora() WHERE tienda_id = ? AND id_producto = ? AND stock >= ?`,
     );
     for (const linea of lineas) {
-      if ((await descontar.run(linea.cantidad, tiendaId, linea.sku, linea.cantidad)).changes !== 1) {
+      if ((await descontar.run(linea.cantidad, tiendaId, linea.idProducto, linea.cantidad)).changes !== 1) {
         throw new ErrorDeStock([`De ${linea.nombre} ya no hay stock suficiente.`]);
       }
     }
@@ -196,9 +197,9 @@ export function crearPedido(db, tiendaId, items, datos) {
         datos.pago.clave, datos.notas, totales.subtotal, totales.descuentoPorcentaje, totales.descuento, totales.envio, totales.total,
       );
     const insertarItem = tx.prepare(
-      'INSERT INTO pedido_items (pedido_id, sku, nombre, detalle, slug, precio_centavos, cantidad) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO pedido_items (pedido_id, id_producto, nombre, detalle, slug, precio_centavos, cantidad) VALUES (?, ?, ?, ?, ?, ?, ?)',
     );
-    for (const l of lineas) await insertarItem.run(pedido.id, l.sku, l.nombre, l.detalle, l.slug, l.precio, l.cantidad);
+    for (const l of lineas) await insertarItem.run(pedido.id, l.idProducto, l.nombre, l.detalle, l.slug, l.precio, l.cantidad);
     await registrarEvento(tx, pedido.id, { paso: 'recibido', titulo: 'Recibimos tu pedido' });
     return { id: pedido.id, numero: pedido.numero, token: pedido.token };
   });
@@ -266,7 +267,7 @@ function filaAPedido(f) {
 async function conItems(db, pedido) {
   if (!pedido) return null;
   pedido.items = await db
-    .prepare('SELECT sku, nombre, detalle, slug, precio_centavos AS precio, cantidad FROM pedido_items WHERE pedido_id = ? ORDER BY id')
+    .prepare('SELECT id_producto AS "idProducto", nombre, detalle, slug, precio_centavos AS precio, cantidad FROM pedido_items WHERE pedido_id = ? ORDER BY id')
     .all(pedido.id);
   return pedido;
 }
@@ -362,9 +363,9 @@ export function cancelarPedido(db, tiendaId, id) {
       .run(tiendaId, id)).changes > 0;
     if (!cancelado) return false;
     await registrarEvento(tx, id, { paso: 'cancelado', titulo: 'Pedido cancelado' });
-    const devolver = tx.prepare(`UPDATE variantes SET stock = stock + ?, actualizado_en = ahora() WHERE tienda_id = ? AND sku = ?`);
-    for (const item of await tx.prepare('SELECT sku, cantidad FROM pedido_items WHERE pedido_id = ?').all(id)) {
-      await devolver.run(item.cantidad, tiendaId, item.sku);
+    const devolver = tx.prepare(`UPDATE variantes SET stock = stock + ?, actualizado_en = ahora() WHERE tienda_id = ? AND id_producto = ?`);
+    for (const item of await tx.prepare('SELECT id_producto AS "idProducto", cantidad FROM pedido_items WHERE pedido_id = ?').all(id)) {
+      await devolver.run(item.cantidad, tiendaId, item.idProducto);
     }
     return true;
   });

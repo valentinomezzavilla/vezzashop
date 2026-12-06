@@ -60,7 +60,7 @@ function formularioProducto({ nombre, descripcion = '', atributos = [], variante
   for (const v of variantes) {
     pares.push(['varianteId', String(v.id ?? '')]);
     for (let n = 0; n < 3; n++) pares.push([`valor${n + 1}`, v.valores?.[n] ?? '']);
-    pares.push(['sku', v.sku], ['precio', v.precio ?? ''], ['precioPromocional', v.oferta ?? ''], ['stock', v.stock ?? '0']);
+    pares.push(['idProducto', v.idProducto], ['precio', v.precio ?? ''], ['precioPromocional', v.oferta ?? ''], ['stock', v.stock ?? '0']);
   }
   return Object.fromEntries(Map.groupBy(pares, ([k]) => k).entries().map(([k, lista]) => [k, lista.length === 1 ? lista[0][1] : lista.map(([, v]) => v)]));
 }
@@ -70,8 +70,8 @@ const REMERA = {
   nombre: 'Remera Básica',
   atributos: ['Talle'],
   variantes: [
-    { sku: 'REM-S', valores: ['S'], precio: '12.500', stock: '4' },
-    { sku: 'REM-M', valores: ['M'], precio: '12500', oferta: '9.900,50', stock: '0' },
+    { idProducto: 'REM-S', valores: ['S'], precio: '12.500', stock: '4' },
+    { idProducto: 'REM-M', valores: ['M'], precio: '12500', oferta: '9.900,50', stock: '0' },
   ],
 };
 
@@ -84,7 +84,7 @@ test('validarProducto acepta un producto con variantes y convierte precios y sto
   assert.deepEqual(errores, {});
   assert.equal(datos.slug, 'remera-basica');
   assert.deepEqual(
-    datos.variantes.map((v) => [v.sku, v.valores, v.precio, v.precioPromocional, v.stock]),
+    datos.variantes.map((v) => [v.idProducto, v.valores, v.precio, v.precioPromocional, v.stock]),
     [['REM-S', ['S'], 1250000, null, 4], ['REM-M', ['M'], 1250000, 990050, 0]],
   );
 });
@@ -96,14 +96,14 @@ test('validarProducto marca cada problema en su fila', async () => {
     nombre: 'Buzo',
     atributos: ['Talle'],
     variantes: [
-      { sku: 'B-1', valores: ['M'], precio: '100' },
-      { sku: 'b-1', valores: ['m'], precio: '100', oferta: '200' },
-      { sku: 'B-3', valores: [''], precio: 'gratis' },
-      { sku: '', valores: [''], precio: '', stock: '0' }, // vacía: se ignora
+      { idProducto: 'B-1', valores: ['M'], precio: '100' },
+      { idProducto: 'b-1', valores: ['m'], precio: '100', oferta: '200' },
+      { idProducto: 'B-3', valores: [''], precio: 'gratis' },
+      { idProducto: '', valores: [''], precio: '', stock: '0' }, // vacía: se ignora
     ],
   })));
   assert.deepEqual(errores.filas[0], undefined);
-  assert.match(errores.filas[1].join(' | '), /SKU "b-1" está repetido/);
+  assert.match(errores.filas[1].join(' | '), /ID "b-1" está repetido/);
   assert.match(errores.filas[1].join(' | '), /oferta tiene que ser menor/);
   assert.match(errores.filas[1].join(' | '), /M está repetida/i);
   assert.match(errores.filas[2].join(' | '), /Precio inválido/);
@@ -111,21 +111,21 @@ test('validarProducto marca cada problema en su fila', async () => {
   assert.equal(errores.filas[3], undefined);
 });
 
-test('validarProducto pide atributos para tener varias variantes y no deja repetir nombres ni SKU de otro producto', async () => {
+test('validarProducto pide atributos para tener varias variantes y no deja repetir nombres ni ID de otro producto', async () => {
   const db = (await abrirBase(':memory:'));
   const tiendaId = (await crearTiendaVacia(db, 'a'));
   (await guardarProducto(db, tiendaId, null, (await validarProducto(db, tiendaId, null, formularioProducto(REMERA))).datos));
 
   const { errores } = (await validarProducto(db, tiendaId, null, formularioProducto({
     nombre: 'remera  BÁSICA',
-    variantes: [{ sku: 'REM-S', precio: '1' }, { sku: 'OTRO', precio: '1' }],
+    variantes: [{ idProducto: 'REM-S', precio: '1' }, { idProducto: 'OTRO', precio: '1' }],
   })));
   assert.match(errores.nombre, /otro producto con este nombre/);
   assert.match(errores.variantes, /qué cambia entre ellas/);
   assert.match(errores.filas[0][0], /ya lo usa otro producto/);
 });
 
-test('guardarProducto actualiza, borra variantes quitadas y permite intercambiar SKU', async () => {
+test('guardarProducto actualiza, borra variantes quitadas y permite intercambiar ID', async () => {
   const db = (await abrirBase(':memory:'));
   const tiendaId = (await crearTiendaVacia(db, 'a'));
   const id = (await guardarProducto(db, tiendaId, null, (await validarProducto(db, tiendaId, null, formularioProducto(REMERA))).datos));
@@ -134,19 +134,19 @@ test('guardarProducto actualiza, borra variantes quitadas y permite intercambiar
   const edicion = formularioProducto({
     ...REMERA,
     variantes: [
-      { id: s.id, sku: 'REM-M', valores: ['S'], precio: '13000', stock: '2' },
-      { id: m.id, sku: 'REM-S', valores: ['M'], precio: '13000', stock: '1' },
-      { sku: 'REM-L', valores: ['L'], precio: '13000', stock: '5' },
+      { id: s.id, idProducto: 'REM-M', valores: ['S'], precio: '13000', stock: '2' },
+      { id: m.id, idProducto: 'REM-S', valores: ['M'], precio: '13000', stock: '1' },
+      { idProducto: 'REM-L', valores: ['L'], precio: '13000', stock: '5' },
     ],
   });
   const { datos, errores } = (await validarProducto(db, tiendaId, id, edicion));
   assert.deepEqual(errores, {});
   (await guardarProducto(db, tiendaId, id, datos));
-  assert.deepEqual((await leerProducto(db, tiendaId, id)).variantes.map((v) => [v.sku, v.valores[0], v.precio, v.stock]), [
+  assert.deepEqual((await leerProducto(db, tiendaId, id)).variantes.map((v) => [v.idProducto, v.valores[0], v.precio, v.stock]), [
     ['REM-M', 'S', 1300000, 2], ['REM-S', 'M', 1300000, 1], ['REM-L', 'L', 1300000, 5],
   ]);
 
-  const quitando = formularioProducto({ ...REMERA, variantes: [{ id: s.id, sku: 'REM-M', valores: ['S'], precio: '13000' }] });
+  const quitando = formularioProducto({ ...REMERA, variantes: [{ id: s.id, idProducto: 'REM-M', valores: ['S'], precio: '13000' }] });
   (await guardarProducto(db, tiendaId, id, (await validarProducto(db, tiendaId, id, quitando)).datos));
   assert.equal((await leerProducto(db, tiendaId, id)).variantes.length, 1);
 });
@@ -171,13 +171,13 @@ test('crear un producto desde el panel lo muestra en la tienda', async () => {
   assert.equal(ficha.status, 200);
   assert.match(ficha.cuerpo, /\$\s12\.500,00/);
   // La ficha arranca en la S (la primera con stock); la oferta de la M está en los datos del selector.
-  assert.match(ficha.cuerpo, /data-sku>REM-S</);
-  assert.match(ficha.cuerpo, /"sku":"REM-M","precio":"\$\s9\.900,50","precioLista":"\$\s12\.500,00","off":21/);
+  assert.match(ficha.cuerpo, /data-id-producto>REM-S</);
+  assert.match(ficha.cuerpo, /"idProducto":"REM-M","precio":"\$\s9\.900,50","precioLista":"\$\s12\.500,00","off":21/);
 });
 
 test('con errores, el editor vuelve con lo escrito y no guarda nada', async () => {
   const { nav } = await tiendaConPanel('conerror');
-  const campos = formularioProducto({ nombre: 'Taza', variantes: [{ sku: 'T-1', precio: 'mucho' }] });
+  const campos = formularioProducto({ nombre: 'Taza', variantes: [{ idProducto: 'T-1', precio: 'mucho' }] });
   const respuesta = await nav.enviar('/admin/productos/nuevo', comoPares(campos), { desde: '/admin/productos/nuevo' });
   assert.equal(respuesta.status, 400);
   const html = await respuesta.text();
@@ -193,10 +193,10 @@ test('editar: cambiar precio y quitar una variante', async () => {
   const id = Number(ubicacion.split('/').at(-1));
   const [s] = (await leerProducto(db, tiendaId, id)).variantes;
 
-  const edicion = formularioProducto({ ...REMERA, variantes: [{ id: s.id, sku: 'REM-S', valores: ['S'], precio: '15000', stock: '3' }] });
+  const edicion = formularioProducto({ ...REMERA, variantes: [{ id: s.id, idProducto: 'REM-S', valores: ['S'], precio: '15000', stock: '3' }] });
   assert.equal((await nav.enviar(ubicacion, comoPares(edicion))).status, 302);
   const guardado = (await leerProducto(db, tiendaId, id));
-  assert.deepEqual(guardado.variantes.map((v) => [v.sku, v.precio]), [['REM-S', 1500000]]);
+  assert.deepEqual(guardado.variantes.map((v) => [v.idProducto, v.precio]), [['REM-S', 1500000]]);
 
   const html = await (await nav.pedir(ubicacion)).text();
   assert.match(html, /name="precio" value="15\.000"/);
@@ -222,8 +222,8 @@ test('ocultar y destacar desde el listado', async () => {
 
 // ---------- Borrar varios productos desde el listado ----------
 
-const crearDesdePanel = async (nav, nombre, sku, stock = '1') =>
-  (await nav.enviar('/admin/productos/nuevo', comoPares(formularioProducto({ nombre, variantes: [{ sku, precio: '1000', stock }] })),
+const crearDesdePanel = async (nav, nombre, idProducto, stock = '1') =>
+  (await nav.enviar('/admin/productos/nuevo', comoPares(formularioProducto({ nombre, variantes: [{ idProducto, precio: '1000', stock }] })),
     { desde: '/admin/productos/nuevo' })).headers.get('location');
 const idDeUbicacion = (ubicacion) => ubicacion.split('/').pop();
 
@@ -311,7 +311,7 @@ test('borrar varios no toca productos de otra tienda ni redirige afuera', async 
 test('borrar un producto que ya tiene pedidos no cambia el pedido', async () => {
   const { nav, tiendaId } = await tiendaConPanel('borrarconpedido');
   const ubicacion = await crearDesdePanel(nav, 'Taza Vendida', 'TV1', '5');
-  const pedido = await crearPedido(db, tiendaId, [{ sku: 'TV1', cantidad: 1 }], DATOS_PEDIDO);
+  const pedido = await crearPedido(db, tiendaId, [{ idProducto: 'TV1', cantidad: 1 }], DATOS_PEDIDO);
   await nav.enviar('/admin/productos/borrar-varios/confirmar', [['ids', idDeUbicacion(ubicacion)]], { desde: '/admin/productos' });
   assert.doesNotMatch(await (await nav.pedir('/admin/productos')).text(), /Taza Vendida/);
   const vista = await nav.pedir(`/admin/pedidos/${pedido.id}`);
@@ -322,11 +322,11 @@ test('borrar un producto que ya tiene pedidos no cambia el pedido', async () => 
 test('buscar y filtrar en el listado', async () => {
   const { nav } = await tiendaConPanel('buscando');
   await nav.enviar('/admin/productos/nuevo', comoPares(formularioProducto(REMERA)), { desde: '/admin/productos/nuevo' });
-  await nav.enviar('/admin/productos/nuevo', comoPares(formularioProducto({ nombre: 'Gorra 50%_off', variantes: [{ sku: 'GOR', precio: '1', stock: '0' }] })), { desde: '/admin/productos/nuevo' });
+  await nav.enviar('/admin/productos/nuevo', comoPares(formularioProducto({ nombre: 'Gorra 50%_off', variantes: [{ idProducto: 'GOR', precio: '1', stock: '0' }] })), { desde: '/admin/productos/nuevo' });
 
-  const porSku = await (await nav.pedir('/admin/productos?q=rem-m')).text();
-  assert.match(porSku, /Remera Básica/);
-  assert.doesNotMatch(porSku, /Gorra/);
+  const porId = await (await nav.pedir('/admin/productos?q=rem-m')).text();
+  assert.match(porId, /Remera Básica/);
+  assert.doesNotMatch(porId, /Gorra/);
   const literal = await (await nav.pedir(`/admin/productos?q=${encodeURIComponent('%_')}`)).text();
   assert.match(literal, /Gorra 50%_off/);
   assert.doesNotMatch(literal, /Remera Básica/, 'los comodines de LIKE se buscan literales');
@@ -471,8 +471,8 @@ test('inicio: muestra los pasos que faltan y las alertas de stock', async () => 
   assert.match(html, /Todo en orden/);
 
   await nav.enviar('/admin/productos/nuevo', comoPares(formularioProducto(REMERA)), { desde: '/admin/productos/nuevo' });
-  await nav.enviar('/admin/productos/nuevo', comoPares(formularioProducto({ nombre: 'Gorra', variantes: [{ sku: 'G', precio: '1', stock: '0' }] })), { desde: '/admin/productos/nuevo' });
-  await nav.enviar('/admin/productos/nuevo', comoPares(formularioProducto({ nombre: 'Taza', variantes: [{ sku: 'T', precio: '1', stock: '2' }] })), { desde: '/admin/productos/nuevo' });
+  await nav.enviar('/admin/productos/nuevo', comoPares(formularioProducto({ nombre: 'Gorra', variantes: [{ idProducto: 'G', precio: '1', stock: '0' }] })), { desde: '/admin/productos/nuevo' });
+  await nav.enviar('/admin/productos/nuevo', comoPares(formularioProducto({ nombre: 'Taza', variantes: [{ idProducto: 'T', precio: '1', stock: '2' }] })), { desde: '/admin/productos/nuevo' });
   html = await (await nav.pedir('/admin/inicio')).text();
   assert.match(html, /1 de 8 pasos listos/);
   assert.match(html, /3 productos visibles sin foto/);

@@ -12,7 +12,7 @@ import { aplicarImportacion } from '../src/importacion/aplicar.js';
 import { slugDeHost } from '../src/util/dominios.js';
 import { pedirConHost } from './ayudantes.js';
 
-const ENCABEZADOS = ['SKU', 'Nombre', 'Categorías', 'Precio', 'Precio promocional', 'Stock', 'Atributo 1', 'Valor 1', 'Visible'];
+const ENCABEZADOS = ['ID', 'Nombre', 'Categorías', 'Precio', 'Precio promocional', 'Stock', 'Atributo 1', 'Valor 1', 'Visible'];
 
 let servidor;
 let puerto;
@@ -114,9 +114,9 @@ test('la ficha muestra el precio de oferta y arranca en una variante con stock',
   assert.equal(status, 200);
   assert.match(cuerpo, /data-precio>\$\s9\.900,00</);
   assert.match(cuerpo, /<s data-precio-lista>\$\s12\.500,00<\/s>/);
-  assert.match(cuerpo, /data-sku>REM-S</);
+  assert.match(cuerpo, /data-id-producto>REM-S</);
   assert.match(cuerpo, /name="atributo-0" value="S" data-atributo="0" checked>/);
-  assert.match(cuerpo, /"sku":"REM-M"/);
+  assert.match(cuerpo, /"idProducto":"REM-M"/);
 });
 
 test('un subdominio que no es de ninguna tienda da 404', async () => {

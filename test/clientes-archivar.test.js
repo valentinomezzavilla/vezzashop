@@ -83,7 +83,7 @@ test('eliminar borra al cliente con todo lo suyo (cualquier tabla con tienda_id)
   const otra = await cliente('Intacta');
   const sembrar = async (id) => {
     const producto = (await db.prepare("INSERT INTO productos (tienda_id, nombre, slug, descripcion) VALUES (?, 'P', 'p', '') RETURNING id").get(id)).id;
-    await db.prepare("INSERT INTO variantes (tienda_id, producto_id, sku, precio_centavos, stock) VALUES (?, ?, 'S-1', 1000, 1)").run(id, producto);
+    await db.prepare("INSERT INTO variantes (tienda_id, producto_id, id_producto, precio_centavos, stock) VALUES (?, ?, 'S-1', 1000, 1)").run(id, producto);
     await db.prepare("INSERT INTO pagos_plataforma (tienda_id, monto_centavos, meses, vence_despues) VALUES (?, 1000, 1, '2030-01-01')").run(id);
     await db.prepare("INSERT INTO suscripciones (tienda_id, plan_id, estado, email_pagador) VALUES (?, (SELECT min(id) FROM planes), 'cancelada', 'x@x.com')").run(id);
     await db.prepare("INSERT INTO tienda_enlaces_anteriores (tienda_id, slug) VALUES (?, ?)").run(id, `viejo-${id}`);

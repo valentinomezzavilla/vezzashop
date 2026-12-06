@@ -80,7 +80,7 @@
       <% for (const item of pedido.items) { %>
         <tr>
           <td><strong><%= item.cantidad %></strong></td>
-          <td><%= item.nombre %><% if (item.detalle) { %> <span class="chico">(<%= item.detalle %>)</span><% } %><br><span class="chico">SKU <%= item.sku %></span></td>
+          <td><%= item.nombre %><% if (item.detalle) { %> <span class="chico">(<%= item.detalle %>)</span><% } %><br><span class="chico">ID <%= item.idProducto %></span></td>
           <td class="num"><%= formatearPrecio(item.precio) %></td>
           <td class="num"><%= formatearPrecio(item.precio * item.cantidad) %></td>
         </tr>

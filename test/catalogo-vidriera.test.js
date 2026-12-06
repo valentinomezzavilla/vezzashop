@@ -40,7 +40,7 @@ const nombresEn = (html) => [...html.matchAll(/<span class="nombre">([^<]+)<\/sp
 async function tiendaConStock(slug) {
   const { tienda, clave } = await crearTienda(db, { nombre: slug, email: `${slug}@ejemplo.com` });
   const { productos, errores } = interpretarHoja([
-    ['SKU', 'Nombre', 'Categorías', 'Precio', 'Stock'],
+    ['ID', 'Nombre', 'Categorías', 'Precio', 'Stock'],
     ['Z-1', 'Zeta', 'Hogar', 1000, 3],
     ['A-1', 'Agotado', 'Hogar', 2000, 0],
     ['R-1', 'Rota', 'Liquidación', 3000, 0],
@@ -91,7 +91,7 @@ async function tiendaConCategorias(slug, cantidad) {
   const { tienda } = await crearTienda(db, { nombre: slug, email: `${slug}@ejemplo.com` });
   const categorias = Array.from({ length: cantidad }, (_, n) => `Cat ${String(n + 1).padStart(2, '0')}`).join(', ');
   const { productos } = interpretarHoja([
-    ['SKU', 'Nombre', 'Categorías', 'Precio', 'Stock'],
+    ['ID', 'Nombre', 'Categorías', 'Precio', 'Stock'],
     ['P-1', 'Producto', categorias, 1000, 5],
   ]);
   await aplicarImportacion(db, tienda.id, productos);

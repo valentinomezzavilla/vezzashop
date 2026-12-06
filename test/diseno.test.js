@@ -49,7 +49,7 @@ const vidriera = (slug, ruta = '/') => pedirConHost(puerto, `${slug}.localhost`,
 async function tiendaConPanel(slug) {
   const { tienda, clave } = await crearTienda(db, { nombre: slug, email: `${slug}@ejemplo.com` });
   const { productos } = interpretarHoja([
-    ['SKU', 'Nombre', 'Precio', 'Stock', 'Atributo 1', 'Valor 1'],
+    ['ID', 'Nombre', 'Precio', 'Stock', 'Atributo 1', 'Valor 1'],
     ['B-1', 'Buzo', 30000, 3, 'Talle', 'M'],
     ['A-1', 'Ambo', 12000, 5, null, null],
   ]);
@@ -150,7 +150,7 @@ test('lo que se guarda en Diseño se ve en la vidriera', async () => {
   assert.ok(consulta, 'la ficha tiene el botón para consultar por WhatsApp');
   assert.equal(
     decodeURIComponent(new URL(consulta[1]).searchParams.get('text')),
-    '¡Hola! Quiero consultar por Buzo (Talle M). SKU B-1',
+    '¡Hola! Quiero consultar por Buzo (Talle M). ID B-1',
   );
 
   const ordenDelVisitante = await vidriera('disenada', '/?orden=nombre');

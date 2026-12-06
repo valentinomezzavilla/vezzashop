@@ -39,7 +39,7 @@ test('completarHuellas calcula la huella de las fotos viejas y saltea las que no
 
 // ---------- Fotos por fila ----------
 
-const ENCABEZADOS = ['SKU', 'Nombre', 'Precio', 'img', 'link-img']; // img es la columna 3
+const ENCABEZADOS = ['ID', 'Nombre', 'Precio', 'img', 'link-img']; // img es la columna 3
 
 function descargadorFalso() {
   const pedidos = [];
@@ -90,7 +90,7 @@ test('foto fuera de la columna img es un problema; en una fila sin datos se igno
   assert.deepEqual(sinDatos.errores, []);
   assert.equal(sinDatos.fotosPorFila.size, 0);
   const sinColumna = await obtener([['A', 'Uno', 100]], {
-    encabezados: ['SKU', 'Nombre', 'Precio'],
+    encabezados: ['ID', 'Nombre', 'Precio'],
     fotosExcel: [{ fila: 2, columna: 3, contenido: PNG }],
   });
   assert.deepEqual(sinColumna.errores, [{ fila: 2, mensaje: 'Hay una foto pegada fuera de la columna "img"' }]);
@@ -132,7 +132,7 @@ test('más de 200 links es un problema y no se descarga nada', async () => {
 
 test('asignarFotos junta las fotos de las filas del producto sin repetir', () => {
   const { productos } = interpretarHoja([
-    ['SKU', 'Nombre', 'Precio', 'Atributo 1', 'Valor 1'],
+    ['ID', 'Nombre', 'Precio', 'Atributo 1', 'Valor 1'],
     ['R-S', 'Remera', 100, 'Talle', 'S'],
     ['R-M', 'Remera', 100, null, 'M'],
     ['R-L', 'Remera', 100, null, 'L'],

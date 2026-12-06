@@ -172,7 +172,7 @@ async function tienda(nivel) {
     const planId = await crearPlan(db, { nombre: `Plan ${Array.isArray(nivel) ? funciones.join('+') : nivel} ${contador}`, precioCentavos: 1000, maxProductos: null, maxFotos: null, maxBanners: null, activo: true, funciones });
     await db.prepare('UPDATE tiendas SET plan_id = ? WHERE id = ?').run(planId, creada.id);
   }
-  const { productos } = interpretarHoja([['SKU', 'Nombre', 'Precio', 'Stock'], ['TAZA', 'Taza', 1500, 10]]);
+  const { productos } = interpretarHoja([['ID', 'Nombre', 'Precio', 'Stock'], ['TAZA', 'Taza', 1500, 10]]);
   await aplicarImportacion(db, creada.id, productos);
   const nav = crearNavegador(`http://127.0.0.1:${puerto}`);
   assert.equal((await nav.enviar('/admin/ingresar', { email: `${slug}@ejemplo.com`, clave })).status, 302);

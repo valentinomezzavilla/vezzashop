@@ -372,7 +372,7 @@ async function tienda(nivel) {
     const planId = await crearPlan(db, { nombre: `Plan ${Array.isArray(nivel) ? funciones.join('+') || 'basico' : nivel} ${contador}`, precioCentavos: 1000, maxProductos: null, maxFotos: null, maxBanners: null, activo: true, funciones });
     await db.prepare('UPDATE tiendas SET plan_id = ? WHERE id = ?').run(planId, creada.id);
   }
-  const { productos } = interpretarHoja([['SKU', 'Nombre', 'Precio', 'Stock'], ['TAZA', 'Taza', 1500, 10], ['MATE', 'Mate', 2500, 10]]);
+  const { productos } = interpretarHoja([['ID', 'Nombre', 'Precio', 'Stock'], ['TAZA', 'Taza', 1500, 10], ['MATE', 'Mate', 2500, 10]]);
   await aplicarImportacion(db, creada.id, productos);
   const nav = crearNavegador(`http://127.0.0.1:${puerto}`);
   assert.equal((await nav.enviar('/admin/ingresar', { email: `${slug}@ejemplo.com`, clave })).status, 302);
@@ -455,7 +455,7 @@ test('un plan Esencial no puede guardar colores, portada ni CSS aunque mande los
 
 test('un plan Acompañado guarda colores, tarjetas, logo, pie y portada, y la vidriera los aplica', async () => {
   const t = await tienda('acompanado');
-  await db.prepare("UPDATE variantes SET precio_promocional_centavos = 100000 WHERE tienda_id = ? AND sku = 'MATE'").run(t.tiendaId);
+  await db.prepare("UPDATE variantes SET precio_promocional_centavos = 100000 WHERE tienda_id = ? AND id_producto = 'MATE'").run(t.tiendaId);
   await db.prepare("UPDATE productos SET destacado = 1 WHERE tienda_id = ? AND nombre = 'Taza'").run(t.tiendaId);
   const respuesta = await guardarDiseno(t, {
     colorFondoPropio: '1', colorFondo: '#101418', colorCabeceraPropio: '1', colorCabecera: '#ffe27a',
@@ -558,7 +558,7 @@ test('el código de cabecera y de pie que carga la plataforma solo se usa si el 
 test('la portada por defecto no cambia: banners y destacados, sin la sección de ofertas', async () => {
   const t = await tienda('esencial');
   await db.prepare("UPDATE productos SET destacado = 1 WHERE tienda_id = ? AND nombre = 'Taza'").run(t.tiendaId);
-  await db.prepare("UPDATE variantes SET precio_promocional_centavos = 100000 WHERE tienda_id = ? AND sku = 'MATE'").run(t.tiendaId);
+  await db.prepare("UPDATE variantes SET precio_promocional_centavos = 100000 WHERE tienda_id = ? AND id_producto = 'MATE'").run(t.tiendaId);
   const html = await vidriera(t);
   assert.ok(html.includes('id="titulo-destacados"'));
   assert.ok(!html.includes('id="titulo-ofertas"'));

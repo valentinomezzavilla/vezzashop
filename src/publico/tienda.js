@@ -45,7 +45,9 @@ const carrito = (() => {
   const leer = () => {
     try {
       const datos = JSON.parse(localStorage.getItem(CLAVE) ?? '[]');
-      return Array.isArray(datos) ? datos.filter((i) => typeof i?.sku === 'string' && Number.isInteger(i.cantidad) && i.cantidad > 0) : [];
+      // Los carritos guardados antes del cambio de SKU a ID traen el código en "sku": se leen igual.
+      const actuales = Array.isArray(datos) ? datos.map((i) => (typeof i?.idProducto !== 'string' && typeof i?.sku === 'string' ? { cantidad: i.cantidad, idProducto: i.sku } : i)) : [];
+      return actuales.filter((i) => typeof i?.idProducto === 'string' && Number.isInteger(i.cantidad) && i.cantidad > 0);
     } catch {
       return [];
     }
@@ -67,22 +69,22 @@ const carrito = (() => {
   return {
     items,
     cantidadTotal: () => items().reduce((suma, i) => suma + i.cantidad, 0),
-    agregar(sku, cantidad, maximo) {
+    agregar(idProducto, cantidad, maximo) {
       const actuales = items();
-      const existente = actuales.find((i) => i.sku === sku);
+      const existente = actuales.find((i) => i.idProducto === idProducto);
       const tope = Math.min(maximo ?? MAXIMO, MAXIMO);
       if (existente) existente.cantidad = Math.min(existente.cantidad + cantidad, tope);
-      else actuales.push({ sku, cantidad: Math.min(cantidad, tope) });
+      else actuales.push({ idProducto, cantidad: Math.min(cantidad, tope) });
       fijar([...actuales]);
     },
-    cambiar(sku, cantidad) {
-      fijar(items().map((i) => (i.sku === sku ? { ...i, cantidad } : i)).filter((i) => i.cantidad > 0));
+    cambiar(idProducto, cantidad) {
+      fijar(items().map((i) => (i.idProducto === idProducto ? { ...i, cantidad } : i)).filter((i) => i.cantidad > 0));
     },
-    quitar(sku) {
-      fijar(items().filter((i) => i.sku !== sku));
+    quitar(idProducto) {
+      fijar(items().filter((i) => i.idProducto !== idProducto));
     },
     vaciar: () => fijar([]),
-    reemplazar: (nuevos) => fijar(nuevos.map(({ sku, cantidad }) => ({ sku, cantidad }))),
+    reemplazar: (nuevos) => fijar(nuevos.map(({ idProducto, cantidad }) => ({ idProducto, cantidad }))),
   };
 })();
 
@@ -127,7 +129,7 @@ function panelCarrito() {
     }
     let variantes = [];
     try {
-      const respuesta = await fetch(`/api/carrito?skus=${encodeURIComponent(items.map((i) => i.sku).join(','))}`);
+      const respuesta = await fetch(`/api/carrito?ids=${encodeURIComponent(items.map((i) => i.idProducto).join(','))}`);
       ({ variantes } = await respuesta.json());
     } catch {
       lista.replaceChildren(el('p', { class: 'carrito-error', texto: 'No pudimos cargar el carrito. Revisá tu conexión y probá de nuevo.' }));
@@ -137,16 +139,16 @@ function panelCarrito() {
     }
 
     // Se ajusta lo guardado a lo que hay: productos que ya no están y cantidades mayores al stock.
-    const porSku = new Map(variantes.map((v) => [v.sku, v]));
+    const porId = new Map(variantes.map((v) => [v.idProducto, v]));
     const ajustados = items
-      .filter((i) => porSku.has(i.sku))
-      .map((i) => ({ ...i, cantidad: Math.min(i.cantidad, Math.max(porSku.get(i.sku).disponibles, 0)) }));
+      .filter((i) => porId.has(i.idProducto))
+      .map((i) => ({ ...i, cantidad: Math.min(i.cantidad, Math.max(porId.get(i.idProducto).disponibles, 0)) }));
     const cambiaron = ajustados.length !== items.length || ajustados.some((i, n) => i.cantidad !== items[n]?.cantidad);
     if (cambiaron) {
       carrito.vaciar();
-      for (const i of ajustados) if (i.cantidad > 0) carrito.agregar(i.sku, i.cantidad);
+      for (const i of ajustados) if (i.cantidad > 0) carrito.agregar(i.idProducto, i.cantidad);
     }
-    const lineas = carrito.items().map((i) => ({ ...porSku.get(i.sku), cantidad: i.cantidad }));
+    const lineas = carrito.items().map((i) => ({ ...porId.get(i.idProducto), cantidad: i.cantidad }));
     if (lineas.length === 0) return vacio();
 
     lista.replaceChildren(
@@ -164,12 +166,12 @@ function panelCarrito() {
     const cambiar = (delta) => {
       const nueva = Math.min(Math.max(l.cantidad + delta, 0), l.disponibles);
       if (nueva === 0) return quitar();
-      carrito.cambiar(l.sku, nueva);
+      carrito.cambiar(l.idProducto, nueva);
       anunciar(`${l.nombre}: ${plural(nueva, 'unidad', 'unidades')}`);
       dibujar();
     };
     const quitar = () => {
-      carrito.quitar(l.sku);
+      carrito.quitar(l.idProducto);
       anunciar(`Quitaste ${l.nombre} del carrito`);
       dibujar();
     };
@@ -194,7 +196,7 @@ function panelCarrito() {
 
   function mensajeWhatsapp(lineas, total) {
     const renglones = lineas.map((l) =>
-      `• ${l.cantidad} × ${l.nombre}${l.detalle ? ` (${l.detalle})` : ''} — ${pesos(l.precioFinal * l.cantidad)}\n   SKU ${l.sku}`);
+      `• ${l.cantidad} × ${l.nombre}${l.detalle ? ` (${l.detalle})` : ''} — ${pesos(l.precioFinal * l.cantidad)}\n   ID ${l.idProducto}`);
     const texto = [
       `¡Hola ${dialogo.dataset.tienda}! Quiero hacer este pedido:`,
       '',
@@ -226,11 +228,11 @@ function panelCarrito() {
   return { abrir };
 }
 
-// /checkout?sku=A&cantidad=2&sku=B&cantidad=1
+// /checkout?id=A&cantidad=2&id=B&cantidad=1
 function urlCheckout(lineas) {
   const parametros = new URLSearchParams();
-  for (const { sku, cantidad } of lineas) {
-    parametros.append('sku', sku);
+  for (const { idProducto, cantidad } of lineas) {
+    parametros.append('id', idProducto);
     parametros.append('cantidad', String(cantidad));
   }
   return `/checkout?${parametros}`;
@@ -383,7 +385,7 @@ function fichaDeProducto(panel) {
   const grupos = radios.length ? Math.max(...radios.map((r) => Number(r.dataset.atributo))) + 1 : 0;
   const campo = (nombre) => $(`[data-${nombre}]`);
   const e = Object.fromEntries(
-    ['precio', 'precio-lista', 'off', 'off-numero', 'cuota', 'transferencia', 'stock', 'sku', 'whatsapp',
+    ['precio', 'precio-lista', 'off', 'off-numero', 'cuota', 'transferencia', 'stock', 'id-producto', 'whatsapp',
       'comprar', 'avisame', 'cantidad', 'agregar', 'barra-precio', 'barra-agregar', 'barra-compra'].map((n) => [n, campo(n)]),
   );
   const nombre = $('[data-ficha]').dataset.nombre;
@@ -414,7 +416,7 @@ function fichaDeProducto(panel) {
     if (e.transferencia) e.transferencia.textContent = variante.transferencia;
     e.stock.textContent = variante.stock.texto;
     e.stock.className = `stock ${variante.stock.clase}`;
-    e.sku.textContent = variante.sku;
+    e['id-producto'].textContent = variante.idProducto;
     if (e.whatsapp && variante.whatsapp) e.whatsapp.href = variante.whatsapp;
     if (e.comprar) {
       e.comprar.hidden = !variante.hayStock;
@@ -465,7 +467,7 @@ function fichaDeProducto(panel) {
     if (!actual.hayStock) return;
     acotar();
     const cantidad = Number(e.cantidad.value);
-    carrito.agregar(actual.sku, cantidad, actual.disponibles);
+    carrito.agregar(actual.idProducto, cantidad, actual.disponibles);
     anunciar(`Agregaste ${plural(cantidad, 'unidad', 'unidades')} de ${nombre} al carrito`);
     e.agregar.classList.add('agregado');
     setTimeout(() => e.agregar.classList.remove('agregado'), 900);

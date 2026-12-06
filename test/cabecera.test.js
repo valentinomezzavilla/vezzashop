@@ -37,7 +37,7 @@ const AJUSTES = { colorPrincipal: '#0a3d62', franjaTexto: '', ordenCatalogo: 'no
 async function tiendaConCategorias(slug) {
   const { tienda, clave } = await crearTienda(db, { nombre: slug, email: `${slug}@ejemplo.com` });
   const { productos } = interpretarHoja([
-    ['SKU', 'Nombre', 'Precio', 'Stock', 'Categorías'],
+    ['ID', 'Nombre', 'Precio', 'Stock', 'Categorías'],
     ['R-1', 'Remera', 10000, 5, 'Ropa > Remeras'],
     ['P-1', 'Pelota', 20000, 5, 'Deportes'],
     ['A-1', 'Auriculares', 30000, 5, 'Tecnología'],

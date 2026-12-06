@@ -6,7 +6,7 @@ import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import { leerFotosExcel } from '../src/importacion/fotos-excel.js';
 import { conFotoEnCelda, PNG, otraFoto } from './ayudantes.js';
 
-const hoja = [['SKU', 'Nombre', 'img'], ['A', 'Uno', null], ['B', 'Dos', null]];
+const hoja = [['ID', 'Nombre', 'img'], ['A', 'Uno', null], ['B', 'Dos', null]];
 const foto = (row, column, contenido, offsetX = 0) => ({
   content: contenido, contentType: 'image/png', width: 10, height: 10, dpi: 96, anchor: { row, column }, offsetX,
 });

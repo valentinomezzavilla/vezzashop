@@ -7,7 +7,7 @@ function colorDeTextoSobre(hex) {
 }
 
 // "Remera Lisa" + ["S", "Negro"] -> "REMERA-LISA-S-NEGRO"
-const aSku = (...partes) =>
+const aIdProducto = (...partes) =>
   partes
     .join('-')
     .normalize('NFD')
@@ -431,7 +431,7 @@ if (formProducto) {
     let creadas = 0;
     for (const valores of combinaciones) {
       if (existentes.has(valores.map((v) => v.toLowerCase()).join('\u0000'))) continue;
-      agregarFila({ valores, sku: aSku(nombre.slice(0, 20), ...valores), precio, stock: '0' });
+      agregarFila({ valores, idProducto: aIdProducto(nombre.slice(0, 20), ...valores), precio, stock: '0' });
       creadas++;
     }
     resultado.textContent = creadas

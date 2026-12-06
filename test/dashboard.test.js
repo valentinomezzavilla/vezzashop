@@ -68,7 +68,7 @@ after(() => servidor.close());
 // ---------- Datos de prueba ----------
 
 const FILAS = [
-  ['SKU', 'Nombre', 'Precio', 'Precio promocional', 'Stock', 'Categorías', 'Marca', 'Atributo 1', 'Valor 1'],
+  ['ID', 'Nombre', 'Precio', 'Precio promocional', 'Stock', 'Categorías', 'Marca', 'Atributo 1', 'Valor 1'],
   ['REM-S', 'Remera', 10000, null, 500, 'Remeras', 'Norte', 'Talle', 'S'],
   ['REM-M', 'Remera', 10000, null, 500, 'Remeras', 'Norte', 'Talle', 'M'],
   ['BUZ-M', 'Buzo', 30000, 25000, 500, 'Abrigos > Buzos', 'Norte', 'Talle', 'M'],
@@ -94,7 +94,7 @@ const PAGOS = { transferencia: { clave: 'transferencia', descuento: 10 }, efecti
 // Un pedido con fecha, estado y cliente a elección. `creado` va en UTC, como lo guarda la base ("2026-11-12 15:00:00").
 async function pedido(tiendaId, { items, cliente = 'Ana', telefono = '351 111 1111', pago = 'transferencia', entrega = 'moto', provincia = 'Córdoba', ciudad = 'Córdoba', estado = 'entregado', creado, actualizado = creado }) {
   const domicilio = ENTREGAS[entrega].tipo === 'domicilio';
-  const { id } = await crearPedido(db, tiendaId, items.map(([sku, cantidad]) => ({ sku, cantidad })), {
+  const { id } = await crearPedido(db, tiendaId, items.map(([idProducto, cantidad]) => ({ idProducto, cantidad })), {
     cliente: { nombre: cliente, telefono, email: '' },
     entrega: ENTREGAS[entrega],
     direccion: domicilio ? { calle: 'Belgrano 450', piso: '', ciudad, provincia, cp: '', referencias: '' } : { calle: '', piso: '', ciudad: '', provincia: '', cp: '', referencias: '' },
@@ -413,7 +413,7 @@ test('productos: lo más vendido por producto y variante, y las ventas por categ
   assert.deepEqual(v.porMonto.map((p) => [p.nombre, p.unidades, p.monto, p.pedidos]), [['Remera', 4, 4_000_000, 3], ['Buzo', 1, 2_500_000, 1], ['Gorra', 1, 500_000, 1]]);
   assert.deepEqual(v.porUnidades.map((p) => p.nombre), ['Remera', 'Buzo', 'Gorra'], 'a igual cantidad, primero el que más facturó');
   assert.ok(v.porMonto.every((p) => p.id > 0), 'enlaza a cada producto');
-  assert.deepEqual(v.variantes.map((p) => [p.sku, p.detalle, p.unidades, p.monto]).sort(), [
+  assert.deepEqual(v.variantes.map((p) => [p.idProducto, p.detalle, p.unidades, p.monto]).sort(), [
     ['BUZ-M', 'Talle M', 1, 2_500_000], ['GOR', '', 1, 500_000], ['REM-M', 'Talle M', 2, 2_000_000], ['REM-S', 'Talle S', 2, 2_000_000],
   ].sort());
   assert.ok(Math.abs(v.porMonto[0].porcentaje - 4 / 7) < 1e-9);
@@ -497,7 +497,7 @@ test('pedidos demorados: lo que espera hace días, sin importar el período', as
 
 test('stock: valor a precio de venta, lo que se acaba pronto y lo que no se mueve', async () => {
   const C = await tiendaConCatalogo('tienda-stock', [
-    ['SKU', 'Nombre', 'Precio', 'Precio promocional', 'Stock', 'Atributo 1', 'Valor 1'],
+    ['ID', 'Nombre', 'Precio', 'Precio promocional', 'Stock', 'Atributo 1', 'Valor 1'],
     ['REM-S', 'Remera', 10000, null, 500, 'Talle', 'S'],
     ['REM-M', 'Remera', 10000, null, 500, 'Talle', 'M'],
     ['BUZ', 'Buzo', 30000, 25000, 500, null, null],
@@ -513,7 +513,7 @@ test('stock: valor a precio de venta, lo que se acaba pronto y lo que no se muev
   await pedido(t, { items: [['BUZ', 1]], estado: 'entregado', creado: '2026-08-10 15:00:00' });
   await pedido(t, { items: [['CIN', 1]], estado: 'cancelado', creado: '2026-11-08 15:00:00' }); // cancelado: no es movimiento
   const stock = { 'REM-S': 0, 'REM-M': 600, GOR: 3, BUZ: 4, CIN: 40, MED: 10 };
-  for (const [sku, s] of Object.entries(stock)) await db.prepare('UPDATE variantes SET stock = ? WHERE tienda_id = ? AND sku = ?').run(s, t, sku);
+  for (const [id_producto, s] of Object.entries(stock)) await db.prepare('UPDATE variantes SET stock = ? WHERE tienda_id = ? AND id_producto = ?').run(s, t, id_producto);
   // Los productos viejos (más de tres meses en el catálogo), menos Medias, que es nueva.
   await db.prepare("UPDATE productos SET creado_en = '2026-05-01 12:00:00' WHERE tienda_id = ?").run(t);
   await db.prepare("UPDATE productos SET creado_en = '2026-11-01 12:00:00' WHERE tienda_id = ? AND nombre = 'Medias'").run(t);
@@ -812,7 +812,7 @@ test('el Dashboard muestra solo los números de la tienda que ingresó', async (
 test('el panel de productos muestra cuánto del plan se usó, si el plan tiene tope', async () => {
   const planId = await crearPlan(db, { nombre: 'Plan Chico', precioCentavos: 1500000, maxProductos: 10, maxFotos: null, maxBanners: null, activo: true });
   const { tienda, clave } = await crearTienda(db, { nombre: 'tienda-con-plan', email: 'conplan@ejemplo.com', planId });
-  const { productos } = interpretarHoja([['SKU', 'Nombre', 'Precio', 'Stock'], ['A', 'Uno', 100, 1], ['B', 'Dos', 100, 1]]);
+  const { productos } = interpretarHoja([['ID', 'Nombre', 'Precio', 'Stock'], ['A', 'Uno', 100, 1], ['B', 'Dos', 100, 1]]);
   await aplicarImportacion(db, tienda.id, productos);
   const nav = await panelDe(tienda.id, 'conplan@ejemplo.com', clave);
   const html = await (await nav.pedir('/admin/dashboard?panel=productos')).text();
@@ -830,7 +830,7 @@ test('sin ingresar no se ve nada del Dashboard', async () => {
 });
 
 test('una tienda nueva, sin pedidos, ve avisos en vez de gráficos vacíos', async () => {
-  const N = await tiendaConCatalogo('tienda-nueva', [['SKU', 'Nombre', 'Precio', 'Stock'], ['X', 'Cosa', 100, 5]]);
+  const N = await tiendaConCatalogo('tienda-nueva', [['ID', 'Nombre', 'Precio', 'Stock'], ['X', 'Cosa', 100, 5]]);
   const nav = await panelDe(N.tiendaId, N.email, N.clave);
   const inicio = await (await nav.pedir('/admin/inicio')).text();
   assert.match(inicio, /Todavía no llegaron pedidos en los últimos 30 días/);

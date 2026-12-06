@@ -56,7 +56,7 @@ export function listarProductosAdmin(db, tiendaId, { busqueda = '', filtro = 'to
   if (texto) {
     // ILIKE: sin importar mayúsculas (el LIKE de Postgres sí las distingue).
     condicionBusqueda = `AND (p.nombre ILIKE ? ESCAPE '\\' OR p.marca ILIKE ? ESCAPE '\\'
-      OR exists (SELECT 1 FROM variantes b WHERE b.producto_id = p.id AND b.sku ILIKE ? ESCAPE '\\'))`;
+      OR exists (SELECT 1 FROM variantes b WHERE b.producto_id = p.id AND b.id_producto ILIKE ? ESCAPE '\\'))`;
     const patron = `%${escaparLike(texto)}%`;
     parametros.push(patron, patron, patron);
   }
@@ -130,13 +130,13 @@ export async function leerProducto(db, tiendaId, id) {
     atributos,
     variantes: (await db
       .prepare(
-        `SELECT id, sku, valor1, valor2, valor3, precio_centavos AS precio, precio_promocional_centavos AS "precioPromocional", stock
+        `SELECT id, id_producto AS "idProducto", valor1, valor2, valor3, precio_centavos AS precio, precio_promocional_centavos AS "precioPromocional", stock
          FROM variantes WHERE producto_id = ? ORDER BY id`,
       )
       .all(p.id))
       .map((v) => ({
         id: v.id,
-        sku: v.sku,
+        idProducto: v.idProducto,
         valores: [v.valor1, v.valor2, v.valor3].slice(0, atributos.length),
         precio: v.precio,
         precioPromocional: v.precioPromocional,
@@ -159,10 +159,10 @@ export function formularioDesdeProducto(producto) {
     destacado: producto?.destacado ?? false,
     atributos: producto?.atributos ?? [],
     categoriaIds: producto?.categoriaIds ?? [],
-    variantes: (producto?.variantes ?? [{ id: null, sku: '', valores: [], precio: null, precioPromocional: null, stock: 0 }]).map(
+    variantes: (producto?.variantes ?? [{ id: null, idProducto: '', valores: [], precio: null, precioPromocional: null, stock: 0 }]).map(
       (v) => ({
         id: v.id ?? '',
-        sku: v.sku,
+        idProducto: v.idProducto,
         valores: v.valores,
         precio: precioParaEditar(v.precio),
         precioPromocional: precioParaEditar(v.precioPromocional),
@@ -205,36 +205,36 @@ export async function validarProducto(db, tiendaId, productoId, campos) {
     errores.atributos = 'Dos tipos de variante tienen el mismo nombre';
   } else if (atributos.some((a) => a.length > 40)) errores.atributos = 'Máximo 40 caracteres por nombre';
 
-  // Las filas del formulario vienen como listas paralelas: sku[0], precio[0], ...
+  // Las filas del formulario vienen como listas paralelas: idProducto[0], precio[0], ...
   const columnas = {
     id: lista(campos.varianteId),
-    sku: lista(campos.sku),
+    idProducto: lista(campos.idProducto),
     precio: lista(campos.precio),
     precioPromocional: lista(campos.precioPromocional),
     stock: lista(campos.stock),
     valores: Array.from({ length: MAX_ATRIBUTOS }, (_, n) => lista(campos[`valor${n + 1}`])),
   };
-  const filasFormulario = columnas.sku.map((_, i) => ({
+  const filasFormulario = columnas.idProducto.map((_, i) => ({
     id: texto(columnas.id[i]),
-    sku: texto(columnas.sku[i]),
+    idProducto: texto(columnas.idProducto[i]),
     valores: atributos.map((_, n) => texto(columnas.valores[n][i])),
     precio: texto(columnas.precio[i]),
     precioPromocional: texto(columnas.precioPromocional[i]),
     stock: texto(columnas.stock[i]),
   }));
-  const vacia = (f) => !f.sku && !f.precio && !f.precioPromocional && (!f.stock || f.stock === '0') && f.valores.every((v) => !v);
+  const vacia = (f) => !f.idProducto && !f.precio && !f.precioPromocional && (!f.stock || f.stock === '0') && f.valores.every((v) => !v);
 
   const idsPropios = new Set(
     productoId === null ? [] : (await db.prepare('SELECT id FROM variantes WHERE producto_id = ?').all(productoId)).map((f) => f.id),
   );
-  const buscarSku = db.prepare('SELECT producto_id AS "productoId" FROM variantes WHERE tienda_id = ? AND sku = ?');
-  const skus = new Map();
+  const buscarId = db.prepare('SELECT producto_id AS "productoId" FROM variantes WHERE tienda_id = ? AND id_producto = ?');
+  const ids = new Map();
   const combinaciones = new Map();
   const variantes = [];
 
   for (const [i, fila] of filasFormulario.entries()) {
     if (vacia(fila)) continue;
-    const variante = { id: null, sku: fila.sku, valores: fila.valores, precio: null, precioPromocional: null, stock: 0 };
+    const variante = { id: null, idProducto: fila.idProducto, valores: fila.valores, precio: null, precioPromocional: null, stock: 0 };
 
     if (fila.id) {
       const id = Number(fila.id);
@@ -245,13 +245,13 @@ export async function validarProducto(db, tiendaId, productoId, campos) {
       variante.id = id;
     }
 
-    if (!fila.sku) errorFila(i, 'Falta el SKU');
-    else if (fila.sku.length > 64) errorFila(i, 'El SKU puede tener hasta 64 caracteres');
-    else if (skus.has(fila.sku.toLowerCase())) errorFila(i, `El SKU "${fila.sku}" está repetido`);
+    if (!fila.idProducto) errorFila(i, 'Falta el ID');
+    else if (fila.idProducto.length > 64) errorFila(i, 'El ID puede tener hasta 64 caracteres');
+    else if (ids.has(fila.idProducto.toLowerCase())) errorFila(i, `El ID "${fila.idProducto}" está repetido`);
     else {
-      skus.set(fila.sku.toLowerCase(), i);
-      const duenio = await buscarSku.get(tiendaId, fila.sku);
-      if (duenio && duenio.productoId !== productoId) errorFila(i, `El SKU "${fila.sku}" ya lo usa otro producto`);
+      ids.set(fila.idProducto.toLowerCase(), i);
+      const duenio = await buscarId.get(tiendaId, fila.idProducto);
+      if (duenio && duenio.productoId !== productoId) errorFila(i, `El ID "${fila.idProducto}" ya lo usa otro producto`);
     }
 
     try {
@@ -291,7 +291,7 @@ export async function validarProducto(db, tiendaId, productoId, campos) {
     variantes.push(variante);
   }
 
-  if (variantes.length === 0) errores.variantes = 'Cargá al menos una variante con su SKU y su precio';
+  if (variantes.length === 0) errores.variantes = 'Cargá al menos una variante con su ID y su precio';
   else if (atributos.length === 0 && variantes.length > 1) {
     errores.variantes = 'Para tener varias variantes, poné qué cambia entre ellas (por ejemplo Talle o Color)';
   }
@@ -343,22 +343,22 @@ export function guardarProducto(db, tiendaId, productoId, datos) {
     for (const { id: varianteId } of await tx.prepare('SELECT id FROM variantes WHERE producto_id = ?').all(id)) {
       if (!conservadas.has(varianteId)) await tx.prepare('DELETE FROM variantes WHERE id = ?').run(varianteId);
     }
-    // Primero un SKU provisorio en las que se actualizan, por si dos variantes intercambian sus SKU.
-    const provisorio = tx.prepare("UPDATE variantes SET sku = '~' || id WHERE id = ?");
+    // Primero un ID provisorio en las que se actualizan, por si dos variantes intercambian sus ID.
+    const provisorio = tx.prepare("UPDATE variantes SET id_producto = '~' || id WHERE id = ?");
     for (const varianteId of conservadas) await provisorio.run(varianteId);
 
     const actualizar = tx.prepare(
-      `UPDATE variantes SET sku = ?, valor1 = ?, valor2 = ?, valor3 = ?, precio_centavos = ?, precio_promocional_centavos = ?,
+      `UPDATE variantes SET id_producto = ?, valor1 = ?, valor2 = ?, valor3 = ?, precio_centavos = ?, precio_promocional_centavos = ?,
        stock = ?, actualizado_en = ahora() WHERE id = ?`,
     );
     const insertar = tx.prepare(
-      `INSERT INTO variantes (tienda_id, producto_id, sku, valor1, valor2, valor3, precio_centavos, precio_promocional_centavos, stock)
+      `INSERT INTO variantes (tienda_id, producto_id, id_producto, valor1, valor2, valor3, precio_centavos, precio_promocional_centavos, stock)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
     for (const v of datos.variantes) {
       const valores = [...atributosSQL(v.valores)];
-      if (v.id === null) await insertar.run(tiendaId, id, v.sku, ...valores, v.precio, v.precioPromocional, v.stock);
-      else await actualizar.run(v.sku, ...valores, v.precio, v.precioPromocional, v.stock, v.id);
+      if (v.id === null) await insertar.run(tiendaId, id, v.idProducto, ...valores, v.precio, v.precioPromocional, v.stock);
+      else await actualizar.run(v.idProducto, ...valores, v.precio, v.precioPromocional, v.stock, v.id);
     }
 
     await tx.prepare('DELETE FROM producto_categorias WHERE producto_id = ?').run(id);

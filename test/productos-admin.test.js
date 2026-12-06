@@ -37,7 +37,7 @@ after(() => {
 async function tiendaConProductos(slug) {
   const { tienda, clave } = await crearTienda(db, { nombre: slug, email: `${slug}@ejemplo.com` });
   const { productos, errores } = interpretarHoja([
-    ['SKU', 'Nombre', 'Categorías', 'Precio', 'Precio promocional', 'Stock'],
+    ['ID', 'Nombre', 'Categorías', 'Precio', 'Precio promocional', 'Stock'],
     ['A-1', 'Alfa', 'Ropa', 1000, null, 5],
     ['B-1', 'Beta', 'Ropa > Remeras', 3000, 2500, 0],
     ['C-1', 'Gamma', 'Hogar', 2000, null, 2],

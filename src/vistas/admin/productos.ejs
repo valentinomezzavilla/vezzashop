@@ -49,7 +49,7 @@
       <% if (categoria !== null) { %><input type="hidden" name="categoria" value="<%= categoria %>"><% } %>
       <label class="visualmente-oculto" for="q">Buscar productos</label>
       <%- icono('lupa', { tamano: 18 }) %>
-      <input id="q" type="search" name="q" value="<%= busqueda %>" placeholder="Buscar producto o SKU">
+      <input id="q" type="search" name="q" value="<%= busqueda %>" placeholder="Buscar producto o ID">
     </form>
     <form method="get" action="/admin/productos" class="filtros-lista-campos">
       <input type="hidden" name="filtro" value="<%= filtro %>">

@@ -228,7 +228,7 @@ async function tienda(funciones = funcionesDePreset('acompanado')) {
   const { tienda: creada } = await crearTienda(db, { nombre: `Casa ${contador}`, email: `${slug}@ejemplo.com`, slug });
   const planId = await crearPlan(db, { nombre: `Plan ${contador}`, precioCentavos: 1000, maxProductos: null, maxFotos: null, maxBanners: null, activo: true, funciones });
   await db.prepare('UPDATE tiendas SET plan_id = ? WHERE id = ?').run(planId, creada.id);
-  const { productos } = interpretarHoja([['SKU', 'Nombre', 'Precio', 'Stock'], ['TAZA', 'Taza', 1500, 10], ['MATE', 'Mate', 2500, 10]]);
+  const { productos } = interpretarHoja([['ID', 'Nombre', 'Precio', 'Stock'], ['TAZA', 'Taza', 1500, 10], ['MATE', 'Mate', 2500, 10]]);
   await aplicarImportacion(db, creada.id, productos);
   await db.prepare("UPDATE productos SET destacado = 1 WHERE tienda_id = ? AND nombre = 'Taza'").run(creada.id);
   return { tiendaId: creada.id, slug };
@@ -287,7 +287,7 @@ test('los bloques solo van en la primera vista de la portada: con filtros, con o
 
 test('en la segunda página del catálogo tampoco van los bloques', async () => {
   const t = await tienda();
-  const filas = [['SKU', 'Nombre', 'Precio', 'Stock'], ...Array.from({ length: 40 }, (_, i) => [`P${i}`, `Producto ${i}`, 1000 + i, 5])];
+  const filas = [['ID', 'Nombre', 'Precio', 'Stock'], ...Array.from({ length: 40 }, (_, i) => [`P${i}`, `Producto ${i}`, 1000 + i, 5])];
   await aplicarImportacion(db, t.tiendaId, interpretarHoja(filas).productos);
   await guardar(t, [{ tipo: 'texto', props: { titulo: 'Solo en la primera página' } }, { tipo: 'catalogo' }]);
   assert.ok((await portada(t)).includes('Solo en la primera página'));
@@ -298,7 +298,7 @@ test('en la segunda página del catálogo tampoco van los bloques', async () => 
 test('el orden que se elegía con el ajuste anterior se sigue viendo igual hasta que se guarda la portada', async () => {
   const t = await tienda();
   await db.prepare("UPDATE productos SET destacado = 1 WHERE tienda_id = ? AND nombre = 'Mate'").run(t.tiendaId);
-  await db.prepare("UPDATE variantes SET precio_promocional_centavos = 100000 WHERE tienda_id = ? AND sku = 'MATE'").run(t.tiendaId);
+  await db.prepare("UPDATE variantes SET precio_promocional_centavos = 100000 WHERE tienda_id = ? AND id_producto = 'MATE'").run(t.tiendaId);
   await actualizarAjustes(db, t.tiendaId, { portadaSecciones: 'ofertas,destacados' });
   let html = await portada(t);
   assert.ok(lugar(html, 'id="titulo-ofertas"') > 0 && lugar(html, 'id="titulo-destacados"') > lugar(html, 'id="titulo-ofertas"'), 'primero las ofertas');
@@ -309,7 +309,7 @@ test('el orden que se elegía con el ajuste anterior se sigue viendo igual hasta
 
 test('los títulos de los bloques de productos son los del bloque o, sin uno, los de siempre', async () => {
   const t = await tienda();
-  await db.prepare("UPDATE variantes SET precio_promocional_centavos = 100000 WHERE tienda_id = ? AND sku = 'MATE'").run(t.tiendaId);
+  await db.prepare("UPDATE variantes SET precio_promocional_centavos = 100000 WHERE tienda_id = ? AND id_producto = 'MATE'").run(t.tiendaId);
   await actualizarAjustes(db, t.tiendaId, { tituloDestacados: 'Los elegidos' });
   await guardar(t, [{ tipo: 'destacados' }, { tipo: 'ofertas' }, { tipo: 'catalogo' }]);
   let html = await portada(t);
@@ -377,7 +377,7 @@ test('lo que escribe el cliente se escapa, y lo guardado a mano en la base tambi
 
 test('sin la función "Diseño dinámico" en el plan, se ve la de siempre aunque haya bloques guardados', async () => {
   const t = await tienda(funcionesDePreset('esencial'));
-  await db.prepare("UPDATE variantes SET precio_promocional_centavos = 100000 WHERE tienda_id = ? AND sku = 'MATE'").run(t.tiendaId);
+  await db.prepare("UPDATE variantes SET precio_promocional_centavos = 100000 WHERE tienda_id = ? AND id_producto = 'MATE'").run(t.tiendaId);
   await guardar(t, [{ tipo: 'texto', props: { titulo: 'Un bloque del plan anterior' } }, { tipo: 'ofertas' }, { tipo: 'catalogo' }]);
   await actualizarAjustes(db, t.tiendaId, { portadaSecciones: 'ofertas' });
   const html = await portada(t);

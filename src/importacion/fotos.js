@@ -52,6 +52,9 @@ async function enParalelo(elementos, limite, fn) {
 
 // Junta las fotos de cada fila con datos: las pegadas en "img" o, si no hay, la del link de "link-img".
 // fotosExcel viene de leerFotosExcel (las que no se pudieron leer vienen con problema: 'ilegible' | 'pesada').
+// Las filas de un producto con foto: sus variantes y las filas que repetían una variante (se juntaron en una sola, pero sus fotos cuentan).
+const filasDeProducto = (p) => [...p.variantes, ...(p.repetidas ?? [])].sort((a, b) => a.fila - b.fila);
+
 // descargar(link, { senal }) devuelve la imagen o lanza ErrorDeDescarga.
 export async function obtenerFotos({
   productos,
@@ -61,7 +64,7 @@ export async function obtenerFotos({
   tiempoTotalMs = TIEMPO_TOTAL_MS,
   topeBytes = TOPE_BYTES_FOTOS,
 }) {
-  const variantes = productos.flatMap((p) => p.variantes).sort((a, b) => a.fila - b.fila);
+  const variantes = productos.flatMap(filasDeProducto).sort((a, b) => a.fila - b.fila);
   const filasConDatos = new Set(variantes.map((v) => v.fila));
   const errores = [];
 
@@ -148,7 +151,7 @@ export function asignarFotos(productos, fotosPorFila) {
   for (const producto of productos) {
     const vistas = new Set();
     producto.fotos = [];
-    for (const variante of producto.variantes) {
+    for (const variante of filasDeProducto(producto)) {
       for (const contenido of fotosPorFila.get(variante.fila) ?? []) {
         const huella = huellaDe(contenido);
         if (vistas.has(huella)) continue;

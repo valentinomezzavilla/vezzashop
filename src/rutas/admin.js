@@ -67,11 +67,13 @@ const ERROR_LECTURA =
 
 function textoResumen(r) {
   const fotos = r.fotosNuevas > 0 ? ` Se agregaron ${plural(r.fotosNuevas, 'foto', 'fotos')}.` : '';
+  const stock = r.stockSumado > 0 ? ` Se sumaron ${plural(r.stockSumado, 'unidad', 'unidades')} de stock a lo que ya había.` : '';
   return (
     `Listo: se cargaron ${plural(r.productosNuevos, 'producto nuevo', 'productos nuevos')} ` +
     `y se actualizaron ${plural(r.productosActualizados, 'producto', 'productos')} ` +
     `(${plural(r.variantesNuevas, 'variante nueva', 'variantes nuevas')}, ` +
     `${plural(r.variantesActualizadas, 'actualizada', 'actualizadas')}).` +
+    stock +
     fotos
   );
 }
@@ -298,11 +300,11 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
       }
 
       // Las fotos se buscan acá (incluidas las descargas), así los links que fallan se ven antes de confirmar.
-      const { productos, errores: erroresFormato, columnaImg } = interpretarHoja(filas);
+      const { productos, errores: erroresFormato, columnaImg, sinId, faltaColumnaId } = interpretarHoja(filas);
       const { fotosPorFila, errores: erroresFotos } = await obtenerFotos({ productos, columnaImg, fotosExcel, descargar });
       asignarFotos(productos, fotosPorFila);
       await completarHuellas(db, config.dirSubidas, tiendaId);
-      const { resumen, errores: erroresBase } = await previsualizar(db, tiendaId, productos, await limitesDeTienda(db, tiendaId));
+      const { resumen, errores: erroresBase, idsGenerados } = await previsualizar(db, tiendaId, productos, await limitesDeTienda(db, tiendaId));
       const filasConError = new Set(erroresFormato.map((e) => e.fila));
       const errores = [
         ...erroresFormato,
@@ -315,7 +317,7 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
         await mkdir(config.dirImportaciones, { recursive: true });
         await borrarPendientesViejos(config.dirImportaciones);
         const carpeta = await guardarPendiente(config.dirImportaciones, tiendaId, { excel: req.file.buffer, fotosPorFila });
-        req.session.importacion = { carpeta, nombreOriginal: req.file.originalname };
+        req.session.importacion = { carpeta, nombreOriginal: req.file.originalname, sinId: sinId.length > 0 };
       }
 
       res.render('admin/vista-previa', {
@@ -323,6 +325,9 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
         resumen,
         errores,
         vacio: productos.length === 0 && errores.length === 0,
+        // Si faltan IDs, no se puede confirmar sin que la persona acepte que se generen.
+        idsGenerados: errores.length === 0 ? idsGenerados : [],
+        faltaColumnaId,
       });
     },
   );
@@ -333,6 +338,11 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
       // Sin importación, o una guardada con el formato anterior a las fotos ({ archivo }): hay que subirla de nuevo.
       await descartarPendiente(req, config);
       req.session.aviso = { tipo: 'error', texto: SIN_PENDIENTE };
+      return res.redirect('/admin/importar');
+    }
+    // Filas sin ID: el servidor exige que la persona haya aceptado generarlos (no alcanza con que el botón no se vea).
+    if (pendiente.sinId && req.body.generarIds !== '1') {
+      req.session.aviso = { tipo: 'error', texto: 'El archivo tiene filas sin ID. Aceptá que los generemos, o completá la columna ID y subilo de nuevo.' };
       return res.redirect('/admin/importar');
     }
     delete req.session.importacion;
@@ -386,6 +396,8 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
         resumen: null,
         errores: error.errores,
         vacio: false,
+        idsGenerados: [],
+        faltaColumnaId: false,
       });
     }
   });

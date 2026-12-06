@@ -42,7 +42,7 @@
 
 <form class="checkout" method="post" action="/checkout" data-checkout-formulario novalidate>
   <% for (const l of lineas) { %>
-    <input type="hidden" name="sku" value="<%= l.sku %>"><input type="hidden" name="cantidad" value="<%= l.cantidad %>">
+    <input type="hidden" name="id" value="<%= l.idProducto %>"><input type="hidden" name="cantidad" value="<%= l.cantidad %>">
   <% } %>
   <%# Trampa para robots: las personas no lo ven ni lo completan. %>
   <div class="trampa" aria-hidden="true"><label>No completar <input type="text" name="sitio" tabindex="-1" autocomplete="off"></label></div>

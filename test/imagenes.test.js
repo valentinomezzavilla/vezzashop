@@ -191,7 +191,7 @@ test('la vidriera usa miniaturas con width y height, y carga la foto alternativa
   const fotos = [];
   for (let n = 0; n < 6; n++) {
     const { rows } = await db.prepare(`INSERT INTO productos (slug, nombre, descripcion, marca, visible, destacado, tienda_id) VALUES (?, ?, '', '', 1, 0, ?) RETURNING id`).run(`p${n}`, `Producto ${n}`, id);
-    await db.prepare('INSERT INTO variantes (tienda_id, producto_id, sku, precio_centavos, stock) VALUES (?, ?, ?, 1000000, 5)').run(id, rows[0].id, `P${n}`);
+    await db.prepare('INSERT INTO variantes (tienda_id, producto_id, id_producto, precio_centavos, stock) VALUES (?, ?, ?, 1000000, 5)').run(id, rows[0].id, `P${n}`);
     const lista = [];
     for (let f = 0; f < 2; f++) {
       const archivo = await guardarImagen(dirSubidas, id, await fotoDeCamara(2400, 3000));
@@ -260,7 +260,7 @@ async function tiendaConImagenesViejas() {
   for (const [nombre, contenido] of Object.entries(archivos)) writeFileSync(path.join(dir, nombre), contenido);
 
   const { rows } = await db.prepare(`INSERT INTO productos (slug, nombre, descripcion, marca, visible, destacado, tienda_id) VALUES ('viejo', 'Viejo', '', '', 1, 0, ?) RETURNING id`).run(id);
-  await db.prepare('INSERT INTO variantes (tienda_id, producto_id, sku, precio_centavos, stock) VALUES (?, ?, ?, 100000, 1)').run(id, rows[0].id, `V-${id}`);
+  await db.prepare('INSERT INTO variantes (tienda_id, producto_id, id_producto, precio_centavos, stock) VALUES (?, ?, ?, 100000, 1)').run(id, rows[0].id, `V-${id}`);
   const insertar = db.prepare('INSERT INTO producto_fotos (tienda_id, producto_id, archivo, orden, huella) VALUES (?, ?, ?, ?, ?)');
   // La primera sin huella (como las subidas antes de que existieran), las otras con la suya.
   await insertar.run(id, rows[0].id, 'viejo-1.jpg', 0, null);

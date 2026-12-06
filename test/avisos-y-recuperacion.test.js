@@ -85,7 +85,7 @@ async function tienda({ funciones = CON_CASILLA, casilla = 'activa', conSesion =
   const { tienda: creada, clave } = await crearTienda(db, { nombre: `Nube ${contador}`, email, slug });
   const planId = await crearPlan(db, { nombre: `Plan ${slug}`, precioCentavos: 1000, maxProductos: null, maxFotos: null, maxBanners: null, activo: true, funciones });
   await db.prepare('UPDATE tiendas SET plan_id = ? WHERE id = ?').run(planId, creada.id);
-  const { productos } = interpretarHoja([['SKU', 'Nombre', 'Precio', 'Stock'], ['TAZA', 'Taza', 1500, 100]]);
+  const { productos } = interpretarHoja([['ID', 'Nombre', 'Precio', 'Stock'], ['TAZA', 'Taza', 1500, 100]]);
   await aplicarImportacion(db, creada.id, productos);
   await actualizarAjustes(db, creada.id, { whatsapp: '5493511234567', pagoTransferencia: true, transferenciaAlias: 'mi.alias.mp' });
   const retiro = await crearMetodoEntrega(db, creada.id, { tipo: 'retiro', nombre: 'Retiro en el local', descripcion: '', costo: 0, gratisDesde: null, aceptaEfectivo: true, activo: true });
@@ -104,7 +104,7 @@ async function tienda({ funciones = CON_CASILLA, casilla = 'activa', conSesion =
 }
 
 const pedidoDirecto = (tiendaId, { notas = '', email = 'lucia@correo.com' } = {}) =>
-  crearPedido(db, tiendaId, [{ sku: 'TAZA', cantidad: 2 }], {
+  crearPedido(db, tiendaId, [{ idProducto: 'TAZA', cantidad: 2 }], {
     cliente: { nombre: 'Lucía Gómez', telefono: '351 123 4567', email },
     entrega: { tipo: 'retiro', nombre: 'Retiro en el local', descripcion: '', costo: 0, gratisDesde: null },
     direccion: { calle: '', piso: '', ciudad: '', provincia: '', cp: '', referencias: '' },
@@ -137,7 +137,7 @@ test('un pedido nuevo por el checkout le llega a la casilla de la tienda, con to
   const t = await tienda();
   const origen = `http://${t.host}:${puerto}`;
   const respuesta = await enviarConHost(puerto, t.host, '/checkout', [
-    ['sku', 'TAZA'], ['cantidad', '2'], ['nombre', 'Lucía Gómez'], ['telefono', '351 123 4567'], ['email', 'lucia@correo.com'],
+    ['id', 'TAZA'], ['cantidad', '2'], ['nombre', 'Lucía Gómez'], ['telefono', '351 123 4567'], ['email', 'lucia@correo.com'],
     ['entrega', String(t.retiro)], ['pago', 'transferencia'], ['notas', 'Que sea para regalo, por favor.'],
   ], { origin: origen });
   assert.equal(respuesta.status, 303);
@@ -162,7 +162,7 @@ test('un pedido nuevo por el checkout le llega a la casilla de la tienda, con to
 test('si el plan no incluye la casilla, el pedido no manda ningún aviso a la tienda', async () => {
   const t = await tienda({ funciones: SIN_CASILLA, casilla: null });
   const respuesta = await enviarConHost(puerto, t.host, '/checkout', [
-    ['sku', 'TAZA'], ['cantidad', '1'], ['nombre', 'Lucía Gómez'], ['telefono', '351 123 4567'], ['entrega', String(t.retiro)], ['pago', 'transferencia'],
+    ['id', 'TAZA'], ['cantidad', '1'], ['nombre', 'Lucía Gómez'], ['telefono', '351 123 4567'], ['entrega', String(t.retiro)], ['pago', 'transferencia'],
   ], { origin: `http://${t.host}:${puerto}` });
   assert.equal(respuesta.status, 303);
   await unPoco();
@@ -172,7 +172,7 @@ test('si el plan no incluye la casilla, el pedido no manda ningún aviso a la ti
 test('con la casilla todavía sin activar, el aviso va al email con el que se suscribió', async () => {
   const t = await tienda({ casilla: 'pendiente' });
   await enviarConHost(puerto, t.host, '/checkout', [
-    ['sku', 'TAZA'], ['cantidad', '1'], ['nombre', 'Lucía Gómez'], ['telefono', '351 123 4567'], ['entrega', String(t.retiro)], ['pago', 'transferencia'],
+    ['id', 'TAZA'], ['cantidad', '1'], ['nombre', 'Lucía Gómez'], ['telefono', '351 123 4567'], ['entrega', String(t.retiro)], ['pago', 'transferencia'],
   ], { origin: `http://${t.host}:${puerto}` });
   const [aviso] = await esperarAvisos('aviso_tienda');
   assert.equal(aviso.email, t.email);
@@ -183,7 +183,7 @@ test('un n8n caído no rompe la compra', async () => {
   const t = await tienda();
   n8n.fallar = true;
   const respuesta = await enviarConHost(puerto, t.host, '/checkout', [
-    ['sku', 'TAZA'], ['cantidad', '1'], ['nombre', 'Lucía Gómez'], ['telefono', '351 123 4567'], ['entrega', String(t.retiro)], ['pago', 'transferencia'],
+    ['id', 'TAZA'], ['cantidad', '1'], ['nombre', 'Lucía Gómez'], ['telefono', '351 123 4567'], ['entrega', String(t.retiro)], ['pago', 'transferencia'],
   ], { origin: `http://${t.host}:${puerto}` });
   assert.equal(respuesta.status, 303);
   assert.match(respuesta.location, /^\/pedido\//);

@@ -52,7 +52,7 @@ async function tienda({ nivel = 'a_medida', productos = true, css = CSS } = {}) 
   await actualizarAjustes(db, creada.id, { cssPropio: css, colorPrincipal: '#9a3412' });
   await db.prepare('UPDATE tiendas SET codigo_cabecera = ?, codigo_pie = ? WHERE id = ?').run('<script>window.pixelCabecera = 1</script>', '<script>window.pixelPie = 1</script>', creada.id);
   if (productos) {
-    const { productos: lista } = interpretarHoja([['SKU', 'Nombre', 'Precio', 'Stock'], ['TAZA', 'Taza', 1500, 10], ['MATE', 'Mate', 2500, 10]]);
+    const { productos: lista } = interpretarHoja([['ID', 'Nombre', 'Precio', 'Stock'], ['TAZA', 'Taza', 1500, 10], ['MATE', 'Mate', 2500, 10]]);
     await aplicarImportacion(db, creada.id, lista);
     await db.prepare("UPDATE productos SET destacado = 1 WHERE tienda_id = ? AND nombre = 'Taza'").run(creada.id);
   }

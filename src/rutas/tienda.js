@@ -103,7 +103,7 @@ function datosVariante(variante, producto, ajustes) {
   const nombre = `${producto.nombre}${detalle ? ` (${detalle})` : ''}`;
   return {
     valores: variante.valores,
-    sku: variante.sku,
+    idProducto: variante.idProducto,
     precio: formatearPrecio(final),
     precioLista: variante.precioPromocional === null ? null : formatearPrecio(variante.precio),
     off: porcentajeOff(variante.precio, final),
@@ -111,8 +111,8 @@ function datosVariante(variante, producto, ajustes) {
     hayStock: variante.stock > 0,
     disponibles: Math.min(variante.stock, MAX_EN_CARRITO),
     stock: estadoStock(variante.stock),
-    whatsapp: enlaceWhatsapp(ajustes.whatsapp, `¡Hola! Quiero consultar por ${nombre}. SKU ${variante.sku}`),
-    avisame: enlaceWhatsapp(ajustes.whatsapp, `¡Hola! ¿Me avisan cuando vuelva a haber stock de ${nombre}? SKU ${variante.sku}`),
+    whatsapp: enlaceWhatsapp(ajustes.whatsapp, `¡Hola! Quiero consultar por ${nombre}. ID ${variante.idProducto}`),
+    avisame: enlaceWhatsapp(ajustes.whatsapp, `¡Hola! ¿Me avisan cuando vuelva a haber stock de ${nombre}? ID ${variante.idProducto}`),
   };
 }
 
@@ -427,9 +427,10 @@ export function rutasTienda({ db, config, notificar = async () => false }) {
 
   // Precios y stock actuales de lo que hay en el carrito (el carrito vive en el navegador).
   router.get('/api/carrito', async (req, res) => {
-    const skus = [...new Set(String(req.query.skus ?? '').split(',').map((s) => s.trim()).filter(Boolean))].slice(0, MAX_EN_CARRITO);
+    // ?ids=A,B (los carritos de antes pedían ?skus=).
+    const ids = [...new Set(String(req.query.ids ?? req.query.skus ?? '').split(',').map((s) => s.trim()).filter(Boolean))].slice(0, MAX_EN_CARRITO);
     res.json({
-      variantes: (await variantesParaCarrito(db, req.tienda.id, skus)).map((v) => ({
+      variantes: (await variantesParaCarrito(db, req.tienda.id, ids)).map((v) => ({
         ...v,
         foto: urlMiniatura(req.tienda.id, v.foto, 's'),
         url: `/producto/${v.slug}`,
@@ -466,7 +467,7 @@ export function rutasTienda({ db, config, notificar = async () => false }) {
       name: producto.nombre,
       description: producto.descripcion || undefined,
       image: fotos.map((url) => `${origen}${url}`),
-      sku: producto.variantes[0].sku,
+      sku: producto.variantes[0].idProducto, // "sku" es el nombre que usa schema.org para el código del producto
       brand: producto.marca ? { '@type': 'Brand', name: producto.marca } : undefined,
       offers: {
         '@type': 'AggregateOffer',
@@ -494,7 +495,7 @@ export function rutasTienda({ db, config, notificar = async () => false }) {
   });
 
   // ---------- Checkout ----------
-  // El carrito vive en el navegador y llega en la URL (?sku=A&cantidad=2&sku=B&cantidad=1). Todo se vuelve
+  // El carrito vive en el navegador y llega en la URL (?id=A&cantidad=2&id=B&cantidad=1). Todo se vuelve
   // a calcular acá con los precios y el stock de la base: lo que manda el navegador es solo qué y cuánto.
 
   // Las opciones de entrega y pago listas para mostrar, con lo que necesita el script para recalcular el total.
@@ -555,7 +556,7 @@ export function rutasTienda({ db, config, notificar = async () => false }) {
         subtotal,
         entregas: entregas.map(({ id, tipo, costo, gratisDesde, aceptaEfectivo, preciosProvincia }) => ({ id: String(id), tipo, costo, gratisDesde, aceptaEfectivo, preciosProvincia })),
         pagos: pagos.map(({ clave, descuento, enLinea }) => ({ clave, descuento, enLinea: Boolean(enLinea) })),
-        carrito: lineas.map(({ sku, cantidad }) => ({ sku, cantidad })),
+        carrito: lineas.map(({ idProducto, cantidad }) => ({ idProducto, cantidad })),
         sinItems,
       }),
     });

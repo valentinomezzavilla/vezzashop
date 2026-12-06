@@ -1066,7 +1066,7 @@ body:has(.hero-completo) { overflow-x: clip; }
 .enlace-consultar { display: inline-flex; gap: .5rem; align-items: center; justify-content: center; min-height: 44px; margin-top: -.75rem; color: var(--texto-suave); font-size: .875rem; font-weight: 500; text-decoration: none; }
 .enlace-consultar:hover { color: var(--whatsapp-oscuro); text-decoration: underline; }
 .enlace-consultar .icono { color: var(--whatsapp-oscuro); }
-.sku { margin-top: -.75rem; font-size: .75rem; color: var(--texto-tenue); letter-spacing: .02em; }
+.id-producto { margin-top: -.75rem; font-size: .75rem; color: var(--texto-tenue); letter-spacing: .02em; }
 
 .descripcion { display: grid; gap: .5rem; padding-top: 1.5rem; border-top: 1px solid var(--borde); }
 .descripcion h2 { font-size: 1rem; }

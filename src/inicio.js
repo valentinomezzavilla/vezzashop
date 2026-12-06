@@ -79,7 +79,7 @@ export async function resumenTienda(db, tiendaId) {
     .all(tiendaId);
   const pocasUnidades = (await db
     .prepare(
-      `SELECT p.id, p.nombre, v.sku, v.stock, v.valor1, v.valor2, v.valor3
+      `SELECT p.id, p.nombre, v.id_producto AS "idProducto", v.stock, v.valor1, v.valor2, v.valor3
        FROM variantes v JOIN productos p ON p.id = v.producto_id
        WHERE v.tienda_id = ? AND v.stock BETWEEN 1 AND ? ORDER BY v.stock, lower(p.nombre) LIMIT 6`,
     )
