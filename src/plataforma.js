@@ -63,6 +63,20 @@ export async function cambiarClaveSuperadmin(db, id, { actual, nueva, repetida }
   return null;
 }
 
+// Cambia el email con el que se ingresa. Pide la clave actual: la sesión abierta sola no alcanza para cambiar el acceso.
+// Devuelve { email } (ya limpio) si se cambió, o { campo, mensaje }.
+export async function cambiarEmailSuperadmin(db, id, { email, clave }) {
+  const limpio = texto(email);
+  if (!EMAIL.test(limpio)) return { campo: 'email', mensaje: 'El email no es válido' };
+  const fila = await db.prepare('SELECT hash_clave AS hash FROM superadmins WHERE id = ?').get(id);
+  if (!fila || !(await verificarClave(String(clave ?? ''), fila.hash))) return { campo: 'claveEmail', mensaje: 'La clave actual no es correcta' };
+  if (await db.prepare('SELECT 1 FROM superadmins WHERE lower(email) = lower(?) AND id <> ?').get(limpio, id)) {
+    return { campo: 'email', mensaje: 'Ya hay otro superadministrador con ese email' };
+  }
+  await db.prepare('UPDATE superadmins SET email = ? WHERE id = ?').run(limpio, id);
+  return { email: limpio };
+}
+
 // ---------- Planes ----------
 
 const COLUMNAS_PLAN = `id, nombre, precio_centavos AS "precioCentavos", max_productos AS "maxProductos",

@@ -164,6 +164,40 @@ test('cuentas de superadministrador: alta, duplicado, clave nueva y cambio de cl
   assert.ok(await autenticarSuperadmin(db, email, 'una-clave-bien-larga'));
 });
 
+test('Mi cuenta: el superadministrador cambia su email con su clave y sigue con la sesión abierta', async () => {
+  const { nav, email, clave } = await superadmin();
+  const otro = `${unico('otro')}@vezza.dev`;
+  await crearSuperadmin(db, { email: otro });
+  const nuevo = `${unico('nuevo')}@vezza.shop`;
+  const cambiar = (campos) => nav.enviar('/plataforma/cuenta/email', campos, { desde: '/plataforma/cuenta' });
+
+  const invalido = await cambiar({ email: 'no-es-un-email', claveEmail: clave });
+  assert.equal(invalido.status, 400);
+  assert.match(await invalido.text(), /El email no es válido/);
+  const malaClave = await cambiar({ email: nuevo, claveEmail: 'mala' });
+  assert.equal(malaClave.status, 400);
+  const html = await malaClave.text();
+  assert.match(html, /La clave actual no es correcta/);
+  assert.ok(html.includes(`value="${nuevo}"`), 'el email escrito se conserva');
+  const repetido = await cambiar({ email: otro.toUpperCase(), claveEmail: clave });
+  assert.equal(repetido.status, 400);
+  assert.match(await repetido.text(), /Ya hay otro superadministrador con ese email/);
+  assert.ok(await autenticarSuperadmin(db, email, clave), 'nada de eso cambió el email');
+
+  const listo = await cambiar({ email: `  ${nuevo}  `, claveEmail: clave });
+  assert.equal(listo.status, 302);
+  assert.equal(listo.headers.get('location'), '/plataforma/cuenta');
+  const cuenta = await (await nav.pedir('/plataforma/cuenta')).text();
+  assert.ok(cuenta.includes(`desde ahora ingresás con ${nuevo}`), 'avisa con qué email se ingresa');
+  assert.ok(cuenta.includes(`Ingresás con <strong>${nuevo}</strong>`), 'la sesión ya muestra el email nuevo');
+  assert.equal((await nav.pedir('/plataforma/clientes')).status, 200, 'no hace falta volver a ingresar');
+
+  assert.equal(await autenticarSuperadmin(db, email, clave), null, 'el email viejo ya no sirve para ingresar');
+  assert.ok(await autenticarSuperadmin(db, nuevo, clave), 'el nuevo sí, con la misma clave');
+  const ingreso = await crearNavegador(base()).enviar('/plataforma/ingresar', { email: nuevo.toUpperCase(), clave }, { desde: '/plataforma/ingresar' });
+  assert.equal(ingreso.status, 302);
+});
+
 // ---------- Planes ----------
 
 test('planes: se crean, se validan, se editan y no se borran con clientes', async () => {

@@ -17,6 +17,7 @@ import { actualizarCobroDeCliente, afectaAClientes, aplicarCambioDePlan, cliente
 import {
   autenticarSuperadmin,
   cambiarClaveSuperadmin,
+  cambiarEmailSuperadmin,
   LARGO_MINIMO_CLAVE_SUPERADMIN,
   listarPlanes,
   leerPlan,
@@ -657,8 +658,8 @@ export function rutasPlataforma({ db, config, servicios = null, notificar = asyn
 
   // ---------- Mi cuenta ----------
 
-  const mostrarCuenta = (req, res, { errores = {}, status = 200 } = {}) =>
-    res.status(status).render('plataforma/cuenta', { errores, largoMinimoClave: LARGO_MINIMO_CLAVE_SUPERADMIN });
+  const mostrarCuenta = (req, res, { errores = {}, valores = {}, status = 200 } = {}) =>
+    res.status(status).render('plataforma/cuenta', { errores, valores, largoMinimoClave: LARGO_MINIMO_CLAVE_SUPERADMIN });
 
   router.get('/cuenta', (req, res) => mostrarCuenta(req, res));
 
@@ -670,6 +671,16 @@ export function rutasPlataforma({ db, config, servicios = null, notificar = asyn
     });
     if (problema) return mostrarCuenta(req, res, { errores: { [problema.campo]: problema.mensaje }, status: 400 });
     avisar(req, 'ok', 'Cambiamos tu clave.');
+    res.redirect('/plataforma/cuenta');
+  });
+
+  router.post('/cuenta/email', verificarCsrf, async (req, res) => {
+    const resultado = await cambiarEmailSuperadmin(db, req.session.superadmin.id, { email: req.body.email, clave: req.body.claveEmail });
+    if (resultado.campo) {
+      return mostrarCuenta(req, res, { errores: { [resultado.campo]: resultado.mensaje }, valores: { email: req.body.email }, status: 400 });
+    }
+    req.session.superadmin = { ...req.session.superadmin, email: resultado.email };
+    avisar(req, 'ok', `Cambiamos tu email: desde ahora ingresás con ${resultado.email}. La clave sigue siendo la misma.`);
     res.redirect('/plataforma/cuenta');
   });
 

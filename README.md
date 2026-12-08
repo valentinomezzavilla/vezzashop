@@ -545,7 +545,8 @@ npm run crear-superadmin -- --email vos@ejemplo.com
 ```
 
 Muestra una clave generada **una sola vez**. Entrá a `https://<tu dominio>/plataforma` y cambiala en **Mi cuenta**
-(mínimo 12 caracteres). Si la olvidás: el mismo comando con `--resetear`. El ingreso frena a quien prueba claves
+(mínimo 12 caracteres). Ahí mismo podés **cambiar tu email** (el que usás para ingresar): te pide tu clave actual, la clave
+no cambia y la sesión sigue abierta. Si la olvidás: el mismo comando con `--resetear`. El ingreso frena a quien prueba claves
 (8 intentos fallidos en 15 minutos, por IP y por email).
 
 - **Clientes.** Listado con filtros (activos, suspendidos, por vencer, vencidos, archivados), búsqueda y el ingreso mensual esperado.

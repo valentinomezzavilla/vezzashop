@@ -45,7 +45,7 @@ test('cada pantalla con campos de clave trae el bot√≥n para mostrarla, con sus √
     [anonimo, '/admin/ingresar', 1],
     [anonimo, '/plataforma/ingresar', 1],
     [tienda, '/admin/cuenta', 3],
-    [superadmin, '/plataforma/cuenta', 3],
+    [superadmin, '/plataforma/cuenta', 4], // cambiar el email (1) y la clave (3)
   ];
   for (const [nav, ruta, campos] of pantallas) {
     const respuesta = await nav.pedir(ruta);
