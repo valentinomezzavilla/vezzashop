@@ -33,7 +33,7 @@ test('cuenta_creada y pago_recibido (los de siempre) siguen armándose bien', ()
   assert.equal(cuenta.valido, true);
   assert.equal(cuenta.destino, 'ana@correo.com');
   assert.equal(cuenta.asunto, 'Tu cuenta de VEZZA Shop está lista');
-  assert.equal(cuenta.desde, 'VEZZA Shop <info@vezzadev.com>');
+  assert.equal(cuenta.desde, 'VEZZA Shop <info@vezza.shop>');
   assert.equal(cuenta.responderA, 'info@vezzadev.com');
   assert.ok(cuenta.html.includes('href="https://vezzashop.com/admin"'));
   assert.ok(cuenta.html.includes('Casa &lt;Ana&gt;') && !cuenta.html.includes('Casa <Ana>'), 'escapa el HTML del nombre de la tienda');
@@ -61,7 +61,7 @@ test('plan_modificado lista lo que cambió y desde cuándo', () => {
   assert.equal(plan.valido, true, JSON.stringify(plan.errores));
   assert.equal(plan.destino, 'ana@correo.com');
   assert.equal(plan.asunto, 'Cambios en tu plan Esencial de VEZZA Shop');
-  assert.equal(plan.desde, 'VEZZA Shop <info@vezzadev.com>');
+  assert.equal(plan.desde, 'VEZZA Shop <info@vezza.shop>');
   assert.ok(plan.html.includes('Hola Ana,<br>cambió tu plan'));
   assert.ok(plan.html.includes('Casa &lt;Ana&gt; &amp; &quot;Hijos&quot;') && !plan.html.includes('Casa <Ana>'));
   assert.ok(sinNbsp(plan.html).includes('$ 12.900 / mes') && sinNbsp(plan.html).includes('$ 14.900 / mes'));
@@ -112,9 +112,9 @@ test('suscripcion_nueva va al equipo (no a quien se suscribió), responde al cli
   };
   const r = correr(aviso('suscripcion_nueva', base));
   assert.equal(r.valido, true, JSON.stringify(r.errores));
-  assert.equal(r.destino, 'info@vezzadev.com');
+  assert.equal(r.destino, 'info@vezza.shop');
   assert.equal(r.responderA, 'ana@correo.com');
-  assert.equal(r.desde, 'VEZZA Shop <info@vezzadev.com>');
+  assert.equal(r.desde, 'VEZZA Shop <info@vezza.shop>');
   assert.equal(r.asunto, 'Nueva suscripción: Esencial · Casa <Ana>');
   assert.ok(r.html.includes('Casa &lt;Ana&gt;') && !r.html.includes('Casa <Ana>'), 'escapa el HTML del nombre de la tienda');
   assert.ok(r.html.includes('Ana Pérez') && r.html.includes('ana@correo.com'));
@@ -136,7 +136,7 @@ test('pedido_actualizado sale con el nombre de la tienda, responde a su contacto
   const r = correr(aviso('pedido_actualizado', avisoDePedido(PEDIDO, TIENDA)));
   assert.equal(r.valido, true, JSON.stringify(r.errores));
   assert.equal(r.destino, 'lucia@correo.com');
-  assert.equal(r.desde, 'Nube Studio Casa S.A. <info@vezzadev.com>', 'el remitente no lleva comillas, <>, comas ni :;');
+  assert.equal(r.desde, 'Nube Studio Casa S.A. <info@vezza.shop>', 'el remitente no lleva comillas, <>, comas ni :;');
   assert.equal(r.responderA, 'hola@nube.com');
   assert.ok(r.asunto.startsWith('Tu pedido #12 está en camino · '));
   assert.ok(r.html.includes('Nube &lt;Studio&gt; &quot;Casa&quot;, S.A.') && !r.html.includes('Nube <Studio>'));
@@ -169,7 +169,7 @@ test('pedido_actualizado rechaza lo incompleto, los links que no son https y los
   assert.equal(correr(aviso('pedido_actualizado', { email: 'a@b.com', titulo: '', tienda: { nombre: 'X' }, pedido: { url: 'https://x.com/p' } })).valido, false);
   assert.equal(correr(aviso('pedido_actualizado', { email: 'a@b.com', titulo: 'Hola', tienda: { nombre: '' }, pedido: { url: 'https://x.com/p' } })).valido, false);
   // Un nombre que es pura puntuación de remitente: cae a la marca de la plataforma.
-  assert.equal(correr(aviso('pedido_actualizado', avisoDePedido(PEDIDO, { ...TIENDA, tienda: '<<>>' }))).desde, 'VEZZA Shop <info@vezzadev.com>');
+  assert.equal(correr(aviso('pedido_actualizado', avisoDePedido(PEDIDO, { ...TIENDA, tienda: '<<>>' }))).desde, 'VEZZA Shop <info@vezza.shop>');
   const inyeccion = correr(aviso('pedido_actualizado', avisoDePedido(PEDIDO, { ...TIENDA, tienda: 'Tienda\r\nBcc: robo@malo.com' })));
   assert.ok(!/[\r\n]/.test(inyeccion.desde), 'el remitente no puede llevar saltos de línea');
   assert.ok(!/[\r\n]/.test(inyeccion.asunto), 'ni el asunto');
@@ -191,7 +191,7 @@ test('aviso_tienda arma el mail del pedido nuevo para la casilla, con todo escap
   const r = correr(aviso('aviso_tienda', { ...aviso_, email: 'Nube@vezzadev.com', tienda: { nombre: 'Nube <Studio>' } }));
   assert.equal(r.valido, true, JSON.stringify(r.errores));
   assert.equal(r.destino, 'nube@vezzadev.com');
-  assert.equal(r.desde, 'VEZZA Shop <info@vezzadev.com>');
+  assert.equal(r.desde, 'VEZZA Shop <info@vezza.shop>');
   assert.equal(r.responderA, 'lucia@correo.com', 'responder le escribe al comprador');
   assert.equal(r.asunto, 'Pedido nuevo #12 de Lucía <Gómez> · Nube <Studio>');
   assert.ok(r.html.includes('Lucía &lt;Gómez&gt;') && !r.html.includes('Lucía <Gómez>'));

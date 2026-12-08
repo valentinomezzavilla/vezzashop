@@ -291,7 +291,7 @@ const titularDeTienda = (db, tiendaId) =>
     )
     .get(tiendaId);
 
-// Le avisa al equipo (n8n manda el mail a info@vezzadev.com) que alguien se suscribió a un plan: una cuenta nueva que pagó, un cliente que
+// Le avisa al equipo (n8n manda el mail a info@vezza.shop) que alguien se suscribió a un plan: una cuenta nueva que pagó, un cliente que
 // cambia de plan o reactiva, o una prueba gratis. Se manda una sola vez por suscripción. Sin `urlBase` no se manda (el mail lleva el link a la ficha).
 export async function avisarSuscripcionNueva(servicios, suscripcion, urlBase) {
   const { db, avisar } = servicios;
