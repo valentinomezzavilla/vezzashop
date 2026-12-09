@@ -30,6 +30,7 @@ import { formatearFecha, formatearPrecio } from '../util/formato.js';
 import { leerEventos, armarSeguimiento, tituloParaCliente } from '../envios.js';
 import { urlPanel } from '../util/dominios.js';
 import { crearLimite } from '../util/limite.js';
+import { darDeBaja, leerPorToken, suscribir, esEmail } from '../suscriptores.js';
 import { estadoCheckout, textoCosto, costoParaProvincia, dependeDeProvincia, instruccionesMercadopago, DETALLE_MERCADOPAGO_EN_LINEA } from '../pagos.js';
 import { iniciarCobro, sincronizarPedido } from '../cobros-mp.js';
 import { avisarATienda, avisoPedidoNuevo } from '../avisos-tienda.js';
@@ -152,6 +153,7 @@ export function rutasTienda({ db, config, notificar = async () => false }) {
   const router = express.Router();
   const limitePedidos = crearLimite({ maximo: PEDIDOS_POR_HORA, ventanaMs: 60 * 60 * 1000 });
   const limiteCobrosMp = crearLimite({ maximo: COBROS_MP_POR_HORA, ventanaMs: 60 * 60 * 1000 });
+  const limiteOfertas = crearLimite({ maximo: 10, ventanaMs: 60 * 60 * 1000 });
 
   router.use(async (req, res, next) => {
     // Lo que la tienda eligió, limitado a las funciones de diseño que incluye su plan (lo de más queda guardado pero no se ve).
@@ -598,6 +600,11 @@ export function rutasTienda({ db, config, notificar = async () => false }) {
       return volver({ lineas: actual.lineas, cambios: error.problemas });
     }
     limitePedidos.registrar(req.ip);
+    // Si dejó su mail y marcó que quiere recibir ofertas, queda suscripto (con su consentimiento). Un fallo acá no puede romper la compra.
+    if (datos.cliente.email && req.body.ofertas === '1') {
+      await suscribir(db, req.tienda.id, { email: datos.cliente.email, nombre: datos.cliente.nombre, origen: 'pedido' })
+        .catch((error) => console.error(`No se pudo suscribir a las ofertas de la tienda ${req.tienda.id}: ${error.message}`));
+    }
     // Si el plan de la tienda incluye los avisos, le llega por mail el pedido nuevo (a su casilla). Sin esperar: el comprador no tiene que demorarse por esto.
     const panel = urlPanel(req, config.dominio);
     void leerPedido(db, req.tienda.id, pedido.id)
@@ -624,6 +631,41 @@ export function rutasTienda({ db, config, notificar = async () => false }) {
       urlAviso: `${urlPanel(req, config.dominio)}/webhooks/mercadopago/tienda/${req.tienda.id}`,
     });
   }
+
+  // ---------- Ofertas por mail ----------
+
+  // El formulario del pie de la tienda: quien lo completa pide recibir las ofertas. La respuesta es la misma tenga o no ya su mail cargado.
+  router.post('/ofertas', express.urlencoded({ extended: false, limit: '4kb' }), async (req, res) => {
+    const origen = req.get('origin');
+    if (origen && origen !== res.locals.origen) return res.status(403).render('tienda/no-encontrado', { titulo: 'No encontrado' });
+    if (req.body.sitio) return res.redirect(303, '/'); // el campo trampa: lo completan los robots
+    const email = String(req.body.email ?? '').trim().toLowerCase();
+    if (!esEmail(email)) {
+      return res.status(400).render('tienda/ofertas', { titulo: 'Ofertas por mail', encabezado: 'Ese mail no es válido', texto: 'Revisalo y probá de nuevo.', baja: null });
+    }
+    if (!limiteOfertas.puede(req.ip)) {
+      return res.status(429).render('tienda/ofertas', { titulo: 'Ofertas por mail', encabezado: 'Probá más tarde', texto: 'Hubo muchos intentos seguidos.', baja: null });
+    }
+    limiteOfertas.registrar(req.ip);
+    await suscribir(db, req.tienda.id, { email, origen: 'tienda' });
+    res.render('tienda/ofertas', { titulo: 'Ofertas por mail', encabezado: '¡Listo!', texto: `Te vamos a escribir con las ofertas de ${req.tienda.nombre}. Cuando quieras, te das de baja desde cualquiera de los mails.`, baja: null });
+  });
+
+  // El link de baja de cada mail. Abrirlo no da de baja (los programas de mail lo abren solos para revisarlo): hay que apretar el botón.
+  router.get('/baja/:token', async (req, res) => {
+    const suscriptor = await leerPorToken(db, req.tienda.id, req.params.token);
+    if (!suscriptor) return res.status(404).render('tienda/no-encontrado', { titulo: 'No encontrado' });
+    res.render('tienda/ofertas', suscriptor.bajaEn
+      ? { titulo: 'Baja de ofertas', encabezado: 'Ya estás dado de baja', texto: 'No te vamos a escribir más con ofertas.', baja: null }
+      : { titulo: 'Baja de ofertas', encabezado: '¿Querés dejar de recibir ofertas?', texto: `Dejamos de escribirle a ${suscriptor.email}.`, baja: req.params.token });
+  });
+
+  router.post('/baja/:token', express.urlencoded({ extended: false, limit: '1kb' }), async (req, res) => {
+    const suscriptor = await leerPorToken(db, req.tienda.id, req.params.token);
+    if (!suscriptor) return res.status(404).render('tienda/no-encontrado', { titulo: 'No encontrado' });
+    await darDeBaja(db, req.tienda.id, { token: req.params.token });
+    res.render('tienda/ofertas', { titulo: 'Baja de ofertas', encabezado: 'Listo, te dimos de baja', texto: 'No te vamos a escribir más con ofertas.', baja: null });
+  });
 
   // El pedido, para el cliente: qué compró, cómo pagar y en qué estado está. El link no se puede adivinar.
   router.get('/pedido/:token', async (req, res, next) => {

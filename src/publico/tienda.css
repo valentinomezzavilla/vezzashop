@@ -1665,3 +1665,10 @@ dialog::backdrop { background: rgb(9 9 11 / .38); -webkit-backdrop-filter: blur(
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; animation-delay: 0s !important; scroll-behavior: auto !important; }
 }
+
+/* Ofertas por mail: el formulario del pie y la casilla del checkout. */
+.pie-ofertas { flex: 1.4 1 260px; min-width: 0; }
+.pie-ofertas-campo { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .6rem; }
+.pie-ofertas-campo input { flex: 1 1 160px; min-width: 0; }
+.casilla-ofertas { display: flex; gap: .5rem; align-items: center; margin-top: .5rem; font-size: var(--t-sm, .875rem); cursor: pointer; }
+.pie-ofertas-texto { margin: 0; color: var(--texto-suave); }

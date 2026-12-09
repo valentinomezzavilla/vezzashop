@@ -66,6 +66,7 @@
           <label for="email">Email <span class="opcional">(opcional)</span></label>
           <input id="email" name="email" type="email" value="<%= v('email') %>" autocomplete="email" maxlength="120"<%- accesibilidad('email') %>>
           <%- error('email') %>
+          <label class="casilla-ofertas"><input type="checkbox" name="ofertas" value="1"<%= v('ofertas') === '1' ? ' checked' : '' %>> Quiero recibir ofertas por mail <span class="opcional">(si dejaste tu email)</span></label>
         </div>
       </div>
     </section>

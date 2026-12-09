@@ -164,7 +164,8 @@ const conPorcentaje = (filas, total, campo) => filas.map((f) => ({ ...f, porcent
 
 // Las condiciones y expresiones de SQL que se repiten.
 const CONCRETADO = "p.estado IN ('pagado', 'enviado', 'entregado')";
-const CLIENTE = "right(regexp_replace(p.cliente_telefono, '\\D', '', 'g'), 10)";
+// NULL si no hay teléfono (una venta en el local sin datos del cliente): no cuenta como cliente.
+const CLIENTE = "nullif(right(regexp_replace(p.cliente_telefono, '\\D', '', 'g'), 10), '')";
 const HORA_LOCAL = `(p.creado_en::timestamp - interval '${HORAS_DE_DIFERENCIA} hours')`;
 const EN_EL_PERIODO = 'p.tienda_id = ? AND p.creado_en >= ? AND p.creado_en < ?';
 const PRECIO_VIGENTE = 'coalesce(v.precio_promocional_centavos, v.precio_centavos)';
@@ -391,7 +392,7 @@ export async function clientesDelPeriodo(db, tiendaId, rango) {
               count(*) FILTER (WHERE c.en_periodo > 0 AND c.primera < ?) AS recurrentes
        FROM (SELECT ${CLIENTE} AS clave, min(p.creado_en) AS primera, count(*) AS pedidos,
                     count(*) FILTER (WHERE p.creado_en >= ?) AS en_periodo
-             FROM pedidos p WHERE p.tienda_id = ? AND ${CONCRETADO} AND p.creado_en < ? GROUP BY 1) c`,
+             FROM pedidos p WHERE p.tienda_id = ? AND ${CONCRETADO} AND ${CLIENTE} IS NOT NULL AND p.creado_en < ? GROUP BY 1) c`,
     )
     .get(desdeUtc, desdeUtc, desdeUtc, tiendaId, hastaUtc);
   const mejores = await db
@@ -399,7 +400,7 @@ export async function clientesDelPeriodo(db, tiendaId, rango) {
       `SELECT (array_agg(p.cliente_nombre ORDER BY p.creado_en DESC))[1] AS nombre,
               (array_agg(p.cliente_telefono ORDER BY p.creado_en DESC))[1] AS telefono,
               count(*) AS pedidos, sum(p.total_centavos) AS total, max(p.creado_en) AS ultima
-       FROM pedidos p WHERE ${EN_EL_PERIODO} AND ${CONCRETADO}
+       FROM pedidos p WHERE ${EN_EL_PERIODO} AND ${CONCRETADO} AND ${CLIENTE} IS NOT NULL
        GROUP BY ${CLIENTE} ORDER BY total DESC, pedidos DESC, nombre LIMIT 10`,
     )
     .all(tiendaId, desdeUtc, hastaUtc);

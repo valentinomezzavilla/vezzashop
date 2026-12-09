@@ -1,0 +1,39 @@
+<%- include('../parciales/cabecera', { titulo: 'Campañas' }) %>
+<header class="encabezado">
+  <div>
+    <h1>Campañas</h1>
+    <p class="texto-suave">Mandá tus ofertas por mail a quienes aceptaron recibirlas: <%= plural(activos, 'suscriptor', 'suscriptores') %>.</p>
+  </div>
+  <div class="acciones">
+    <a class="boton" href="/admin/campanas/nueva"><%- icono('mas', { tamano: 18 }) %> Nueva campaña</a>
+  </div>
+</header>
+<%- include('../parciales/campanas-pestanas') %>
+
+<% if (campanas.length === 0) { %>
+  <section class="tarjeta estado-vacio">
+    <div class="estado-vacio-icono" aria-hidden="true"><%- icono('mail', { tamano: 28 }) %></div>
+    <h2>Todavía no armaste campañas</h2>
+    <p class="texto-suave">Escribí el asunto y el mensaje, adjuntá un folleto o una lista de precios, mirá cómo queda y enviala. Los mails de quienes compran en la tienda o en el local se suman cuando aceptan recibir ofertas.</p>
+    <a class="boton" href="/admin/campanas/nueva"><%- icono('mas', { tamano: 18 }) %> Nueva campaña</a>
+  </section>
+<% } else { %>
+  <div class="tabla-contenedor">
+    <table class="tabla">
+      <thead>
+        <tr><th scope="col">Asunto</th><th scope="col">Estado</th><th scope="col" class="numero">Enviada a</th><th scope="col">Fecha</th></tr>
+      </thead>
+      <tbody>
+        <% for (const c of campanas) { %>
+          <tr>
+            <td><a href="/admin/campanas/<%= c.id %>"><strong><%= c.asunto %></strong></a></td>
+            <td><span class="pastilla"><%= c.estado === 'enviada' ? 'Enviada' : 'Borrador' %></span></td>
+            <td class="numero"><%= c.enviados %></td>
+            <td><%= c.fecha %></td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+<%- include('../parciales/pie') %>

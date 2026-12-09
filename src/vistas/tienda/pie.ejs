@@ -49,6 +49,16 @@
         <% if (ajustes.horarios) { %><p class="pie-dato pie-horarios"><%- icono('reloj', { tamano: 16 }) %><span><%= ajustes.horarios %></span></p><% } %>
       </div>
     <% } %>
+    <form class="pie-bloque pie-ofertas" method="post" action="/ofertas">
+      <p class="pie-titulo">Ofertas por mail</p>
+      <p class="pie-ofertas-texto">Dejá tu mail y te avisamos de las ofertas. Te das de baja cuando quieras.</p>
+      <div class="trampa" aria-hidden="true"><label>No completar <input type="text" name="sitio" tabindex="-1" autocomplete="off"></label></div>
+      <div class="pie-ofertas-campo">
+        <label class="visualmente-oculto" for="pie-email">Tu email</label>
+        <input id="pie-email" name="email" type="email" required maxlength="120" autocomplete="email" placeholder="tu@email.com">
+        <button class="boton" type="submit">Suscribirme</button>
+      </div>
+    </form>
   </div>
   <% if (ajustes.notaPie) { %><p class="pie-nota"><%= ajustes.notaPie %></p><% } %>
   <p class="pie-copyright">

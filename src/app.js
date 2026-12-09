@@ -91,6 +91,8 @@ export function crearApp({ db, config }) {
   const notificarMaquetas = crearNotificador(config.maquetas);
   // Las casillas de mail de las tiendas (función del plan) las crea otro flujo de n8n en Hostinger (N8N_CASILLAS_URL).
   const notificarCasillas = crearNotificador(config.casillas);
+  // Las campañas de mail de las tiendas las envía otro flujo de n8n, con su propio webhook (N8N_CAMPANAS_URL).
+  const notificarCampanas = crearNotificador(config.campanas);
 
   // Si el host es el subdominio de una tienda, responde su vidriera. Va antes de las sesiones:
   // la vidriera no las usa y así las visitas no crean sesiones.
@@ -162,7 +164,7 @@ export function crearApp({ db, config }) {
     });
 
   // Tiendas: 8 horas desde que ingresan.
-  app.use('/admin', sesion({ name: 'sesion', path: '/', maxAge: OCHO_HORAS_MS }), rutasAdmin({ db, config, servicios, notificar, notificarMaquetas, notificarCasillas, vidriera }));
+  app.use('/admin', sesion({ name: 'sesion', path: '/', maxAge: OCHO_HORAS_MS }), rutasAdmin({ db, config, servicios, notificar, notificarMaquetas, notificarCasillas, notificarCampanas, vidriera }));
   // Alta de cuentas nuevas desde la landing. Usa la misma sesión que /admin: al completar el formulario, el cliente queda adentro del panel.
   if (servicios) app.use('/suscribirse', sesion({ name: 'sesion', path: '/', maxAge: OCHO_HORAS_MS }), rutasSuscribirse({ servicios, config }));
   else app.use('/suscribirse', (req, res) => res.redirect('/'));

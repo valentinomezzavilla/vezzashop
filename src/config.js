@@ -56,6 +56,7 @@ export function leerConfig(env = process.env) {
     ipServidor: (env.IP_SERVIDOR ?? '').trim(),
     n8n: leerN8n(env),
     maquetas: leerMaquetas(env),
+    campanas: leerCampanas(env),
     casillas: leerCasillas(env),
   };
 }
@@ -125,6 +126,14 @@ function leerN8n(env) {
 function leerMaquetas(env) {
   const url = leerDireccion(env, 'N8N_MAQUETAS_URL');
   return url ? { url, secreto: (env.N8N_MAQUETAS_SECRET ?? env.N8N_WEBHOOK_SECRET ?? '').trim() } : null;
+}
+
+// Las campañas de mail de las tiendas (src/campanas.js) las envía otro flujo de n8n, con su propio webhook: N8N_CAMPANAS_URL.
+// Usa el mismo secreto que los mails (N8N_WEBHOOK_SECRET) salvo que se defina N8N_CAMPANAS_SECRET. Sin la URL, las campañas se pueden
+// redactar pero no enviar. Devuelve null o { url, secreto }.
+function leerCampanas(env) {
+  const url = leerDireccion(env, 'N8N_CAMPANAS_URL');
+  return url ? { url, secreto: (env.N8N_CAMPANAS_SECRET ?? env.N8N_WEBHOOK_SECRET ?? '').trim() } : null;
 }
 
 // Las casillas de mail de las tiendas (src/casillas.js, una función de los planes) las crea otro flujo de n8n en Hostinger, con su propio webhook:

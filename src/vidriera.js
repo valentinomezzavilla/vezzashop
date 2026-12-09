@@ -156,8 +156,8 @@ export async function productosRelacionados(db, tiendaId, { slug, categoriaIds, 
   return [...mismas, ...otros].slice(0, limite);
 }
 
-// Datos frescos de las variantes del carrito (solo de productos visibles). Las que ya no existen no vuelven.
-export async function variantesParaCarrito(db, tiendaId, ids) {
+// Datos frescos de las variantes del carrito (solo de productos visibles, salvo con `ocultos`: la venta en el local vende todo). Las que ya no existen no vuelven.
+export async function variantesParaCarrito(db, tiendaId, ids, { ocultos = false } = {}) {
   if (ids.length === 0) return [];
   return (await db
     .prepare(
@@ -165,9 +165,9 @@ export async function variantesParaCarrito(db, tiendaId, ids) {
               v.valor1, v.valor2, v.valor3, p.atributo1, p.atributo2, p.atributo3, p.nombre, p.slug,
               (SELECT archivo FROM producto_fotos f WHERE f.producto_id = p.id ORDER BY f.orden, f.id LIMIT 1) AS foto
        FROM variantes v JOIN productos p ON p.id = v.producto_id
-       WHERE v.tienda_id = ? AND p.visible = 1 AND v.id_producto IN (${ids.map(() => '?').join(', ')})`,
+       WHERE v.tienda_id = ? AND (p.visible = 1 OR ?) AND v.id_producto IN (${ids.map(() => '?').join(', ')})`,
     )
-    .all(tiendaId, ...ids))
+    .all(tiendaId, ocultos, ...ids))
     .map((v) => ({
       idProducto: v.idProducto,
       stock: v.stock,
