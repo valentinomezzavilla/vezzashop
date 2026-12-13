@@ -1681,5 +1681,8 @@ dialog::backdrop { background: rgb(9 9 11 / .38); -webkit-backdrop-filter: blur(
 .pie-ofertas { flex: 1.4 1 260px; min-width: 0; }
 .pie-ofertas-campo { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .6rem; }
 .pie-ofertas-campo input { flex: 1 1 160px; min-width: 0; }
-.casilla-ofertas { display: flex; gap: .5rem; align-items: center; margin-top: .5rem; font-size: var(--t-sm, .875rem); cursor: pointer; }
+.casilla-ofertas { display: flex; gap: .6rem; align-items: flex-start; margin-top: .75rem; font-size: var(--t-sm, .875rem); font-weight: 400; line-height: 1.4; cursor: pointer; }
+/* Va dentro de un .campo, cuyo estilo de input (ancho completo, 48 px de alto, relleno) es el de los campos de texto: el checkbox vuelve a su tamaño. */
+.campo .casilla-ofertas { font-weight: 400; }
+.campo .casilla-ofertas input { flex: none; width: 18px; height: 18px; min-height: 0; margin: .1rem 0 0; padding: 0; accent-color: var(--acento); cursor: pointer; }
 .pie-ofertas-texto { margin: 0; color: var(--texto-suave); }
