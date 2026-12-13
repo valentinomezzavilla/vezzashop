@@ -70,7 +70,7 @@ export function seccionDeBanners(ctx) {
     );
   });
 
-  // Agregar uno: se elige la imagen de la computadora y, si se quiere, otra para el celular; antes de subirlas se pueden completar el link y el texto.
+  // Agregar uno: se elige la imagen de la computadora, la del celular o las dos; antes de subirlas se pueden completar el link y el texto.
   const lleno = banners.length >= maxBanners;
   const pesaDemas = (archivo) => Boolean(archivo && archivo.size > datos.maxMegas * 1024 * 1024);
   const { computadora, celular } = datos.proporcionBanner;
@@ -80,7 +80,7 @@ export function seccionDeBanners(ctx) {
     const zona = el('label', { clase: 'zona-archivo zona-archivo-chica', for: id }, icono('imagen'), nombre, entrada);
     return { entrada, nombre, vacio, campo: el('div', { clase: 'campo' }, el('span', { clase: 'etiqueta', texto: titulo }), zona, el('span', { clase: 'ayuda', texto: medidas })) };
   };
-  const pc = zonaDeImagen('banner-nuevo', 'Subir para PC', 'Elegir la imagen para PC', `Ideal: ${computadora.pixelesIdeales[0]} × ${computadora.pixelesIdeales[1]} px (panorámica).`);
+  const pc = zonaDeImagen('banner-nuevo', 'Subir para PC (opcional)', 'Elegir la imagen para PC', `Ideal: ${computadora.pixelesIdeales[0]} × ${computadora.pixelesIdeales[1]} px (panorámica). Sin ella, la computadora usa la del celular.`);
   const movil = zonaDeImagen('banner-nuevo-movil', 'Subir para celular (opcional)', 'Elegir la imagen para celular', `Ideal: ${celular.pixelesIdeales[0]} × ${celular.pixelesIdeales[1]} px (cuadrada). Sin ella, el celular usa la de PC.`);
   const enlace = el('input', { type: 'text', id: 'banner-enlace', form: 'sin-formulario', maxlength: '300', inputmode: 'url', placeholder: '/categoria/ofertas o https://…', autocapitalize: 'off', spellcheck: 'false' });
   const texto = el('input', { type: 'text', id: 'banner-texto', form: 'sin-formulario', maxlength: '150' });
@@ -90,12 +90,12 @@ export function seccionDeBanners(ctx) {
     el('div', { clase: 'campo' }, el('label', { for: 'banner-texto', texto: 'Texto de la imagen (opcional)' }), texto, el('span', { clase: 'ayuda', texto: 'Para quien no puede ver la imagen y para los buscadores.' })),
     subir,
   );
-  // Muestra el nombre de lo elegido, avisa si pesa de más y deja subir solo si la de PC está y ninguna se pasa.
+  // Muestra el nombre de lo elegido, avisa si pesa de más y deja subir con al menos una imagen (la de PC, la del celular o las dos) y ninguna pasada de peso.
   const revisar = () => {
     const elegidaPc = pc.entrada.files?.[0];
     const elegidaMovil = movil.entrada.files?.[0];
     for (const z of [pc, movil]) z.nombre.textContent = z.entrada.files?.[0]?.name ?? z.vacio;
-    datosDelNuevo.hidden = !elegidaPc;
+    datosDelNuevo.hidden = !elegidaPc && !elegidaMovil;
     estado.textContent = pesaDemas(elegidaPc) || pesaDemas(elegidaMovil) ? `Una imagen pesa más de ${datos.maxMegas} MB. Achicala y probá de nuevo.` : '';
     subir.disabled = pesaDemas(elegidaPc) || pesaDemas(elegidaMovil);
   };
@@ -105,7 +105,7 @@ export function seccionDeBanners(ctx) {
     accion(() => {
       const formulario = new FormData();
       formulario.set('_csrf', token);
-      formulario.set('imagen', pc.entrada.files[0]);
+      if (pc.entrada.files?.[0]) formulario.set('imagen', pc.entrada.files[0]);
       if (movil.entrada.files?.[0]) formulario.set('imagenMovil', movil.entrada.files[0]);
       formulario.set('enlace', enlace.value);
       formulario.set('textoAlternativo', texto.value);

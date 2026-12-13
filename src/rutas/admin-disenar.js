@@ -233,12 +233,13 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
     }
     const imagenPc = req.files?.imagen?.[0];
     const imagenCelular = req.files?.imagenMovil?.[0];
-    if (!imagenPc) return res.status(400).json({ error: 'Elegí la imagen del banner para la computadora.' });
+    if (!imagenPc && !imagenCelular) return res.status(400).json({ error: 'Elegí la imagen del banner (para la computadora, para el celular o las dos).' });
     const enlace = validarEnlace(req.body.enlace);
     if (enlace.error) return res.status(400).json({ error: `Link del banner: ${enlace.error}` });
     const guardadas = [];
     try {
-      for (const [archivo, perfil] of [[imagenPc, 'banner'], [imagenCelular, 'bannerMovil']]) {
+      // Con una sola imagen, esa sirve para las dos pantallas: solo la del celular también es la de la computadora (cada una con su perfil).
+      for (const [archivo, perfil] of [[imagenPc ?? imagenCelular, 'banner'], [imagenCelular, 'bannerMovil']]) {
         if (archivo) guardadas.push(await guardarImagen(config.dirSubidas, tiendaId, archivo.buffer, { perfil }));
       }
     } catch (error) {
