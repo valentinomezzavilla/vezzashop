@@ -339,6 +339,11 @@ test('fotos: subir varias, elegir la principal, verlas en la tienda y borrarlas 
   const { nav, tiendaId } = await tiendaConPanel('confotos');
   const ubicacion = (await nav.enviar('/admin/productos/nuevo', comoPares(formularioProducto(REMERA)), { desde: '/admin/productos/nuevo' })).headers.get('location');
 
+  // El formulario trae lo que usa admin.js para avisar antes de subir: el peso máximo y cuántas fotos entran todavía.
+  const formulario = await (await nav.pedir(ubicacion)).text();
+  const lugarAntes = Number(formulario.match(/<form [^>]*data-subir-fotos data-max-megas="5" data-lugar="(\d+)">/)?.[1]);
+  assert.ok(lugarAntes >= 2, 'entran por lo menos dos fotos');
+
   const subida = await nav.enviarArchivos(`${ubicacion}/fotos`, { fotos: [{ contenido: PNG, nombre: 'a.png' }, { contenido: PNG, nombre: 'b.png' }] }, { desde: ubicacion });
   assert.equal(subida.status, 302);
   const carpeta = path.join(dirSubidas, String(tiendaId));
@@ -352,6 +357,7 @@ test('fotos: subir varias, elegir la principal, verlas en la tienda y borrarlas 
 
   const editor = await (await nav.pedir(ubicacion)).text();
   assert.match(editor, /Agregamos 2 fotos/);
+  assert.match(editor, new RegExp(`data-lugar="${lugarAntes - 2}"`), 'con dos fotos subidas, entran dos menos');
   const [primera, segunda] = [...editor.matchAll(/\/fotos\/(\d+)\/borrar/g)].map((m) => m[1]);
   await nav.enviar(`${ubicacion}/fotos/${segunda}/principal`, {}, { desde: ubicacion });
 

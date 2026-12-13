@@ -66,7 +66,7 @@
     <% if (lleno) { %>
       <p class="ayuda">Llegaste al máximo de <%= limites.maxArchivos %> archivos. Quitá alguno para subir otros.</p>
     <% } else { %>
-      <form method="post" action="/admin/marca/archivos" enctype="multipart/form-data" class="marca-subir" data-un-solo-envio>
+      <form method="post" action="/admin/marca/archivos" enctype="multipart/form-data" class="marca-subir" data-un-solo-envio data-subir-fotos data-max-megas="<%= limites.megas %>" data-lugar="<%= limites.maxPorEnvio %>">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <fieldset class="tipos-entrega">
           <legend class="etiqueta">¿Qué vas a subir?</legend>
