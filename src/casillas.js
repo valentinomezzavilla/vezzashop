@@ -12,7 +12,7 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { cifrar, descifrar } from './secretos.js';
 
-export const DOMINIO_POR_DEFECTO = 'vezzadev.com';
+export const DOMINIO_POR_DEFECTO = 'vezza.shop';
 export const MINUTOS_DE_ESPERA = 15;
 // La clave inicial se muestra una vez; si nadie la ve en este tiempo se borra (para eso está "olvidé mi clave").
 export const DIAS_CLAVE_VISIBLE = 7;
