@@ -380,6 +380,17 @@ p { margin: 0; }
   .carrusel { margin: -1.5rem calc(-1 * var(--margen)) 2.25rem; border-radius: 0; }
   .carrusel-flecha { display: none; }
 }
+/* Los banners de una sola pantalla (data-pantalla) se esconden en la otra: "pc" en el celular (hasta 640 px, el mismo corte de la imagen para celular) y "celular" en la computadora.
+   Si no queda ninguno para esa pantalla, no se muestra el carrusel. Con uno solo a la vista no hay flechas ni puntos (lo marca tienda.js con .carrusel-sin-controles). */
+@media (max-width: 640px) {
+  .carrusel-diapositiva[data-pantalla="pc"], .carrusel-punto[data-pantalla="pc"], .carrusel[data-sin-celular] { display: none; }
+  .carrusel[data-sin-celular] + .seccion-destacados { margin-top: 0; }
+}
+@media (min-width: 641px) {
+  .carrusel-diapositiva[data-pantalla="celular"], .carrusel-punto[data-pantalla="celular"], .carrusel[data-sin-pc] { display: none; }
+  .carrusel[data-sin-pc] + .seccion-destacados { margin-top: 0; }
+}
+.carrusel-sin-controles .carrusel-flecha, .carrusel-sin-controles .carrusel-puntos { display: none; }
 
 /* ---------- Catálogo ---------- */
 

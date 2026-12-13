@@ -535,20 +535,22 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
       }
       const imagen = req.files?.imagen?.[0];
       const imagenMovil = req.files?.imagenMovil?.[0];
-      if (!imagen) return volverConError('Elegí la imagen del banner.');
+      if (!imagen && !imagenMovil) return volverConError('Elegí la imagen del banner (para PC, para celular o las dos).');
       const enlace = validarEnlace(req.body.enlace);
       if (enlace.error) return volverConError(`Link del banner: ${enlace.error}`);
       const textoAlternativo = String(req.body.textoAlternativo ?? '').trim().slice(0, 150);
 
       // El recortador del panel manda qué parte de cada imagen se ve en la tienda. Sin JavaScript no hay recortes y la imagen
-      // se guarda entera. Si hay recorte para el celular pero no se subió otra imagen, sale de la misma de la computadora.
+      // se guarda entera. Con una sola imagen, el banner es solo de esa pantalla; con las dos, es uno para las dos pantallas.
       const recorteComputadora = leerRecorte(req.body.recorteComputadora);
       const recorteCelular = leerRecorte(req.body.recorteCelular);
-      const archivoCelular = imagenMovil ?? (recorteCelular ? imagen : null);
+      const pantalla = imagen && imagenMovil ? 'todas' : imagen ? 'pc' : 'celular';
 
       const guardadas = [];
       try {
-        for (const [archivo, perfil, recorte] of [[imagen, 'banner', recorteComputadora], [archivoCelular, 'bannerMovil', recorteCelular]]) {
+        for (const [archivo, perfil, recorte] of imagen
+          ? [[imagen, 'banner', recorteComputadora], [imagenMovil, 'bannerMovil', recorteCelular]]
+          : [[imagenMovil, 'bannerMovil', recorteCelular]]) {
           if (archivo) guardadas.push(await guardarImagen(config.dirSubidas, tiendaId, archivo.buffer, { perfil, recorte }));
         }
       } catch (error) {
@@ -559,6 +561,7 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
       await agregarBanner(db, tiendaId, {
         imagen: guardadas[0],
         imagenMovil: guardadas[1] ?? null,
+        pantalla,
         enlace: enlace.valor,
         textoAlternativo,
       });

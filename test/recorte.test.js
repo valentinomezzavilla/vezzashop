@@ -102,22 +102,32 @@ async function tiendaConPanel(slug) {
   return { nav, agregar, guardados, archivo };
 }
 
-test('un banner con recortes se guarda recortado, y el celular sale de la misma imagen si no se sube otra', async () => {
+test('un banner solo para PC se guarda recortado y sin imagen de celular; uno solo para celular, con su recorte', async () => {
   const { agregar, guardados, archivo } = await tiendaConPanel('recortes');
   const original = await franjas(1200, 800, [ROJO, AZUL]);
-  const respuesta = await agregar({
+  const soloPc = await agregar({
     imagen: { contenido: original, nombre: 'b.png' },
     recorteComputadora: '0.5,0,0.5,0.5', // la mitad derecha, de la parte de arriba
-    recorteCelular: '0,0,0.5,1', // la mitad izquierda, entera
+    recorteCelular: '0,0,0.5,1', // sin imagen para celular, este recorte no se usa
   });
-  assert.equal(respuesta.status, 302);
+  assert.equal(soloPc.status, 302);
   const [banner] = await guardados();
   const computadora = await leer(archivo(banner.imagen));
   assert.deepEqual([computadora.ancho, computadora.alto], [600, 400]);
   assert.equal(dominante(computadora), 'azul');
-  const celular = await leer(archivo(banner.imagenMovil));
+  assert.equal(banner.imagenMovil, null, 'no hay imagen para celular: el banner es solo de la computadora');
+  assert.equal((await db.prepare('SELECT pantalla FROM banners WHERE id = (SELECT max(id) FROM banners)').get()).pantalla, 'pc');
+
+  const soloCelular = await agregar({ imagenMovil: { contenido: original, nombre: 'c.png' }, recorteCelular: '0,0,0.5,1' }); // la mitad izquierda, entera
+  assert.equal(soloCelular.status, 302);
+  const [, delCelular] = await guardados();
+  const celular = await leer(archivo(delCelular.imagen));
   assert.deepEqual([celular.ancho, celular.alto], [600, 800]);
   assert.equal(dominante(celular), 'rojo');
+  assert.equal(delCelular.imagenMovil, null);
+  assert.equal((await db.prepare('SELECT pantalla FROM banners WHERE id = (SELECT max(id) FROM banners)').get()).pantalla, 'celular');
+  assert.equal((await agregar({ enlace: '/' })).status, 302, 'sin ninguna imagen vuelve con el aviso');
+  assert.equal((await guardados()).length, 2, 'y no agrega nada');
 });
 
 test('si se sube una imagen aparte para el celular, el recorte del celular es sobre esa imagen', async () => {
@@ -156,7 +166,9 @@ test('el formulario trae el recortador, con las proporciones de la tienda y los 
   assert.match(html, /name="recorteComputadora" data-valor/);
   assert.match(html, /name="recorteCelular" data-valor/);
   assert.match(html, /Idealmente de 1200 × 400 px/);
-  // Sin JavaScript el formulario sigue siendo el de siempre: la imagen es obligatoria y la del celular, opcional.
-  assert.match(html, /name="imagen" accept="[^"]+" required/);
-  assert.doesNotMatch(html, /name="imagenMovil"[^>]*required/);
+  assert.match(html, /Idealmente de 800 × 800 px/);
+  // Cada pantalla es opcional (se puede subir solo una): que haya al menos una imagen lo exige el servidor.
+  assert.match(html, /Banner para PC/);
+  assert.match(html, /Banner para celular/);
+  assert.doesNotMatch(html, /name="imagen(Movil)?"[^>]*required/);
 });

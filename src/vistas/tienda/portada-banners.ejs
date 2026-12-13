@@ -1,15 +1,17 @@
 <%# Bloque de la portada: los banners de bienvenida (se cargan en Diseñar, desde las propiedades de este bloque, o en Diseño; el lugar lo elige la tienda en Diseñar, función "Diseño dinámico" del plan). Recibe esPrimero: si es lo primero de la portada, su primera imagen es la principal (sin lazy y con prioridad); si no, todas cargan cuando se acercan. %>
 <% const e = locals.bloque?.estilo ?? { clase: '' }; %>
 <% if (banners.length) { %>
-  <section class="carrusel<%= e.clase ? ` ${e.clase}` : '' %>" aria-roledescription="carrusel" aria-label="Novedades" data-carrusel>
+  <%# Cada banner puede ser solo para la computadora (pantalla 'pc'), solo para el celular ('celular') o para las dos ('todas'): los de una pantalla se esconden en la otra (ver tienda.css y el carrusel de tienda.js). %>
+  <% const sinPc = !banners.some((b) => b.pantalla !== 'celular'); const sinCelular = !banners.some((b) => b.pantalla !== 'pc'); %>
+  <section class="carrusel<%= e.clase ? ` ${e.clase}` : '' %>" aria-roledescription="carrusel" aria-label="Novedades" data-carrusel<%- sinPc ? ' data-sin-pc' : '' %><%- sinCelular ? ' data-sin-celular' : '' %>>
     <div class="carrusel-pista" data-pista>
       <% banners.forEach((banner, n) => { %>
-        <div class="carrusel-diapositiva" role="group" aria-roledescription="diapositiva" aria-label="<%= n + 1 %> de <%= banners.length %>">
+        <div class="carrusel-diapositiva" role="group" aria-roledescription="diapositiva" aria-label="<%= n + 1 %> de <%= banners.length %>"<%- banner.pantalla !== 'todas' ? ` data-pantalla="${banner.pantalla}"` : '' %>>
           <% if (banner.enlace) { %><a href="<%= banner.enlace %>"><% } %>
           <picture>
-            <% if (banner.urlImagenMovil) { %><source media="(max-width: 640px)" srcset="<%= banner.urlImagenMovil %>"<%- banner.medidasMovil ? ` width="${banner.medidasMovil.ancho}" height="${banner.medidasMovil.alto}"` : '' %>><% } %>
+            <% if (banner.urlImagenMovil && banner.pantalla === 'todas') { %><source media="(max-width: 640px)" srcset="<%= banner.urlImagenMovil %>"<%- banner.medidasMovil ? ` width="${banner.medidasMovil.ancho}" height="${banner.medidasMovil.alto}"` : '' %>><% } %>
             <%# Width y height reservan el alto del banner antes de que cargue. El primero, si abre la portada, es la imagen principal: sin lazy y con prioridad. %>
-            <img src="<%= banner.urlImagen %>" alt="<%= banner.textoAlternativo %>"<%- banner.medidas ? ` width="${banner.medidas.ancho}" height="${banner.medidas.alto}"` : '' %> decoding="async"<%- n > 0 || !(locals.esPrimero ?? true) ? ' loading="lazy"' : ' fetchpriority="high"' %>>
+            <img src="<%= banner.urlImagen %>" alt="<%= banner.textoAlternativo %>"<%- banner.medidas ? ` width="${banner.medidas.ancho}" height="${banner.medidas.alto}"` : '' %> decoding="async"<%- n > 0 || banner.pantalla !== 'todas' || !(locals.esPrimero ?? true) ? ' loading="lazy"' : ' fetchpriority="high"' %>>
           </picture>
           <% if (banner.enlace) { %></a><% } %>
         </div>
@@ -19,8 +21,8 @@
       <button class="carrusel-flecha carrusel-anterior" type="button" data-anterior aria-label="Banner anterior"><%- icono('izquierda', { tamano: 22 }) %></button>
       <button class="carrusel-flecha carrusel-siguiente" type="button" data-siguiente aria-label="Banner siguiente"><%- icono('derecha', { tamano: 22 }) %></button>
       <div class="carrusel-puntos" data-puntos>
-        <% banners.forEach((_, n) => { %>
-          <button type="button" class="carrusel-punto" data-punto="<%= n %>" aria-label="Ir al banner <%= n + 1 %>"<%- n === 0 ? ' aria-current="true"' : '' %>></button>
+        <% banners.forEach((banner, n) => { %>
+          <button type="button" class="carrusel-punto" data-punto="<%= n %>" aria-label="Ir al banner <%= n + 1 %>"<%- n === 0 ? ' aria-current="true"' : '' %><%- banner.pantalla !== 'todas' ? ` data-pantalla="${banner.pantalla}"` : '' %>></button>
         <% }) %>
       </div>
     <% } %>

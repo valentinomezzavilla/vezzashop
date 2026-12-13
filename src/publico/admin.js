@@ -188,23 +188,21 @@ if (recortador && 'ResizeObserver' in window) {
     recortador.hidden = true;
     for (const marco of Object.values(marcos)) marco.limpiar();
   };
-  // El celular usa su propia imagen si se subió una; si no, la misma de la computadora con su propio recorte.
-  const cargarCelular = async () => {
-    const propia = entradaCelular.files[0];
-    const archivo = propia ?? entradaPrincipal.files[0];
-    if (archivo) await marcos.celular.cargar(archivo, propia ? propia.name : 'Con la misma imagen');
+  // Cada pantalla tiene su propia imagen y su recorte: solo se muestra el marco de las que se eligieron (un banner puede ser solo para una pantalla).
+  const figuras = Object.fromEntries([...recortador.querySelectorAll('[data-recorte]')].map((figura) => [figura.dataset.recorte, figura]));
+  const mostrar = async () => {
+    const elegidas = { computadora: entradaPrincipal.files[0], celular: entradaCelular.files[0] };
+    if (!elegidas.computadora && !elegidas.celular) return ocultar();
+    recortador.hidden = false; // los marcos tienen que estar a la vista para medirse
+    for (const [clave, archivo] of Object.entries(elegidas)) {
+      figuras[clave].hidden = !archivo;
+      if (!archivo) marcos[clave].limpiar();
+      // Sin vista previa (el navegador no pudo mostrar la imagen) se envía entera, como siempre.
+      else if (!(await marcos[clave].cargar(archivo, archivo.name))) figuras[clave].hidden = true;
+    }
   };
-
-  entradaPrincipal.addEventListener('change', async () => {
-    const archivo = entradaPrincipal.files[0];
-    if (!archivo) return ocultar();
-    recortador.hidden = false; // el marco tiene que estar a la vista para medirse
-    if (!(await marcos.computadora.cargar(archivo))) return ocultar(); // sin vista previa se envía entera, como siempre
-    await cargarCelular();
-  });
-  entradaCelular.addEventListener('change', async () => {
-    if (!recortador.hidden) await cargarCelular();
-  });
+  entradaPrincipal.addEventListener('change', mostrar);
+  entradaCelular.addEventListener('change', mostrar);
 }
 
 // ---------- Claves: botón para mostrarlas u ocultarlas ----------

@@ -646,23 +646,43 @@ function fotosAlternativas() {
 function carrusel() {
   const contenedor = $('[data-carrusel]');
   const pista = contenedor && $('[data-pista]', contenedor);
-  if (!pista || pista.children.length < 2) return;
-  const total = pista.children.length;
+  if (!pista) return;
+  const diapositivas = [...pista.children];
   const puntos = $$('[data-punto]', contenedor);
+  // Los banners de una sola pantalla se esconden con CSS en la otra: se cuentan solo los que se ven (los escondidos no ocupan lugar en la pista).
+  const visibles = () => diapositivas.filter((d) => d.offsetWidth > 0);
   const actual = () => Math.round(pista.scrollLeft / pista.clientWidth);
 
-  const ir = (indice) => pista.scrollTo({ left: (((indice % total) + total) % total) * pista.clientWidth, behavior: 'smooth' });
-  $('[data-anterior]', contenedor).addEventListener('click', () => ir(actual() - 1));
-  $('[data-siguiente]', contenedor).addEventListener('click', () => ir(actual() + 1));
-  for (const punto of puntos) punto.addEventListener('click', () => ir(Number(punto.dataset.punto)));
+  const ir = (indice) => {
+    const total = visibles().length;
+    if (total > 1) pista.scrollTo({ left: (((indice % total) + total) % total) * pista.clientWidth, behavior: 'smooth' });
+  };
+  $('[data-anterior]', contenedor)?.addEventListener('click', () => ir(actual() - 1));
+  $('[data-siguiente]', contenedor)?.addEventListener('click', () => ir(actual() + 1));
+  for (const punto of puntos) punto.addEventListener('click', () => ir(visibles().indexOf(diapositivas[Number(punto.dataset.punto)])));
+
+  const marcarPuntos = () => {
+    const vista = visibles()[actual()];
+    for (const punto of puntos) {
+      if (diapositivas[Number(punto.dataset.punto)] === vista) punto.setAttribute('aria-current', 'true');
+      else punto.removeAttribute('aria-current');
+    }
+  };
+  // Con la pantalla de ahora: "n de total" entre los que se ven, y sin flechas ni puntos si hay uno solo.
+  const ajustar = () => {
+    const lista = visibles();
+    lista.forEach((d, n) => d.setAttribute('aria-label', `${n + 1} de ${lista.length}`));
+    contenedor.classList.toggle('carrusel-sin-controles', lista.length < 2);
+    marcarPuntos();
+  };
+  ajustar();
+  matchMedia('(max-width: 640px)').addEventListener('change', ajustar);
 
   // Los puntos siguen al banner visible, también cuando se desliza con el dedo.
   let espera;
   pista.addEventListener('scroll', () => {
     clearTimeout(espera);
-    espera = setTimeout(() => {
-      puntos.forEach((punto, n) => (n === actual() ? punto.setAttribute('aria-current', 'true') : punto.removeAttribute('aria-current')));
-    }, 60);
+    espera = setTimeout(marcarPuntos, 60);
   });
 
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;

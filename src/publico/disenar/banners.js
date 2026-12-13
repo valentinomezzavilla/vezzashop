@@ -58,15 +58,16 @@ export function seccionDeBanners(ctx) {
       el('label', { clase: 'boton boton-secundario boton-chico', for: `banner-movil-${banner.id}` }, icono('imagen', { tamano: 14 }), banner.urlMovil ? ' Cambiar' : ' Otra imagen para celular', entradaMovil),
       banner.urlMovil ? quitarMovil : null,
     );
+    const dondeSeVe = { pc: 'Solo en PC', celular: 'Solo en celular', todas: 'PC y celular' }[banner.pantalla] ?? 'PC y celular';
     return el('li', { clase: 'banner-item' },
       el('img', { src: banner.url, alt: '', clase: 'banner-miniatura', loading: 'lazy' }),
-      el('span', { clase: 'banner-datos' }, el('strong', { texto: banner.textoAlternativo || `Banner ${n + 1}` }), banner.enlace ? el('span', { clase: 'ayuda', texto: `Lleva a ${banner.enlace}` }) : null),
+      el('span', { clase: 'banner-datos' }, el('strong', { texto: banner.textoAlternativo || `Banner ${n + 1}` }), el('span', { clase: 'ayuda', texto: dondeSeVe }), banner.enlace ? el('span', { clase: 'ayuda', texto: `Lleva a ${banner.enlace}` }) : null),
       el('span', { clase: 'banner-acciones' },
         boton('', 'arriba', 'Subir', 'subir', n === 0),
         boton('', 'abajo', 'Bajar', 'bajar', n === banners.length - 1),
         boton('boton-icono-peligro', 'basura', 'Borrar', 'borrar'),
       ),
-      movil,
+      banner.pantalla === 'todas' ? movil : null,
     );
   });
 
@@ -80,8 +81,8 @@ export function seccionDeBanners(ctx) {
     const zona = el('label', { clase: 'zona-archivo zona-archivo-chica', for: id }, icono('imagen'), nombre, entrada);
     return { entrada, nombre, vacio, campo: el('div', { clase: 'campo' }, el('span', { clase: 'etiqueta', texto: titulo }), zona, el('span', { clase: 'ayuda', texto: medidas })) };
   };
-  const pc = zonaDeImagen('banner-nuevo', 'Subir para PC (opcional)', 'Elegir la imagen para PC', `Ideal: ${computadora.pixelesIdeales[0]} × ${computadora.pixelesIdeales[1]} px (panorámica). Sin ella, la computadora usa la del celular.`);
-  const movil = zonaDeImagen('banner-nuevo-movil', 'Subir para celular (opcional)', 'Elegir la imagen para celular', `Ideal: ${celular.pixelesIdeales[0]} × ${celular.pixelesIdeales[1]} px (cuadrada). Sin ella, el celular usa la de PC.`);
+  const pc = zonaDeImagen('banner-nuevo', 'Banner para PC', 'Subir para PC', `Ideal: ${computadora.pixelesIdeales[0]} × ${computadora.pixelesIdeales[1]} px (panorámica). Se ve solo en la computadora.`);
+  const movil = zonaDeImagen('banner-nuevo-movil', 'Banner para celular', 'Subir para celular', `Ideal: ${celular.pixelesIdeales[0]} × ${celular.pixelesIdeales[1]} px (cuadrada). Se ve solo en el celular.`);
   const enlace = el('input', { type: 'text', id: 'banner-enlace', form: 'sin-formulario', maxlength: '300', inputmode: 'url', placeholder: '/categoria/ofertas o https://…', autocapitalize: 'off', spellcheck: 'false' });
   const texto = el('input', { type: 'text', id: 'banner-texto', form: 'sin-formulario', maxlength: '150' });
   const subir = el('button', { type: 'button', clase: 'boton boton-chico' }, icono('mas', { tamano: 14 }), ' Agregar el banner');
@@ -123,6 +124,7 @@ export function seccionDeBanners(ctx) {
       ? el('p', { clase: 'ayuda', texto: maxBanners === 0 ? 'Tu plan no incluye banners.' : `Llegaste al máximo de ${maxBanners} banners de tu plan: borrá alguno para agregar otro.` })
       : [pc.campo, movil.campo, datosDelNuevo],
     estado,
+    lleno ? null : el('p', { clase: 'ayuda', texto: 'Subí uno solo y el banner aparece solo en esa pantalla. Si subís los dos a la vez, es un único banner con una imagen para cada pantalla.' }),
     el('p', { clase: 'ayuda', texto: 'Los banners se guardan al instante: no esperan al botón de guardar. La imagen se usa entera; para recortarla con precisión, usá Diseño.' }),
     datos.enlaceBanners ? el('a', { clase: 'boton boton-secundario boton-chico', href: datos.enlaceBanners, target: '_blank', rel: 'noopener' }, 'Recortar y acomodar en Diseño') : null,
   );

@@ -472,23 +472,41 @@ test('banners: se cargan desde Diseñar, se ordenan y se borran (con sus archivo
   assert.ok(!hayArchivo(t, archivo));
 });
 
-test('banners: se pueden subir la imagen de la computadora, la del celular o las dos; si una no sirve, no queda nada guardado', async () => {
+test('banners: uno solo para PC, uno solo para celular o uno con las dos imágenes; si una no sirve, no queda nada guardado', async () => {
   const t = await tienda();
-  const ambas = await subirBanner(t, 91, { imagenMovil: { contenido: otraFoto(92), nombre: 'celular.png' } });
+  const solaPc = (await (await subirBanner(t, 91)).json()).banners[0];
+  assert.deepEqual([solaPc.pantalla, solaPc.urlMovil], ['pc', null], 'solo la de PC: es un banner solo para PC');
+  const soloCelular = await t.nav.enviarArchivos('/admin/disenar/banners', { imagenMovil: { contenido: otraFoto(92), nombre: 'c.png' } }, { desde: '/admin/disenar' });
+  assert.equal(soloCelular.status, 200, 'se puede subir solo la del celular, sin la de PC');
+  const celular = (await soloCelular.json()).banners[1];
+  assert.deepEqual([celular.pantalla, celular.urlMovil], ['celular', null], 'es un banner solo para celular');
+  assert.ok(celular.url, 'su imagen es la del celular');
+  const ambas = await subirBanner(t, 93, { imagenMovil: { contenido: otraFoto(94), nombre: 'celular.png' } });
   assert.equal(ambas.status, 200);
-  const [banner] = (await ambas.json()).banners;
-  assert.ok(banner.url && banner.urlMovil && banner.url !== banner.urlMovil, 'cada pantalla con su imagen');
-  const sola = (await (await subirBanner(t, 93)).json()).banners[1];
-  assert.equal(sola.urlMovil, null, 'sin la del celular, el celular usa la misma');
-  const mala = await subirBanner(t, 94, { imagenMovil: { contenido: Buffer.from('no soy una imagen'), nombre: 'x.png' } });
+  const dos = (await ambas.json()).banners[2];
+  assert.equal(dos.pantalla, 'todas');
+  assert.ok(dos.url && dos.urlMovil && dos.url !== dos.urlMovil, 'cada pantalla con su imagen');
+
+  const mala = await subirBanner(t, 95, { imagenMovil: { contenido: Buffer.from('no soy una imagen'), nombre: 'x.png' } });
   assert.equal(mala.status, 422);
-  assert.equal((datosDe(await pagina(t)).banners).length, 2, 'el banner con la imagen mala no se agregó');
-  const soloCelular = await t.nav.enviarArchivos('/admin/disenar/banners', { imagenMovil: { contenido: otraFoto(95), nombre: 'c.png' } }, { desde: '/admin/disenar' });
-  assert.equal(soloCelular.status, 200, 'se puede subir solo la del celular');
-  const [, , propia] = (await soloCelular.json()).banners;
-  assert.ok(propia.url && propia.urlMovil, 'y la computadora usa esa misma imagen');
+  assert.equal((datosDe(await pagina(t)).banners).length, 3, 'el banner con la imagen mala no se agregó');
   const ninguna = await t.nav.enviarArchivos('/admin/disenar/banners', { enlace: '/' }, { desde: '/admin/disenar' });
   assert.equal(ninguna.status, 400, 'sin ninguna imagen no hay banner');
+  assert.equal((await subirMovil(t, solaPc.id, 96)).status, 409, 'a uno de una sola pantalla no se le suma otra imagen: se agrega otro banner');
+});
+
+test('banners: la tienda marca los de una sola pantalla para esconderlos en la otra, y esconde el carrusel si no queda ninguno', async () => {
+  const t = await tienda();
+  await subirBanner(t, 97);
+  let html = await vidriera(t);
+  assert.ok(html.includes('data-pantalla="pc"') && html.includes('data-sin-celular') && !html.includes('data-sin-pc'), 'solo PC: el celular no ve el carrusel');
+  await t.nav.enviarArchivos('/admin/disenar/banners', { imagenMovil: { contenido: otraFoto(98), nombre: 'c.png' } }, { desde: '/admin/disenar' });
+  html = await vidriera(t);
+  assert.ok(html.includes('data-pantalla="pc"') && html.includes('data-pantalla="celular"'));
+  assert.ok(!html.includes('data-sin-celular') && !html.includes('data-sin-pc'), 'con uno de cada pantalla, las dos ven el carrusel');
+  await db.prepare("UPDATE banners SET pantalla = 'todas' WHERE tienda_id = ?").run(t.tiendaId);
+  html = await vidriera(t);
+  assert.ok(!html.includes('data-pantalla=') && !html.includes('data-sin-'), 'los de las dos pantallas se ven siempre');
 });
 
 test('banners: respetan el tope del plan, el link válido y la imagen; y no se tocan los de otra tienda', async () => {
@@ -515,11 +533,17 @@ test('banners: respetan el tope del plan, el link válido y la imagen; y no se t
   assert.equal((await accionDeBanner(t, ajeno, 'inventada')).status, 404);
 });
 
+// Un banner para las dos pantallas, como los de antes de que se pudiera elegir (solo ellos admiten otra imagen para el celular después).
+const paraTodas = async (t, n) => {
+  const banner = (await (await subirBanner(t, n)).json()).banners.at(-1);
+  await db.prepare("UPDATE banners SET pantalla = 'todas' WHERE id = ?").run(banner.id);
+  return { ...banner, pantalla: 'todas' };
+};
 const subirMovil = (t, id, n, campos = {}) => t.nav.enviarArchivos(`/admin/disenar/banners/${id}/movil`, { imagen: { contenido: otraFoto(n), nombre: 'celular.png' }, ...campos }, { desde: '/admin/disenar' });
 
 test('banners: se les pone otra imagen para el celular, se cambia y se saca (con sus archivos), y la tienda la usa solo en pantallas chicas', async () => {
   const t = await tienda();
-  const [banner] = (await (await subirBanner(t, 101)).json()).banners;
+  const banner = await paraTodas(t, 101);
   assert.equal(banner.urlMovil, null);
   assert.ok(!(await vidriera(t)).includes('max-width: 640px'), 'sin imagen para celular no hay otra versión');
 
@@ -553,7 +577,7 @@ test('banners: se les pone otra imagen para el celular, se cambia y se saca (con
 test('banners: la imagen para celular exige imagen válida, banner propio, plan de portada y token', async () => {
   const t = await tienda();
   const otra = await tienda();
-  const [banner] = (await (await subirBanner(t, 111)).json()).banners;
+  const banner = await paraTodas(t, 111);
   const ajeno = (await (await subirBanner(otra, 112)).json()).banners[0];
   const invalida = await subirMovil(t, banner.id, 0, { imagen: { contenido: Buffer.from('no soy una imagen'), nombre: 'x.png' } });
   assert.equal(invalida.status, 422);

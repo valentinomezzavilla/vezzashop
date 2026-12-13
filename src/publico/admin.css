@@ -1097,6 +1097,7 @@ body:has(.ingreso) { background: radial-gradient(900px 520px at 50% -8%, var(--p
 .recortador-cabecera .ayuda { margin: 0; }
 .recortador-marcos { display: flex; flex-wrap: wrap; gap: 1.25rem 1.5rem; align-items: flex-start; }
 .recorte { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; min-width: 0; }
+.recorte[hidden] { display: none; }
 .recorte-ancho { flex: 2 1 360px; }
 .recorte-cuadrado { flex: 1 1 250px; max-width: 300px; }
 .recorte figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; font-size: .875rem; }
