@@ -1147,6 +1147,13 @@ body:has(.ingreso) { background: radial-gradient(900px 520px at 50% -8%, var(--p
 .enlace-chico { font-size: .8125rem; font-weight: 500; text-decoration: none; }
 .enlace-chico:hover { text-decoration: underline; }
 
+.instructivo { margin-top: .25rem; }
+.instructivo summary { list-style: none; width: fit-content; cursor: pointer; }
+.instructivo summary::-webkit-details-marker { display: none; }
+.instructivo-cuerpo { display: grid; gap: .6rem; margin-top: .9rem; padding: 1rem 1.1rem; border: 1px solid var(--borde); border-radius: 10px; background: var(--superficie-suave); font-size: .9375rem; }
+.instructivo-cuerpo h3 { margin: .6rem 0 0; font-size: 1rem; }
+.instructivo-cuerpo p, .instructivo-cuerpo ol, .instructivo-cuerpo ul { margin: 0; }
+.instructivo-cuerpo ol, .instructivo-cuerpo ul { padding-left: 1.3rem; display: grid; gap: .35rem; }
 .confirmar summary { list-style: none; width: fit-content; }
 .confirmar summary::-webkit-details-marker { display: none; }
 .confirmar[open] summary { display: none; }

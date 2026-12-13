@@ -392,12 +392,15 @@ test('el recorrido: crear la casilla, ver la contraseña una sola vez, olvidarla
   html = seccion(await cuenta(t));
   assert.ok(html.includes('camisetasdemo@vezzadev.com') && html.includes('Creándose') && html.includes('Actualizar'));
   assert.ok(!html.includes('Crear mi casilla'), 'ya no se puede volver a pedir');
+  assert.ok(!html.includes('Usar mi casilla en Gmail'), 'el instructivo de Gmail aparece cuando la casilla está activa');
 
   // n8n contesta que salió bien: la contraseña aparece, una sola vez.
   assert.equal((await contestar(t.tienda.id, { token: pedido.cuerpo.casilla.token, ok: true, buzonId: 'AC55' })).status, 200);
   html = seccion(await cuenta(t));
   assert.ok(html.includes('Activa') && html.includes(`<code>${pedido.cuerpo.clave}</code>`), 'se ve la contraseña');
   assert.ok(html.includes('Entrar a mi casilla') && html.includes('https://mail.hostinger.com') && html.includes('Olvidé la contraseña de mi casilla'));
+  assert.ok(html.includes('Usar mi casilla en Gmail') && html.includes('imap.hostinger.com') && html.includes('smtp.hostinger.com'), 'con los datos de Hostinger');
+  assert.ok(html.split('camisetasdemo@vezzadev.com').length > 4, 'y con su dirección en los pasos');
   const otraVez = seccion(await cuenta(t));
   assert.ok(!otraVez.includes('Tu contraseña</strong>') && !otraVez.includes(pedido.cuerpo.clave), 'la segunda vez ya no se muestra');
 
