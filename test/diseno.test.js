@@ -168,6 +168,19 @@ test('con campos inválidos no guarda nada y marca qué revisar', async () => {
   assert.doesNotMatch((await vidriera('invalida')).cuerpo, /class="franja"/);
 });
 
+test('el panel muestra el logo de la tienda (en el menú, la barra de arriba y la pestaña) y, sin logo, el ícono de siempre', async () => {
+  const { nav } = await tiendaConPanel('panelconlogo');
+  const antes = await (await nav.pedir('/admin/inicio')).text();
+  assert.doesNotMatch(antes, /lateral-logo-imagen/);
+  assert.match(antes, /<link rel="icon" href="\/vezza\/icono\.svg"/);
+
+  assert.equal((await nav.enviarArchivos('/admin/diseno', { ...AJUSTES, logo: { contenido: PNG, nombre: 'logo.png' } })).status, 302);
+  const despues = await (await nav.pedir('/admin/inicio')).text();
+  const url = despues.match(/<link rel="icon" href="(\/subidas\/[^"]+)">/)?.[1];
+  assert.ok(url, 'la pestaña usa el logo');
+  assert.equal(despues.split(`<span class="lateral-logo lateral-logo-imagen" aria-hidden="true"><img src="${url}" alt=""></span>`).length - 1, 2, 'el menú y la barra de arriba');
+});
+
 test('un logo que no es imagen se rechaza', async () => {
   const { nav } = await tiendaConPanel('logomalo');
   const respuesta = await nav.enviarArchivos('/admin/diseno', {

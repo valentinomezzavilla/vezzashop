@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#f7f7f8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0b0a0e" media="(prefers-color-scheme: dark)">
   <title><%= titulo %> · Panel</title>
-  <link rel="icon" href="/vezza/icono.svg" type="image/svg+xml">
+  <% if (locals.usuario && urlLogoTienda) { %><link rel="icon" href="<%= urlLogoTienda %>"><% } else { %><link rel="icon" href="/vezza/icono.svg" type="image/svg+xml"><% } %>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -43,7 +43,7 @@
   <div class="app">
     <header class="barra-superior">
       <a class="barra-superior-marca" href="/admin/inicio">
-        <span class="lateral-logo" aria-hidden="true"><%- icono('tienda', { tamano: 16 }) %></span>
+        <span class="lateral-logo<%= urlLogoTienda ? ' lateral-logo-imagen' : '' %>" aria-hidden="true"><% if (urlLogoTienda) { %><img src="<%= urlLogoTienda %>" alt=""><% } else { %><%- icono('tienda', { tamano: 16 }) %><% } %></span>
         <span class="barra-superior-nombre"><%= nombreTienda ?? 'Tu tienda' %></span>
       </a>
       <% if (urlMiTienda) { %>
@@ -55,7 +55,7 @@
         (sin JavaScript, con el ancla #menu-panel; admin.js lo abre y lo cierra sin tocar el historial). %>
     <aside class="lateral" id="menu-panel" aria-label="Menú del panel">
       <div class="lateral-marca">
-        <span class="lateral-logo" aria-hidden="true"><%- icono('tienda', { tamano: 18 }) %></span>
+        <span class="lateral-logo<%= urlLogoTienda ? ' lateral-logo-imagen' : '' %>" aria-hidden="true"><% if (urlLogoTienda) { %><img src="<%= urlLogoTienda %>" alt=""><% } else { %><%- icono('tienda', { tamano: 18 }) %><% } %></span>
         <span class="lateral-textos">
           <span class="lateral-tienda"><%= nombreTienda ?? 'Tu tienda' %></span>
           <span class="lateral-sub">Panel de administración</span>

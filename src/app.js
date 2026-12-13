@@ -49,6 +49,7 @@ export function crearApp({ db, config }) {
     csrf: '',
     urlMiTienda: null,
     nombreTienda: null,
+    urlLogoTienda: null,
     seccionActual: null,
     pedidosNuevos: 0,
   });

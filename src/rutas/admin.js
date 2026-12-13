@@ -169,6 +169,8 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
     const tienda = req.session.usuario ? await buscarTienda(db, req.session.usuario.tiendaId) : null;
     res.locals.urlMiTienda = tienda ? urlPublicaDeTienda(req, config, tienda) : null;
     res.locals.nombreTienda = tienda?.nombre ?? null;
+    // El logo de la tienda (el de Diseño) se muestra en el panel en lugar del ícono genérico; sin logo, queda el ícono.
+    res.locals.urlLogoTienda = tienda ? urlImagen(tienda.id, (await leerAjustes(db, tienda.id)).logo) : null;
     // Una tienda suspendida puede entrar a mirar su panel, pero no cambiar nada (ver más abajo).
     res.locals.suspendida = tienda?.estado === 'suspendida';
     res.locals.motivoSuspension = tienda?.motivoSuspension ?? '';
