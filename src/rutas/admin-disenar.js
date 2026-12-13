@@ -10,7 +10,7 @@ import { leerMarca } from '../marca.js';
 import { agregarBanner, borrarBanner, cambiarImagenMovil, leerAjustes, listarBanners, moverBanner, validarEnlace } from '../diseno.js';
 import { ampliarPlan, limitesDeTienda } from '../limites.js';
 import { planDeDiseno } from '../plataforma.js';
-import { ErrorDeImagen, TAMANO_MAXIMO_IMAGEN, borrarImagen, guardarImagen, urlImagen, urlMiniatura } from '../imagenes.js';
+import { ErrorDeImagen, TAMANO_MAXIMO_IMAGEN, PROPORCION_BANNER, borrarImagen, guardarImagen, urlImagen, urlMiniatura } from '../imagenes.js';
 import { BLOQUES, MAX_BLOQUES, RECETAS, SECCIONES, ZONA_HORARIA, categoriasDeBloques, imagenesDeBloque, imagenesDeBloques, normalizarBloques, validarColoresDeBloques } from '../portada.js';
 import { paletasParaElEditor, plantillasParaElEditor } from '../plantillas-diseno.js';
 import { aplanar, arbolCategoriasAdmin } from '../categorias.js';
@@ -67,14 +67,19 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
   const router = express.Router();
   const recibirImagen = multer({ storage: multer.memoryStorage(), limits: { fileSize: TAMANO_MAXIMO_IMAGEN, files: 1 } }).single('imagen');
 
-  // Corre multer con una imagen y, si es muy grande o viene mal, responde JSON con el error (los pedidos del editor son de JavaScript, no de formularios).
-  const imagenes = (req, res, next) =>
-    recibirImagen(req, res, (error) => {
+  // Un banner nuevo puede traer la imagen de la computadora ('imagen') y, opcional, la del celular ('imagenMovil').
+  const recibirImagenesDeBanner = multer({ storage: multer.memoryStorage(), limits: { fileSize: TAMANO_MAXIMO_IMAGEN, files: 2 } }).fields([{ name: 'imagen', maxCount: 1 }, { name: 'imagenMovil', maxCount: 1 }]);
+
+  // Corre multer y, si la imagen es muy grande o viene mal, responde JSON con el error (los pedidos del editor son de JavaScript, no de formularios).
+  const conMulter = (recibir) => (req, res, next) =>
+    recibir(req, res, (error) => {
       if (error instanceof multer.MulterError) {
         return res.status(error.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({ error: error.code === 'LIMIT_FILE_SIZE' ? `La imagen pesa más de ${MEGAS} MB. Achicala y probá de nuevo.` : 'No pudimos recibir la imagen.' });
       }
       next(error);
     });
+  const imagenes = conMulter(recibirImagen);
+  const imagenesDeBanner = conMulter(recibirImagenesDeBanner);
 
   const volver = (req, res, tipo, texto) => {
     req.session.aviso = { tipo, texto };
@@ -147,6 +152,7 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
       banners: bannersParaElEditor(tiendaId, banners),
       maxBanners: limites.maxBanners,
       rutaBanners: '/admin/disenar/banners',
+      proporcionBanner: PROPORCION_BANNER,
       enlaceBanners: '/admin/diseno#banners',
       hayAnterior: Boolean(portada.anterior),
       urlsImagenes,
@@ -217,7 +223,7 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
   // Cargar, ordenar y borrar los banners de bienvenida desde el panel del bloque. Responden JSON con la lista nueva (o { error }). Lo mismo que Diseño, sin el recortador: la imagen se guarda
   // entera (para acomodarla con precisión, Diseño la recorta). Cada cambio vale al instante.
   const respuestaDeBanners = async (res, tiendaId, estado = 200) => res.status(estado).json({ banners: bannersParaElEditor(tiendaId, await listarBanners(db, tiendaId)), maxBanners: (await limitesDeTienda(db, tiendaId)).maxBanners });
-  router.post('/disenar/banners', imagenes, verificarCsrfJson, async (req, res) => {
+  router.post('/disenar/banners', imagenesDeBanner, verificarCsrfJson, async (req, res) => {
     const { tiendaId } = req.session.usuario;
     const plan = await planDeDiseno(db, tiendaId);
     if (!plan.puede.portada) return res.status(403).json({ error: 'Tu plan no incluye el diseño dinámico.' });
@@ -225,17 +231,23 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
     if ((await listarBanners(db, tiendaId)).length >= maxBanners) {
       return res.status(409).json({ error: maxBanners === 0 ? `Tu plan no incluye banners.${ampliarPlan(config)}` : `Podés tener hasta ${maxBanners} banners. Borrá alguno para agregar otro.${ampliarPlan(config)}` });
     }
-    if (!req.file) return res.status(400).json({ error: 'Elegí la imagen del banner.' });
+    const imagenPc = req.files?.imagen?.[0];
+    const imagenCelular = req.files?.imagenMovil?.[0];
+    if (!imagenPc) return res.status(400).json({ error: 'Elegí la imagen del banner para la computadora.' });
     const enlace = validarEnlace(req.body.enlace);
     if (enlace.error) return res.status(400).json({ error: `Link del banner: ${enlace.error}` });
-    let archivo;
+    const guardadas = [];
     try {
-      archivo = await guardarImagen(config.dirSubidas, tiendaId, req.file.buffer, { perfil: 'banner' });
+      for (const [archivo, perfil] of [[imagenPc, 'banner'], [imagenCelular, 'bannerMovil']]) {
+        if (archivo) guardadas.push(await guardarImagen(config.dirSubidas, tiendaId, archivo.buffer, { perfil }));
+      }
     } catch (error) {
+      // Si la segunda imagen no sirve, la primera no queda guardada sin banner.
+      for (const archivo of guardadas) await borrarImagen(config.dirSubidas, tiendaId, archivo);
       if (!(error instanceof ErrorDeImagen)) throw error;
       return res.status(422).json({ error: error.message });
     }
-    await agregarBanner(db, tiendaId, { imagen: archivo, imagenMovil: null, enlace: enlace.valor, textoAlternativo: String(req.body.textoAlternativo ?? '').trim().slice(0, 150) });
+    await agregarBanner(db, tiendaId, { imagen: guardadas[0], imagenMovil: guardadas[1] ?? null, enlace: enlace.valor, textoAlternativo: String(req.body.textoAlternativo ?? '').trim().slice(0, 150) });
     respuestaDeBanners(res, tiendaId);
   });
   // Otra imagen para los celulares (de hasta 640 px de ancho, ver portada-banners.ejs): se sube a un banner que ya está, y reemplaza a la que tenía. Se saca con la acción 'quitar-movil'.

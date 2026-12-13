@@ -472,6 +472,21 @@ test('banners: se cargan desde Diseñar, se ordenan y se borran (con sus archivo
   assert.ok(!hayArchivo(t, archivo));
 });
 
+test('banners: se pueden subir juntas la imagen de la computadora y la del celular; si la del celular no sirve, no queda nada guardado', async () => {
+  const t = await tienda();
+  const ambas = await subirBanner(t, 91, { imagenMovil: { contenido: otraFoto(92), nombre: 'celular.png' } });
+  assert.equal(ambas.status, 200);
+  const [banner] = (await ambas.json()).banners;
+  assert.ok(banner.url && banner.urlMovil && banner.url !== banner.urlMovil, 'cada pantalla con su imagen');
+  const sola = (await (await subirBanner(t, 93)).json()).banners[1];
+  assert.equal(sola.urlMovil, null, 'sin la del celular, el celular usa la misma');
+  const mala = await subirBanner(t, 94, { imagenMovil: { contenido: Buffer.from('no soy una imagen'), nombre: 'x.png' } });
+  assert.equal(mala.status, 422);
+  assert.equal((datosDe(await pagina(t)).banners).length, 2, 'el banner con la imagen mala no se agregó');
+  const soloCelular = await t.nav.enviarArchivos('/admin/disenar/banners', { imagenMovil: { contenido: otraFoto(95), nombre: 'c.png' } }, { desde: '/admin/disenar' });
+  assert.equal(soloCelular.status, 400, 'la imagen de la computadora es obligatoria');
+});
+
 test('banners: respetan el tope del plan, el link válido y la imagen; y no se tocan los de otra tienda', async () => {
   const t = await tienda();
   const otra = await tienda();
