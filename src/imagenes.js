@@ -28,9 +28,9 @@ export class ErrorDeImagen extends Error {}
 
 // Qué se guarda de cada tipo de imagen. `miniaturas` son [sufijo, ancho].
 export const PERFILES = {
-  foto: { ancho: 1600, calidad: 78, miniaturas: [['m', 540], ['s', 128]] },
-  banner: { ancho: 1200, calidad: 80, miniaturas: [] },
-  bannerMovil: { ancho: 800, calidad: 80, miniaturas: [] },
+  foto: { ancho: 1600, calidad: 88, miniaturas: [['m', 540], ['s', 128]] },
+  banner: { ancho: 1200, calidad: 85, miniaturas: [] },
+  bannerMovil: { ancho: 800, calidad: 85, miniaturas: [] },
   logo: { ancho: 504, alto: 112, calidad: 88, miniaturas: [] },
 };
 

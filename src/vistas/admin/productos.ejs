@@ -15,6 +15,7 @@
     <p class="texto-suave"><%= cuentas.todos %> producto<%= cuentas.todos === 1 ? '' : 's' %> · <%= cuentas.visibles %> visible<%= cuentas.visibles === 1 ? '' : 's' %> en la tienda<% if (limites.maxProductos !== null) { %> · tu plan permite hasta <%= limites.maxProductos %><% } %></p>
   </div>
   <div class="acciones">
+    <a class="boton boton-secundario" href="/admin/fotos-en-lote"><%- icono('imagen', { tamano: 18 }) %> Fotos en lote</a>
     <a class="boton boton-secundario" href="/admin/importar"><%- icono('subir', { tamano: 18 }) %> Carga masiva</a>
     <a class="boton" href="/admin/productos/nuevo"><%- icono('mas', { tamano: 18 }) %> Nuevo producto</a>
   </div>

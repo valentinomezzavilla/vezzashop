@@ -6,6 +6,7 @@ import { urlPanel, urlPublicaDeTienda } from '../util/dominios.js';
 import { pedirRestablecer, leerRestablecer, restablecerClave } from '../restablecer-clave.js';
 import { crearLimite } from '../util/limite.js';
 import { rutasAdminTienda } from './admin-tienda.js';
+import { rutasAdminLote } from './admin-lote.js';
 import { rutasAdminPedidos } from './admin-pedidos.js';
 import { rutasAdminVenta } from './admin-venta.js';
 import { rutasAdminCampanas } from './admin-campanas.js';
@@ -266,6 +267,7 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
 
   router.get('/', (req, res) => res.redirect('/admin/inicio'));
   router.use(rutasAdminTienda({ db, config, servicios, notificarCasillas }));
+  router.use(rutasAdminLote({ db, config }));
   router.use(rutasAdminPedidos({ db, config, notificar }));
   router.use(rutasAdminVenta({ db, config, notificar }));
   router.use(rutasAdminCampanas({ db, config, notificarCampanas }));

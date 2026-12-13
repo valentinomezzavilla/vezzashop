@@ -1,0 +1,88 @@
+<%- include('../parciales/cabecera', { titulo: 'Fotos en lote', extraJs: '/fotos-en-lote.js' }) %>
+<a class="volver" href="/admin/productos"><%- icono('izquierda', { tamano: 16 }) %> Productos</a>
+<header class="encabezado">
+  <div>
+    <h1>Fotos en lote</h1>
+    <p class="texto-suave">Subí todas las fotos juntas y completá los datos de cada una. Cada producto se publica cuando lo guardás.</p>
+  </div>
+</header>
+
+<p class="aviso aviso-ok" role="status" data-lote-resultado hidden></p>
+<section class="tarjeta">
+  <form method="post" action="/admin/fotos-en-lote" enctype="multipart/form-data" class="formulario" data-lote-form>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label class="zona-archivo">
+      <%- icono('imagen', { tamano: 28 }) %>
+      <span class="zona-archivo-texto" data-nombre-archivo>Elegí las fotos (podés marcar muchas a la vez)</span>
+      <span class="ayuda">JPG, PNG o WEBP · hasta <%= megasImagen %> MB cada una · hasta <%= maxBorradores %> esperando a la vez</span>
+      <input class="visualmente-oculto" type="file" name="fotos" multiple required accept="image/jpeg,image/png,image/webp" data-lote-archivos>
+    </label>
+    <div class="acciones">
+      <button class="boton" type="submit" data-lote-subir><%- icono('subir', { tamano: 18 }) %> Subir fotos</button>
+      <span class="ayuda" data-lote-estado role="status">
+        El nombre del archivo se usa como sugerencia de nombre del producto.
+        <noscript>Sin JavaScript se suben hasta <%= maxPorEnvio %> fotos por vez.</noscript>
+      </span>
+    </div>
+  </form>
+</section>
+
+<% if (filas.length === 0) { %>
+  <section class="tarjeta estado-vacio">
+    <div class="estado-vacio-icono" aria-hidden="true"><%- icono('imagen', { tamano: 28 }) %></div>
+    <h2>No hay fotos esperando</h2>
+    <p class="texto-suave">Cuando subas fotos, van a aparecer acá para que completes el nombre, el ID y el precio de cada una.</p>
+  </section>
+<% } else { %>
+  <h2 class="lote-titulo"><%= filas.length %> foto<%= filas.length === 1 ? '' : 's' %> por completar</h2>
+  <ul class="lote-lista">
+    <% for (const fila of filas) { %>
+      <% const v = fila.valores; %>
+      <li class="tarjeta lote-fila" id="foto-<%= fila.id %>">
+        <img class="lote-foto" src="<%= fila.urlFoto %>" alt="Foto <%= fila.nombreArchivo %>" width="120" height="150" loading="lazy">
+        <form class="lote-campos" method="post" action="/admin/fotos-en-lote/<%= fila.id %>" novalidate>
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <% if (fila.errores.length) { %>
+            <div class="aviso aviso-error lote-errores" role="alert">
+              <%- icono('alerta', { tamano: 18 }) %>
+              <ul><% for (const mensaje of fila.errores) { %><li><%= mensaje %></li><% } %></ul>
+            </div>
+          <% } %>
+          <div class="campo lote-nombre">
+            <label for="nombre-<%= fila.id %>">Nombre</label>
+            <input id="nombre-<%= fila.id %>" type="text" name="nombre" value="<%= v.nombre %>" maxlength="150" required>
+          </div>
+          <div class="campo">
+            <label for="id-<%= fila.id %>">ID</label>
+            <input id="id-<%= fila.id %>" type="text" name="idProducto" value="<%= v.idProducto %>" maxlength="64" required>
+          </div>
+          <div class="campo">
+            <label for="precio-<%= fila.id %>">Precio</label>
+            <input id="precio-<%= fila.id %>" type="text" inputmode="decimal" name="precio" value="<%= v.precio %>" placeholder="12.500" required>
+          </div>
+          <div class="campo">
+            <label for="stock-<%= fila.id %>">Stock</label>
+            <input id="stock-<%= fila.id %>" type="text" inputmode="numeric" name="stock" value="<%= v.stock %>">
+          </div>
+          <% if (categorias.length) { %>
+            <div class="campo">
+              <label for="categoria-<%= fila.id %>">Categoría <span class="opcional">(opcional)</span></label>
+              <select id="categoria-<%= fila.id %>" name="categorias">
+                <option value="">Sin categoría</option>
+                <% for (const c of categorias) { %>
+                  <option value="<%= c.id %>"<%= v.categorias.map(Number).includes(c.id) ? ' selected' : '' %>><%= '  '.repeat(c.nivel) %><%= c.nombre %></option>
+                <% } %>
+              </select>
+            </div>
+          <% } %>
+          <div class="acciones lote-acciones">
+            <button class="boton boton-chico" type="submit" name="accion" value="publicar">Guardar y publicar</button>
+            <button class="boton boton-secundario boton-chico" type="submit" name="accion" value="oculto">Guardar oculto</button>
+            <button class="boton boton-fantasma boton-chico" type="submit" formaction="/admin/fotos-en-lote/<%= fila.id %>/descartar" formnovalidate>Descartar</button>
+          </div>
+        </form>
+      </li>
+    <% } %>
+  </ul>
+<% } %>
+<%- include('../parciales/pie') %>
