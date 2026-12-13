@@ -234,7 +234,7 @@
         </ol>
       <% } %>
       <% if (fotos.length < maxFotos) { %>
-        <form method="post" action="/admin/productos/<%= producto.id %>/fotos" enctype="multipart/form-data" class="subir-fotos" data-subir-fotos>
+        <form method="post" action="/admin/productos/<%= producto.id %>/fotos" enctype="multipart/form-data" class="subir-fotos" data-subir-fotos data-max-megas="<%= megasImagen %>" data-lugar="<%= maxFotos - fotos.length %>">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <label class="zona-archivo">
             <%- icono('imagen', { tamano: 28 }) %>
