@@ -841,35 +841,78 @@ function videos() {
 function galeria() {
   const pista = $('[data-galeria-pista]');
   if (!pista) return;
+  const diapositivas = [...pista.children]; // una por foto, en el orden de la ficha
   const miniaturas = $$('[data-galeria-ir]');
-  const actual = () => Math.round(pista.scrollLeft / pista.clientWidth);
-  const ir = (n) => pista.scrollTo({ left: n * pista.clientWidth, behavior: 'smooth' });
+  const visibles = () => diapositivas.filter((d) => !d.hidden);
+  const actual = () => Math.round(pista.scrollLeft / pista.clientWidth); // lugar entre las que se ven
+  const ir = (n) => {
+    const lugar = visibles().indexOf(diapositivas[n]);
+    if (lugar !== -1) pista.scrollTo({ left: lugar * pista.clientWidth, behavior: 'smooth' });
+  };
+  const marcarMiniatura = () => {
+    const vista = visibles()[actual()];
+    for (const m of miniaturas) {
+      if (diapositivas[Number(m.dataset.galeriaIr)] === vista) m.setAttribute('aria-current', 'true');
+      else m.removeAttribute('aria-current');
+    }
+  };
   for (const miniatura of miniaturas) miniatura.addEventListener('click', () => ir(Number(miniatura.dataset.galeriaIr)));
   pista.addEventListener('keydown', (evento) => {
-    if (evento.key === 'ArrowRight') ir(Math.min(actual() + 1, pista.children.length - 1));
-    if (evento.key === 'ArrowLeft') ir(Math.max(actual() - 1, 0));
+    const lugar = actual();
+    const ultimo = visibles().length - 1;
+    if (evento.key === 'ArrowRight') pista.scrollTo({ left: Math.min(lugar + 1, ultimo) * pista.clientWidth, behavior: 'smooth' });
+    if (evento.key === 'ArrowLeft') pista.scrollTo({ left: Math.max(lugar - 1, 0) * pista.clientWidth, behavior: 'smooth' });
   });
   let espera;
   pista.addEventListener('scroll', () => {
     clearTimeout(espera);
-    espera = setTimeout(() => {
-      miniaturas.forEach((m, n) => (n === actual() ? m.setAttribute('aria-current', 'true') : m.removeAttribute('aria-current')));
-    }, 60);
+    espera = setTimeout(marcarMiniatura, 60);
   });
 
-  // Visor a pantalla completa al tocar una foto.
+  // Fotos por opción (por ejemplo, por color): al elegir una opción se ven sus fotos y las generales (las que no tienen opción). Si ninguna sirviera, se ven todas.
+  if (diapositivas.some((d) => d.dataset.valor)) {
+    const filtrar = () => {
+      const elegidos = $$('[data-atributo]:checked').map((radio) => radio.value);
+      const sirve = (d) => !d.dataset.valor || elegidos.includes(d.dataset.valor);
+      const hayAlguna = diapositivas.some(sirve);
+      const firma = () => diapositivas.map((d) => (d.hidden ? 0 : 1)).join('');
+      const antes = firma();
+      diapositivas.forEach((d, n) => {
+        d.hidden = hayAlguna && !sirve(d);
+        const miniatura = miniaturas.find((m) => Number(m.dataset.galeriaIr) === n);
+        if (miniatura) miniatura.hidden = d.hidden;
+      });
+      const tira = $('.galeria-miniaturas');
+      if (tira) tira.hidden = visibles().length < 2;
+      // Solo si cambió lo que se ve: volver a la primera foto. Elegir otro talle, por ejemplo, no mueve la galería.
+      if (firma() !== antes) pista.scrollTo({ left: 0, behavior: 'auto' });
+      marcarMiniatura();
+    };
+    document.addEventListener('change', (evento) => evento.target.matches?.('[data-atributo]') && filtrar());
+    filtrar();
+  }
+
+  // Visor a pantalla completa al tocar una foto (se pasa solo por las que se ven).
   const visor = $('[data-visor]');
   if (!visor) return;
   prepararPanel(visor);
   const fotos = JSON.parse($('[data-visor-fotos]', visor).textContent);
   const imagen = $('[data-visor-foto]', visor);
   const contador = $('[data-visor-contador]', visor);
+  const permitidas = () => diapositivas.map((_, n) => n).filter((n) => !diapositivas[n].hidden);
   let indice = 0;
   const mostrar = (n) => {
-    indice = (n + fotos.length) % fotos.length;
-    imagen.src = fotos[indice];
-    imagen.alt = `Foto ${indice + 1} de ${fotos.length}`;
-    contador.textContent = fotos.length > 1 ? `${indice + 1} / ${fotos.length}` : '';
+    indice = n;
+    const lista = permitidas();
+    const lugar = lista.indexOf(n) + 1;
+    imagen.src = fotos[n];
+    imagen.alt = `Foto ${lugar} de ${lista.length}`;
+    contador.textContent = lista.length > 1 ? `${lugar} / ${lista.length}` : '';
+  };
+  const paso = (delta) => {
+    const lista = permitidas();
+    const lugar = Math.max(lista.indexOf(indice), 0);
+    mostrar(lista[(lugar + delta + lista.length) % lista.length]);
   };
   for (const boton of $$('[data-ampliar]')) {
     boton.addEventListener('click', () => {
@@ -877,10 +920,10 @@ function galeria() {
       visor.showModal();
     });
   }
-  for (const boton of $$('[data-visor-paso]', visor)) boton.addEventListener('click', () => mostrar(indice + Number(boton.dataset.visorPaso)));
+  for (const boton of $$('[data-visor-paso]', visor)) boton.addEventListener('click', () => paso(Number(boton.dataset.visorPaso)));
   visor.addEventListener('keydown', (evento) => {
-    if (evento.key === 'ArrowRight') mostrar(indice + 1);
-    if (evento.key === 'ArrowLeft') mostrar(indice - 1);
+    if (evento.key === 'ArrowRight') paso(1);
+    if (evento.key === 'ArrowLeft') paso(-1);
   });
   // Deslizar con el dedo para pasar de foto.
   let inicioX = null;
@@ -888,7 +931,7 @@ function galeria() {
   visor.addEventListener('touchend', (evento) => {
     if (inicioX === null) return;
     const delta = evento.changedTouches[0].clientX - inicioX;
-    if (Math.abs(delta) > 50) mostrar(indice + (delta < 0 ? 1 : -1));
+    if (Math.abs(delta) > 50) paso(delta < 0 ? 1 : -1);
     inicioX = null;
   });
 }

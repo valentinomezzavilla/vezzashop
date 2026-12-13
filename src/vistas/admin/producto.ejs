@@ -199,7 +199,7 @@
     <div class="seccion-editor-titulo">
       <div>
         <h2>Fotos</h2>
-        <p class="ayuda">La primera es la principal: es la que se ve en el catálogo. Hasta <%= maxFotos %>, de hasta <%= megasImagen %> MB cada una.</p>
+        <p class="ayuda">La primera es la principal: es la que se ve en el catálogo. Hasta <%= maxFotos %>, de hasta <%= megasImagen %> MB cada una.<% if (opcionesFoto.some((o) => o.valores.length > 1)) { %> Podés asignar cada foto a una opción (por ejemplo, un color): en la tienda, al elegir esa opción se ven sus fotos y las generales.<% } %></p>
       </div>
     </div>
     <% if (aviso && aviso.seccion === 'fotos') { %>
@@ -214,6 +214,7 @@
             <li class="foto-item<%= n === 0 ? ' foto-principal' : '' %>">
               <img src="<%= foto.url %>" alt="Foto <%= n + 1 %> de <%= producto.nombre %>" loading="lazy">
               <% if (n === 0) { %><span class="foto-etiqueta">Principal</span><% } %>
+              <% if (foto.valor) { %><span class="foto-etiqueta foto-opcion"><%= foto.valor %></span><% } %>
               <div class="foto-acciones">
                 <% for (const [accionFoto, nombreIcono, etiqueta, deshabilitado] of [
                      ['principal', 'estrella', 'Usar como principal', n === 0],
@@ -229,6 +230,24 @@
                   </form>
                 <% } %>
               </div>
+              <% if (opcionesFoto.some((o) => o.valores.length > 1)) { %>
+                <%# A qué opción de las variantes pertenece la foto. Con JavaScript se guarda al elegir; sin JavaScript, con el botón. %>
+                <form method="post" action="/admin/productos/<%= producto.id %>/fotos/<%= foto.id %>/valor" class="foto-opcion-form" data-autoenviar>
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <label class="visualmente-oculto" for="foto-valor-<%= foto.id %>">Se muestra con (foto <%= n + 1 %>)</label>
+                  <select id="foto-valor-<%= foto.id %>" name="valor">
+                    <option value="">Todas las opciones</option>
+                    <% for (const opcion of opcionesFoto) { %>
+                      <% if (opcion.valores.length > 1) { %>
+                        <optgroup label="<%= opcion.atributo %>">
+                          <% for (const valor of opcion.valores) { %><option value="<%= valor %>"<%= foto.valor === valor ? ' selected' : '' %>><%= valor %></option><% } %>
+                        </optgroup>
+                      <% } %>
+                    <% } %>
+                  </select>
+                  <button class="boton boton-secundario boton-chico" type="submit" data-boton-autoenviar>Asignar</button>
+                </form>
+              <% } %>
             </li>
           <% }) %>
         </ol>

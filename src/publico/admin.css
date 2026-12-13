@@ -1654,6 +1654,10 @@ fieldset.campo legend { padding: 0; margin-bottom: .4rem; }
 .foto-principal img { outline: 2px solid var(--primario); outline-offset: 2px; }
 .foto-etiqueta { position: absolute; top: .5rem; left: .5rem; padding: .1rem .5rem; border-radius: var(--radio-chico); background: rgb(9 9 11 / .72); color: #fff; font-size: var(--t-xs); font-weight: 600; }
 .foto-acciones { display: flex; gap: .1rem; justify-content: center; }
+.foto-opcion { left: auto; right: .5rem; background: var(--primario); }
+.foto-opcion-form { display: grid; gap: .3rem; }
+.foto-opcion-form select { width: 100%; min-height: 32px; padding: 0 .4rem; border: 1px solid var(--borde-fuerte); border-radius: var(--radio-control); background: var(--superficie); color: var(--texto); font: inherit; font-size: .8125rem; }
+.foto-opcion-form select:focus-visible { outline: none; box-shadow: var(--foco); }
 .subir-fotos { display: grid; gap: .75rem; }
 
 /* ---------- Categorías ---------- */

@@ -741,6 +741,12 @@ for (const menu of document.querySelectorAll('[data-menu-acciones]')) {
   });
 }
 
+// Los selectores que guardan al elegir (por ejemplo, a qué opción pertenece una foto): con JavaScript el botón sobra.
+for (const formulario of document.querySelectorAll('form[data-autoenviar]')) {
+  formulario.querySelector('[data-boton-autoenviar]')?.setAttribute('hidden', '');
+  formulario.querySelector('select')?.addEventListener('change', () => formulario.requestSubmit());
+}
+
 // Formularios que no se pueden mandar dos veces (por ejemplo, confirmar un borrado): se desactiva el botón al enviar.
 for (const formulario of document.querySelectorAll('form[data-un-solo-envio]')) {
   formulario.addEventListener('submit', () => {

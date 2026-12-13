@@ -12,11 +12,12 @@
   <div class="ficha-galeria" data-galeria>
     <% if (fotos.length) { %>
       <div class="galeria-pista" data-galeria-pista tabindex="0" aria-label="Fotos de <%= producto.nombre %>" style="view-transition-name: foto-<%= producto.slug %>">
+        <% const primera = Math.max(fotosOcultas.indexOf(false), 0); %>
         <% fotos.forEach((url, n) => { %>
-          <button type="button" class="galeria-boton" data-ampliar="<%= n %>" aria-label="Ver la foto <%= n + 1 %> en grande">
+          <button type="button" class="galeria-boton" data-ampliar="<%= n %>"<% if (fotosValores[n]) { %> data-valor="<%= fotosValores[n] %>"<% } %><%= fotosOcultas[n] ? ' hidden' : '' %> aria-label="Ver la foto <%= n + 1 %> en grande">
             <%# Mediana en pantallas chicas de resolución y grande en las retina (srcset). La primera es la imagen principal: sin lazy y con prioridad. %>
             <img class="galeria-foto" src="<%= fotosMedianas[n] %>" srcset="<%= fotosMedianas[n] %> 540w, <%= url %> 1600w" sizes="(min-width: 860px) 540px, 100vw"
-                 alt="<%= producto.nombre %>, foto <%= n + 1 %> de <%= fotos.length %>" width="540" height="675" decoding="async"<%- n ? ' loading="lazy"' : ' fetchpriority="high"' %>>
+                 alt="<%= producto.nombre %>, foto <%= n + 1 %> de <%= fotos.length %>" width="540" height="675" decoding="async"<%- n !== primera ? ' loading="lazy"' : ' fetchpriority="high"' %>>
           </button>
         <% }) %>
       </div>
@@ -24,7 +25,7 @@
       <% if (fotos.length > 1) { %>
         <div class="galeria-miniaturas">
           <% fotos.forEach((url, n) => { %>
-            <button type="button" class="galeria-miniatura" data-galeria-ir="<%= n %>" aria-label="Ver foto <%= n + 1 %>"<%- n === 0 ? ' aria-current="true"' : '' %>>
+            <button type="button" class="galeria-miniatura" data-galeria-ir="<%= n %>"<%= fotosOcultas[n] ? ' hidden' : '' %> aria-label="Ver foto <%= n + 1 %>"<%- n === (fotosOcultas.indexOf(false)) ? ' aria-current="true"' : '' %>>
               <img src="<%= fotosChicas[n] %>" alt="" width="128" height="160" loading="lazy" decoding="async">
             </button>
           <% }) %>

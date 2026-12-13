@@ -1,5 +1,6 @@
 // Consultas de la vidriera pública. Solo muestran productos visibles y con al menos una variante.
 import { slugificar } from './util/slug.js';
+import { opcionesDeProducto, valorDeFoto } from './productos.js';
 
 // Árbol de categorías de la tienda, sin las que no tienen productos visibles (ni ellas ni sus hijas).
 // Con `sinStock: 'ocultar'` (ajuste de la tienda) los productos sin stock no cuentan: una categoría que solo tiene de esos no se muestra.
@@ -215,10 +216,11 @@ export async function productoVisible(db, tiendaId, slug) {
     .all(producto.id))
     .map((f) => f.id);
 
-  const fotos = (await db
-    .prepare('SELECT archivo FROM producto_fotos WHERE producto_id = ? ORDER BY orden, id')
-    .all(producto.id))
-    .map((f) => f.archivo);
+  const filasDeFotos = await db.prepare('SELECT archivo, valor FROM producto_fotos WHERE producto_id = ? ORDER BY orden, id').all(producto.id);
+  const fotos = filasDeFotos.map((f) => f.archivo);
+  // A qué opción de las variantes pertenece cada foto (null: es general). Una opción que ya no existe cuenta como general.
+  const opciones = opcionesDeProducto(atributos, variantes);
+  const fotosValores = filasDeFotos.map((f) => valorDeFoto(f.valor, opciones));
 
   return {
     slug: producto.slug,
@@ -229,5 +231,6 @@ export async function productoVisible(db, tiendaId, slug) {
     variantes,
     categoriaIds,
     fotos,
+    fotosValores,
   };
 }

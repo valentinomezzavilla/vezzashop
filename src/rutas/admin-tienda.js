@@ -27,7 +27,10 @@ import {
   productosParaBorrar,
   borrarProductos,
   cambiarMarca,
+  asignarValorFoto,
   listarFotos,
+  opcionesDeProducto,
+  valorDeFoto,
   agregarFoto,
   moverFoto,
   borrarFoto,
@@ -119,12 +122,15 @@ export function rutasAdminTienda({ db, config, servicios = null, notificarCasill
   async function mostrarEditor(req, res, { producto = null, formulario, errores = {}, status = 200 }) {
     const { tiendaId } = req.session.usuario;
     const tienda = await buscarTienda(db, tiendaId);
+    // Las opciones guardadas de las variantes (Color: Negro, Blanco...): a cuál de ellas pertenece cada foto.
+    const opcionesFoto = producto ? opcionesDeProducto(producto.atributos, producto.variantes) : [];
     res.status(status).render('admin/producto', {
       producto,
       formulario,
       errores,
       categorias: aplanar(await arbolCategoriasAdmin(db, tiendaId)),
-      fotos: producto ? (await listarFotos(db, tiendaId, producto.id)).map((f) => ({ ...f, url: urlMiniatura(tiendaId, f.archivo, 'm') })) : [],
+      opcionesFoto,
+      fotos: producto ? (await listarFotos(db, tiendaId, producto.id)).map((f) => ({ ...f, valor: valorDeFoto(f.valor, opcionesFoto), url: urlMiniatura(tiendaId, f.archivo, 'm') })) : [],
       urlEnTienda: producto ? `${urlPublicaDeTienda(req, config, tienda)}/producto/${producto.slug}` : null,
       maxAtributos: MAX_ATRIBUTOS,
       maxFotos: (await limitesDeTienda(db, tiendaId)).maxFotos,
@@ -318,6 +324,20 @@ export function rutasAdminTienda({ db, config, servicios = null, notificarCasill
       volverAFotos(req, res);
     },
   );
+
+  // A qué opción de las variantes pertenece una foto (o "todas": una foto general). Solo valen las opciones que el producto tiene guardadas.
+  router.post('/productos/:productoId/fotos/:fotoId/valor', cargarProducto, verificarCsrf, async (req, res) => {
+    const { tiendaId } = req.session.usuario;
+    const fotoId = id(req.params.fotoId);
+    const opciones = opcionesDeProducto(req.producto.atributos, req.producto.variantes);
+    const pedido = typeof req.body.valor === 'string' ? req.body.valor : '';
+    const valor = pedido && opciones.some((o) => o.valores.includes(pedido)) ? pedido : null;
+    if (pedido && !valor) avisar(req, 'error', 'Esa opción no existe en este producto. Guardá primero las variantes.', 'fotos');
+    else if (fotoId !== null && (await asignarValorFoto(db, tiendaId, req.producto.id, fotoId, valor))) {
+      avisar(req, 'ok', valor ? `La foto se muestra con "${valor}".` : 'La foto se muestra con todas las opciones.', 'fotos');
+    }
+    volverAFotos(req, res);
+  });
 
   const ACCIONES_FOTO = { subir: -1, bajar: 1, principal: 'principal' };
   router.post('/productos/:productoId/fotos/:fotoId/:accion', cargarProducto, verificarCsrf, async (req, res, next) => {

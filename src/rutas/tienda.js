@@ -452,6 +452,9 @@ export function rutasTienda({ db, config, notificar = async () => false }) {
     const fotos = producto.fotos.map((archivo) => urlImagen(req.tienda.id, archivo));
     const fotosMedianas = producto.fotos.map((archivo) => urlMiniatura(req.tienda.id, archivo, 'm'));
     const fotosChicas = producto.fotos.map((archivo) => urlMiniatura(req.tienda.id, archivo, 's'));
+    // Las fotos de otra opción que la elegida (por ejemplo, de otro color) arrancan escondidas; tienda.js las cambia al elegir otra. Si no quedara ninguna, se ven todas.
+    const fotosDeLaOpcion = producto.fotosValores.map((valor) => !valor || inicial.valores.includes(valor));
+    const fotosOcultas = fotosDeLaOpcion.some(Boolean) ? fotosDeLaOpcion.map((ok) => !ok) : fotosDeLaOpcion.map(() => false);
     const relacionados = await productosRelacionados(db, req.tienda.id, { slug: producto.slug, categoriaIds: producto.categoriaIds });
 
     // Para la vista previa al compartir el link y para Google.
@@ -490,6 +493,8 @@ export function rutasTienda({ db, config, notificar = async () => false }) {
       fotos,
       fotosMedianas,
       fotosChicas,
+      fotosValores: producto.fotosValores,
+      fotosOcultas,
       relacionados: conFotos(req.tienda.id, relacionados),
       variantesJson: jsonEnScript(variantes),
       datosEstructurados: jsonEnScript(datosEstructurados),

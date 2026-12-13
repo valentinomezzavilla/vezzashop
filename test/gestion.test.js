@@ -10,7 +10,7 @@ import { crearApp } from '../src/app.js';
 import { crearTienda, autenticar } from '../src/tiendas.js';
 import { validarProducto, guardarProducto, leerProducto, precioParaEditar } from '../src/productos.js';
 import { crearCategoria } from '../src/categorias.js';
-import { crearNavegador, pedirConHost, crearTiendaVacia, PNG } from './ayudantes.js';
+import { crearNavegador, pedirConHost, crearTiendaVacia, PNG, otraFoto } from './ayudantes.js';
 import { huellaDe } from '../src/imagenes.js';
 import { crearPedido } from '../src/pedidos.js';
 
@@ -333,6 +333,50 @@ test('buscar y filtrar en el listado', async () => {
   const sinStock = await (await nav.pedir('/admin/productos?filtro=sin-stock')).text();
   assert.match(sinStock, /Gorra/);
   assert.doesNotMatch(sinStock, /Remera Básica/);
+});
+
+test('fotos por opción: cada foto se asigna a un color y la ficha muestra las de la opción elegida más las generales', async () => {
+  const { nav, tiendaId } = await tiendaConPanel('fotoscolor');
+  const ubicacion = (await nav.enviar('/admin/productos/nuevo', comoPares(formularioProducto({
+    nombre: 'Pulsera',
+    atributos: ['Color'],
+    variantes: [
+      { idProducto: 'PUL-N', valores: ['Negro'], precio: '5000', stock: '5' },
+      { idProducto: 'PUL-B', valores: ['Blanco'], precio: '5000', stock: '5' },
+    ],
+  })), { desde: '/admin/productos/nuevo' })).headers.get('location');
+  await nav.enviarArchivos(`${ubicacion}/fotos`, { fotos: [1, 2, 3].map((n) => ({ contenido: otraFoto(n), nombre: `p${n}.png` })) }, { desde: ubicacion });
+  const fotosDe = () => db.prepare('SELECT id, valor FROM producto_fotos WHERE tienda_id = ? ORDER BY orden, id').all(tiendaId);
+  const [negra, blanca, general] = await fotosDe();
+  const asignar = (foto, valor) => nav.enviar(`${ubicacion}/fotos/${foto.id}/valor`, { valor }, { desde: ubicacion });
+
+  // El editor ofrece las opciones de las variantes en cada foto.
+  const editor = await (await nav.pedir(ubicacion)).text();
+  assert.ok(editor.includes('<optgroup label="Color">') && editor.includes('<option value="Blanco">Blanco</option>'));
+
+  assert.equal((await asignar(negra, 'Negro')).status, 302);
+  assert.equal((await asignar(blanca, 'Blanco')).status, 302);
+  assert.deepEqual((await fotosDe()).map((f) => f.valor), ['Negro', 'Blanco', null]);
+  // Una opción que el producto no tiene no se guarda; "todas" la vuelve general; y no se toca la foto de otro producto ni una inexistente.
+  await asignar(general, 'Rojo');
+  assert.equal((await fotosDe())[2].valor, null);
+  assert.equal((await asignar({ id: 999999 }, 'Negro')).status, 302);
+  await asignar(general, 'Blanco');
+  await asignar(general, '');
+  assert.equal((await fotosDe())[2].valor, null);
+
+  // La ficha arranca con la primera opción con stock (Negro): la foto del Blanco queda escondida, la general se ve.
+  const ficha = (await vidriera('fotoscolor', '/producto/pulsera')).cuerpo;
+  const boton = (n) => ficha.match(new RegExp(`<button[^>]*data-ampliar="${n}"[^>]*>`))[0];
+  assert.ok(boton(0).includes('data-valor="Negro"') && !boton(0).includes(' hidden'));
+  assert.ok(boton(1).includes('data-valor="Blanco"') && boton(1).includes(' hidden'));
+  assert.ok(!boton(2).includes('data-valor') && !boton(2).includes(' hidden'));
+
+  // Una opción que ya no existe (por ejemplo, se le cambió el nombre) hace general a la foto; y si ninguna sirve para la opción elegida, se ven todas.
+  await db.prepare("UPDATE producto_fotos SET valor = 'Rojo' WHERE id = ?").run(negra.id);
+  assert.ok(!(await vidriera('fotoscolor', '/producto/pulsera')).cuerpo.match(/<button[^>]*data-ampliar="0"[^>]*>/)[0].includes('data-valor'));
+  await db.prepare("UPDATE producto_fotos SET valor = 'Blanco' WHERE tienda_id = ?").run(tiendaId);
+  assert.ok(!/<button[^>]*data-ampliar="\d"[^>]* hidden/.test((await vidriera('fotoscolor', '/producto/pulsera')).cuerpo), 'sin fotos para Negro, no se esconde ninguna');
 });
 
 test('fotos: subir varias, elegir la principal, verlas en la tienda y borrarlas con el producto', async () => {

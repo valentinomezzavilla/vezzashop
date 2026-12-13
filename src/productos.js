@@ -448,8 +448,23 @@ export async function ocultarSinStock(db, tiendaId) {
 
 export function listarFotos(db, tiendaId, productoId) {
   return db
-    .prepare('SELECT id, archivo FROM producto_fotos WHERE producto_id = ? AND tienda_id = ? ORDER BY orden, id')
+    .prepare('SELECT id, archivo, valor FROM producto_fotos WHERE producto_id = ? AND tienda_id = ? ORDER BY orden, id')
     .all(productoId, tiendaId);
+}
+
+// Las opciones de cada atributo de un producto, en el orden en que aparecen en sus variantes: [{ atributo: 'Color', valores: ['Negro', 'Blanco'] }, ...].
+export const opcionesDeProducto = (atributos, variantes) =>
+  atributos.map((atributo, n) => ({ atributo, valores: [...new Set(variantes.map((v) => v.valores[n]).filter(Boolean))] }));
+
+// A qué opción pertenece una foto: el valor guardado si todavía existe en las variantes; si no (por ejemplo, se le cambió el nombre a la opción), es una foto general.
+export const valorDeFoto = (valor, opciones) => (valor && opciones.some((o) => o.valores.includes(valor)) ? valor : null);
+
+// Asigna una foto a una opción de las variantes (o la vuelve general con null). Devuelve false si la foto no es de este producto.
+export async function asignarValorFoto(db, tiendaId, productoId, fotoId, valor) {
+  const { rows } = await db
+    .prepare('UPDATE producto_fotos SET valor = ? WHERE id = ? AND producto_id = ? AND tienda_id = ? RETURNING id')
+    .run(valor, fotoId, productoId, tiendaId);
+  return rows.length > 0;
 }
 
 export async function agregarFoto(db, tiendaId, productoId, archivo, huella = null) {
