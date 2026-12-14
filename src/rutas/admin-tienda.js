@@ -199,6 +199,8 @@ export function rutasAdminTienda({ db, config, servicios = null, notificarCasill
     mostrar: { campo: 'visible', valor: true, texto: (n) => `Mostramos ${plural(n, 'producto', 'productos')} en la tienda.` },
     ocultar: { campo: 'visible', valor: false, texto: (n) => `Ocultamos ${plural(n, 'producto', 'productos')} de la tienda.` },
     destacar: { campo: 'destacado', valor: true, texto: (n) => `Destacamos ${plural(n, 'producto', 'productos')} en la portada.` },
+    'avisar-pocas': { campo: 'avisar_pocas', valor: true, texto: (n) => `Ahora ${plural(n, 'producto avisa', 'productos avisan')} "¡Últimas unidades!" cuando quedan pocas.` },
+    'no-avisar-pocas': { campo: 'avisar_pocas', valor: false, texto: (n) => `Ahora ${plural(n, 'producto no avisa', 'productos no avisan')} "¡Últimas unidades!".` },
     'quitar-destacado': { campo: 'destacado', valor: false, texto: (n) => `Sacamos ${plural(n, 'producto', 'productos')} de destacados.` },
   };
 

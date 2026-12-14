@@ -357,6 +357,15 @@ test('últimas unidades: cada producto elige si la tienda lo avisa (por defecto 
   // Tildado de nuevo, vuelve a avisar.
   assert.equal((await nav.enviar(ubicacion, comoPares(campos({ avisarPocas: ['0', '1'] })))).status, 302);
   assert.match((await tienda()).ficha, /¡Últimas 2 unidades!/);
+
+  // En masa, desde el listado: sin entrar producto por producto.
+  const id = ubicacion.split('/').pop();
+  const masivo = (accion) => nav.enviar('/admin/productos/acciones-varias', comoPares({ volver: '/admin/productos', accion, ids: [id] }), { desde: '/admin/productos' });
+  assert.match(await (await nav.pedir('/admin/productos')).text(), /value="no-avisar-pocas"/);
+  assert.equal((await masivo('no-avisar-pocas')).status, 302);
+  assert.match((await tienda()).ficha, /data-stock role="status">En stock</);
+  assert.equal((await masivo('avisar-pocas')).status, 302);
+  assert.match((await tienda()).ficha, /¡Últimas 2 unidades!/);
 });
 
 test('ofertas: un botón propio en el menú, el descuento en los productos elegidos y todo se deshace al desactivar o borrar', async () => {

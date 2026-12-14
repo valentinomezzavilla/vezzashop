@@ -427,9 +427,9 @@ export async function cambiarMarca(db, tiendaId, id, campo, valor) {
   return (await db.prepare(`UPDATE productos SET ${campo} = ? WHERE id = ? AND tienda_id = ?`).run(Number(valor), id, tiendaId)).changes > 0;
 }
 
-// Cambia visible o destacado de varios productos a la vez. Devuelve cuántos cambió (los que ya estaban así o no son de la tienda no cuentan).
+// Cambia visible, destacado o avisar_pocas (el aviso de "¡Últimas unidades!") de varios productos a la vez. Devuelve cuántos cambió (los que ya estaban así o no son de la tienda no cuentan).
 export async function cambiarMarcaVarios(db, tiendaId, ids, campo, valor) {
-  if (campo !== 'visible' && campo !== 'destacado') throw new Error(`Campo inválido: ${campo}`);
+  if (campo !== 'visible' && campo !== 'destacado' && campo !== 'avisar_pocas') throw new Error(`Campo inválido: ${campo}`);
   if (ids.length === 0) return 0;
   const { rows } = await db
     .prepare(`UPDATE productos SET ${campo} = ? WHERE tienda_id = ? AND id = ANY(?) AND ${campo} <> ? RETURNING id`)
