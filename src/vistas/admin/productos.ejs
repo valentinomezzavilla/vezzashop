@@ -186,8 +186,12 @@
         <option value="ocultar">Ocultar de la tienda</option>
         <option value="destacar">Destacar en la portada</option>
         <option value="quitar-destacado">Quitar de destacados</option>
+        <option value="descuento">Aplicar descuento %</option>
+        <option value="quitar-ofertas">Quitar ofertas</option>
         <option value="borrar">Borrar…</option>
       </select>
+      <label class="visualmente-oculto" for="porcentaje-varios">Porcentaje de descuento</label>
+      <input id="porcentaje-varios" class="barra-porcentaje" name="porcentaje" type="number" inputmode="numeric" min="1" max="99" step="1" placeholder="% off" data-porcentaje>
       <button class="boton boton-chico" type="submit">Aplicar</button>
     </form>
   <% } %>

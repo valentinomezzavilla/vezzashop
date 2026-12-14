@@ -27,6 +27,8 @@ import {
   productosParaBorrar,
   borrarProductos,
   cambiarMarca,
+  aplicarDescuento,
+  quitarOfertas,
   asignarValorFoto,
   listarFotos,
   opcionesDeProducto,
@@ -206,6 +208,21 @@ export function rutasAdminTienda({ db, config, servicios = null, notificarCasill
     if (accion === 'borrar') return confirmarBorradoDeVarios(req, res);
     const volver = volverSeguro(req.body.volver);
     const ids = idsDeFormulario(req.body.ids);
+    if (accion === 'descuento' || accion === 'quitar-ofertas') {
+      if (ids.length === 0) avisar(req, 'error', 'Elegí al menos un producto.');
+      else if (accion === 'quitar-ofertas') {
+        const n = await quitarOfertas(db, tiendaId, ids);
+        avisar(req, 'ok', n > 0 ? `Sacamos la oferta de ${plural(n, 'variante', 'variantes')}.` : 'Esos productos no tenían ofertas.');
+      } else {
+        const porcentaje = /^\d{1,2}$/.test(String(req.body.porcentaje ?? '').trim()) ? Number(req.body.porcentaje) : 0;
+        if (porcentaje < 1 || porcentaje > 99) avisar(req, 'error', 'Poné un porcentaje de descuento entre 1 y 99.');
+        else {
+          const n = await aplicarDescuento(db, tiendaId, ids, porcentaje);
+          avisar(req, n > 0 ? 'ok' : 'error', n > 0 ? `Pusimos ${porcentaje}% de descuento en ${plural(n, 'variante', 'variantes')}.` : 'No se pudo aplicar: con ese porcentaje el precio no baja.');
+        }
+      }
+      return res.redirect(volver);
+    }
     if (!Object.hasOwn(ACCIONES_VARIOS, accion)) {
       avisar(req, 'error', 'Elegí qué querés hacer con los productos marcados.');
       return res.redirect(volver);

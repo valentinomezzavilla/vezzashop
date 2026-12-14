@@ -10,6 +10,7 @@ import { rutasAdminLote } from './admin-lote.js';
 import { rutasAdminPedidos } from './admin-pedidos.js';
 import { rutasAdminVenta } from './admin-venta.js';
 import { rutasAdminCampanas } from './admin-campanas.js';
+import { rutasAdminOfertas } from './admin-ofertas.js';
 import { rutasAdminSuscripcion } from './admin-suscripcion.js';
 import { rutasAdminMarca } from './admin-marca.js';
 import { rutasAdminDisenar } from './admin-disenar.js';
@@ -271,6 +272,7 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
   router.use(rutasAdminPedidos({ db, config, notificar }));
   router.use(rutasAdminVenta({ db, config, notificar }));
   router.use(rutasAdminCampanas({ db, config, notificarCampanas }));
+  router.use(rutasAdminOfertas({ db }));
   router.use(rutasAdminSuscripcion({ db, config, servicios }));
   router.use(rutasAdminMarca({ db, config, notificarMaquetas }));
   router.use(rutasAdminDisenar({ db, config, vidriera }));

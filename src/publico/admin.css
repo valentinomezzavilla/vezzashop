@@ -1551,6 +1551,27 @@ a.numero-tarjeta.numero-alerta:hover { border-color: var(--error-solido); }
   animation: barra-subir 240ms var(--suave);
 }
 .barra-seleccion-cuenta { padding-left: .6rem; font-size: .875rem; color: var(--texto-suave); white-space: nowrap; }
+/* Ofertas */
+.lista-ofertas { list-style: none; margin: 0; padding: 0; display: grid; }
+.oferta-fila { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .75rem 0; border-bottom: 1px solid var(--borde); }
+.oferta-fila:last-child { border-bottom: 0; }
+.oferta-nombre { flex: 1 1 12rem; display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; color: var(--texto); text-decoration: none; }
+.oferta-porcentaje { font-weight: 700; color: var(--primario); }
+.oferta-estado { padding: .1rem .55rem; border-radius: 999px; font-size: var(--t-xs); font-weight: 600; }
+.oferta-activa { background: var(--exito-fondo, #e8f6ee); color: var(--exito, #136c3c); }
+.oferta-inactiva { background: var(--superficie-2, #f1f1f3); color: var(--texto-suave); }
+.oferta-herramientas { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin-bottom: .5rem; }
+.oferta-herramientas input[type="search"] { flex: 1 1 14rem; }
+.oferta-productos { list-style: none; margin: 0; padding: 0; max-height: 26rem; overflow: auto; border: 1px solid var(--borde); border-radius: var(--radio-control); }
+.oferta-productos li { border-bottom: 1px solid var(--borde); }
+.oferta-productos li:last-child { border-bottom: 0; }
+.oferta-productos li[hidden] { display: none; }
+.oferta-productos .casilla { display: flex; flex-wrap: wrap; width: 100%; padding: .4rem .75rem; box-sizing: border-box; }
+.oferta-producto-nombre { flex: 1 1 10rem; }
+.oferta-aviso { flex: 1 1 100%; padding-left: 1.6rem; font-size: var(--t-xs); color: var(--texto-suave); }
+.barra-porcentaje { width: 5.5rem; min-height: 34px; padding: 0 .5rem; border: 1px solid var(--borde-fuerte); border-radius: var(--radio-control); background: var(--superficie); color: var(--texto); font: inherit; font-size: .875rem; }
+.barra-porcentaje:focus-visible { outline: none; box-shadow: var(--foco); }
+@media (max-width: 860px) { .barra-porcentaje { min-height: 44px; font-size: 1rem; } }
 .barra-seleccion select { min-height: 34px; padding-top: 0; padding-bottom: 0; font-size: .875rem; max-width: 190px; }
 @media (min-width: 861px) { .barra-seleccion { left: calc(50% + var(--ancho-lateral) / 2); } }
 @keyframes barra-subir { from { opacity: 0; transform: translate(-50%, 12px); } }

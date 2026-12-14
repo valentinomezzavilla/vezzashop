@@ -221,6 +221,8 @@ p { margin: 0; }
    junta en "Más" y suelta el recorte (.ajustada), para que se vean los submenús. */
 .navegacion-lista { list-style: none; display: flex; flex-wrap: nowrap; gap: .1rem; margin: 0; padding: 0; }
 .navegacion-item { position: relative; flex-shrink: 0; }
+/* El botón de una oferta se distingue de las categorías. */
+.navegacion-oferta > a, .menu-movil-oferta { color: var(--acento); font-weight: 700; }
 .navegacion-item > :is(a, button) {
   font-family: inherit; border: 0; background: none; cursor: pointer; white-space: nowrap;
   display: inline-flex; gap: .25rem; align-items: center;

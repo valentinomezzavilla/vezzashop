@@ -113,7 +113,7 @@ export function precioParaEditar(centavos) {
 export async function leerProducto(db, tiendaId, id) {
   const p = await db
     .prepare(
-      `SELECT id, slug, nombre, descripcion, marca, visible, destacado, atributo1, atributo2, atributo3
+      `SELECT id, slug, nombre, descripcion, marca, visible, destacado, avisar_pocas AS "avisarPocas", atributo1, atributo2, atributo3
        FROM productos WHERE id = ? AND tienda_id = ?`,
     )
     .get(id, tiendaId);
@@ -127,6 +127,7 @@ export async function leerProducto(db, tiendaId, id) {
     marca: p.marca,
     visible: Boolean(p.visible),
     destacado: Boolean(p.destacado),
+    avisarPocas: Boolean(p.avisarPocas),
     atributos,
     variantes: (await db
       .prepare(
@@ -157,6 +158,7 @@ export function formularioDesdeProducto(producto) {
     marca: producto?.marca ?? '',
     visible: producto?.visible ?? true,
     destacado: producto?.destacado ?? false,
+    avisarPocas: producto?.avisarPocas ?? true,
     atributos: producto?.atributos ?? [],
     categoriaIds: producto?.categoriaIds ?? [],
     variantes: (producto?.variantes ?? [{ id: null, idProducto: '', valores: [], precio: null, precioPromocional: null, stock: 0 }]).map(
@@ -305,13 +307,15 @@ export async function validarProducto(db, tiendaId, productoId, campos) {
     marca,
     visible: Boolean(campos.visible),
     destacado: Boolean(campos.destacado),
+    // El formulario manda siempre este campo (un 0 de respaldo y, tildado, un 1); quien no lo manda deja el aviso como está de fábrica: activado.
+    avisarPocas: campos.avisarPocas === undefined ? true : [].concat(campos.avisarPocas).includes('1'),
     atributos,
     categoriaIds,
     variantes: filasFormulario.length ? filasFormulario : formularioDesdeProducto(null).variantes,
   };
   if (Object.keys(errores.filas).length === 0) delete errores.filas;
   return {
-    datos: { slug, nombre, descripcion, marca, visible: formulario.visible, destacado: formulario.destacado, atributos, categoriaIds, variantes },
+    datos: { slug, nombre, descripcion, marca, visible: formulario.visible, destacado: formulario.destacado, avisarPocas: formulario.avisarPocas, atributos, categoriaIds, variantes },
     formulario,
     errores,
   };
@@ -322,20 +326,20 @@ const atributosSQL = (atributos) => Array.from({ length: MAX_ATRIBUTOS }, (_, n)
 // Guarda un producto ya validado. Devuelve su id.
 export function guardarProducto(db, tiendaId, productoId, datos) {
   return enTransaccion(db, async (tx) => {
-    const columnas = [datos.slug, datos.nombre, datos.descripcion, datos.marca, ...atributosSQL(datos.atributos), Number(datos.visible), Number(datos.destacado)];
+    const columnas = [datos.slug, datos.nombre, datos.descripcion, datos.marca, ...atributosSQL(datos.atributos), Number(datos.visible), Number(datos.destacado), Number(datos.avisarPocas)];
     let id = productoId;
     if (id === null) {
       const { rows } = await tx
         .prepare(
-          `INSERT INTO productos (slug, nombre, descripcion, marca, atributo1, atributo2, atributo3, visible, destacado, tienda_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+          `INSERT INTO productos (slug, nombre, descripcion, marca, atributo1, atributo2, atributo3, visible, destacado, avisar_pocas, tienda_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
         )
         .run(...columnas, tiendaId);
       id = rows[0].id;
     } else {
       await tx.prepare(
         `UPDATE productos SET slug = ?, nombre = ?, descripcion = ?, marca = ?, atributo1 = ?, atributo2 = ?, atributo3 = ?,
-         visible = ?, destacado = ?, actualizado_en = ahora() WHERE id = ? AND tienda_id = ?`,
+         visible = ?, destacado = ?, avisar_pocas = ?, actualizado_en = ahora() WHERE id = ? AND tienda_id = ?`,
       ).run(...columnas, id, tiendaId);
     }
 
@@ -430,6 +434,34 @@ export async function cambiarMarcaVarios(db, tiendaId, ids, campo, valor) {
   const { rows } = await db
     .prepare(`UPDATE productos SET ${campo} = ? WHERE tienda_id = ? AND id = ANY(?) AND ${campo} <> ? RETURNING id`)
     .run(Number(valor), tiendaId, ids, Number(valor));
+  return rows.length;
+}
+
+// Pone en oferta todas las variantes de los productos con un porcentaje (1 a 99) sobre el precio normal, redondeado a pesos enteros.
+// Siempre parte del precio normal: aplicar otra vez reemplaza la oferta anterior, no la suma. Las variantes donde el redondeo no baja el precio quedan como estaban.
+// Devuelve cuántas variantes quedaron en oferta.
+export async function aplicarDescuento(db, tiendaId, ids, porcentaje) {
+  if (ids.length === 0) return 0;
+  const { rows } = await db
+    .prepare(
+      `UPDATE variantes SET precio_promocional_centavos = round(precio_centavos * (100 - ?::int) / 10000.0) * 100, actualizado_en = ahora()
+       WHERE tienda_id = ? AND producto_id = ANY(?)
+         AND round(precio_centavos * (100 - ?::int) / 10000.0) * 100 BETWEEN 1 AND precio_centavos - 1
+       RETURNING id`,
+    )
+    .run(porcentaje, tiendaId, ids, porcentaje);
+  return rows.length;
+}
+
+// Saca la oferta de todas las variantes de los productos. Devuelve cuántas variantes tenían.
+export async function quitarOfertas(db, tiendaId, ids) {
+  if (ids.length === 0) return 0;
+  const { rows } = await db
+    .prepare(
+      `UPDATE variantes SET precio_promocional_centavos = NULL, actualizado_en = ahora()
+       WHERE tienda_id = ? AND producto_id = ANY(?) AND precio_promocional_centavos IS NOT NULL RETURNING id`,
+    )
+    .run(tiendaId, ids);
   return rows.length;
 }
 

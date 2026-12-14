@@ -1,0 +1,85 @@
+<%- include('../parciales/cabecera', { titulo: oferta ? oferta.nombre : 'Nueva oferta' }) %>
+<%
+  const f = formulario;
+  const marcados = new Set((f.productoIds ?? []).map(Number));
+  const accion = oferta ? `/admin/ofertas/${oferta.id}` : '/admin/ofertas';
+%>
+<nav class="migas-admin" aria-label="Estás en"><a href="/admin/ofertas">Ofertas</a> <%- icono('derecha', { tamano: 14 }) %> <span aria-current="page"><%= oferta ? oferta.nombre : 'Nueva oferta' %></span></nav>
+<header class="encabezado">
+  <div>
+    <h1><%= oferta ? oferta.nombre : 'Nueva oferta' %></h1>
+    <p class="texto-suave">Mientras esté activa, los productos que elijas se ven con este descuento y la tienda suma un botón con el nombre de la oferta en el menú.</p>
+  </div>
+</header>
+
+<form method="post" action="<%= accion %>" class="formulario oferta-formulario" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <section class="tarjeta seccion-editor">
+    <div class="campo">
+      <label for="oferta-nombre">Nombre del botón</label>
+      <input id="oferta-nombre" type="text" name="nombre" maxlength="<%= maxNombre %>" required placeholder="Ej: Hot Sale" value="<%= f.nombre %>"<%- errores.nombre ? ' aria-invalid="true" aria-describedby="error-nombre"' : '' %>>
+      <% if (errores.nombre) { %><span class="error-campo" id="error-nombre"><%= errores.nombre %></span><% } else { %><span class="ayuda">Es lo que dice el botón en el menú de la tienda.</span><% } %>
+    </div>
+    <div class="campo">
+      <label for="oferta-porcentaje">Descuento (%)</label>
+      <input id="oferta-porcentaje" type="number" name="porcentaje" min="1" max="99" step="1" inputmode="numeric" required placeholder="20" value="<%= f.porcentaje %>"<%- errores.porcentaje ? ' aria-invalid="true" aria-describedby="error-porcentaje"' : '' %>>
+      <% if (errores.porcentaje) { %><span class="error-campo" id="error-porcentaje"><%= errores.porcentaje %></span><% } else { %><span class="ayuda">Se calcula sobre el precio normal, redondeado a pesos enteros. Reemplaza cualquier oferta que el producto ya tuviera.</span><% } %>
+    </div>
+    <label class="interruptor">
+      <input type="checkbox" name="activa" value="1"<%= f.activa ? ' checked' : '' %>>
+      <span class="interruptor-pista" aria-hidden="true"></span>
+      <span class="interruptor-texto"><strong>Activa</strong><span class="ayuda">Si la apagás, el botón y los precios de oferta se van de la tienda.</span></span>
+    </label>
+  </section>
+
+  <section class="tarjeta seccion-editor">
+    <div class="seccion-editor-titulo">
+      <h2>Productos en la oferta</h2>
+      <span class="ayuda"><strong data-oferta-cuenta><%= marcados.size %></strong> elegidos</span>
+    </div>
+    <% if (!productos.length) { %>
+      <p class="ayuda">Todavía no cargaste productos. <a href="/admin/productos/nuevo">Crear uno</a>.</p>
+    <% } else { %>
+      <div class="oferta-herramientas">
+        <label class="visualmente-oculto" for="oferta-buscar">Buscar un producto</label>
+        <input id="oferta-buscar" type="search" placeholder="Buscar producto…" data-oferta-buscar autocomplete="off">
+        <label class="casilla" data-oferta-todos hidden><input type="checkbox" data-oferta-marcar-todos> Elegir todos los que se ven</label>
+      </div>
+      <ul class="oferta-productos" data-oferta-lista>
+        <% for (const p of productos) { %>
+          <% const otra = p.ofertaId && (!oferta || p.ofertaId !== oferta.id) %>
+          <li data-nombre="<%= p.nombre.toLowerCase() %>">
+            <label class="casilla">
+              <input type="checkbox" name="productoIds" value="<%= p.id %>"<%= marcados.has(p.id) ? ' checked' : '' %>>
+              <span class="oferta-producto-nombre"><%= p.nombre %></span>
+              <span class="ayuda"><%= formatearPrecio(p.precio) %></span>
+              <% if (otra) { %><span class="oferta-aviso">Hoy está en "<%= p.ofertaNombre %>": pasa a esta</span>
+              <% } else if (p.conOferta && !(oferta && p.ofertaId === oferta.id)) { %><span class="oferta-aviso">Ya tiene un precio de oferta: se reemplaza</span><% } %>
+            </label>
+          </li>
+        <% } %>
+      </ul>
+      <p class="ayuda" data-oferta-vacio hidden>Ningún producto coincide con la búsqueda.</p>
+    <% } %>
+  </section>
+
+  <div class="acciones">
+    <button class="boton" type="submit">Guardar oferta</button>
+    <a class="boton boton-secundario" href="/admin/ofertas">Cancelar</a>
+  </div>
+</form>
+
+<% if (oferta) { %>
+  <section class="tarjeta seccion-editor zona-peligro">
+    <h2>Borrar oferta</h2>
+    <p class="ayuda">Se saca el botón del menú y el precio de oferta de sus productos, que vuelven a su precio normal. Los productos no se borran.</p>
+    <details class="confirmar">
+      <summary class="boton boton-peligro-suave boton-chico"><%- icono('basura', { tamano: 16 }) %> Borrar oferta</summary>
+      <form method="post" action="/admin/ofertas/<%= oferta.id %>/borrar" class="confirmar-cuerpo">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="boton boton-peligro boton-chico" type="submit">Sí, borrar</button>
+      </form>
+    </details>
+  </section>
+<% } %>
+<%- include('../parciales/pie') %>

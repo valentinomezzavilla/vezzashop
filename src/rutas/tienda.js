@@ -11,6 +11,7 @@ import {
   ORDENES,
   esOrden,
 } from '../vidriera.js';
+import { ofertaPublica, ofertasDelMenu } from '../ofertas.js';
 import {
   leerAjustes,
   listarBanners,
@@ -56,9 +57,10 @@ const POR_PAGINA = 24;
 const MAX_SUGERENCIAS = 6;
 const MAX_EN_CARRITO = 50;
 
-export function estadoStock(stock) {
+// `avisarPocas`: si el producto avisa "¡Últimas unidades!" (cada producto lo elige); sin avisarlo, con pocas unidades dice "En stock".
+export function estadoStock(stock, avisarPocas = true) {
   if (stock <= 0) return { texto: 'Sin stock', clase: 'sin-stock' };
-  if (stock <= POCAS_UNIDADES) return { texto: stock === 1 ? '¡Última unidad!' : `¡Últimas ${stock} unidades!`, clase: 'pocas' };
+  if (avisarPocas && stock <= POCAS_UNIDADES) return { texto: stock === 1 ? '¡Última unidad!' : `¡Últimas ${stock} unidades!`, clase: 'pocas' };
   return { texto: 'En stock', clase: 'en-stock' };
 }
 
@@ -111,7 +113,7 @@ function datosVariante(variante, producto, ajustes) {
     ...preciosExtra(final, ajustes),
     hayStock: variante.stock > 0,
     disponibles: Math.min(variante.stock, MAX_EN_CARRITO),
-    stock: estadoStock(variante.stock),
+    stock: estadoStock(variante.stock, producto.avisarPocas),
     whatsapp: enlaceWhatsapp(ajustes.whatsapp, `¡Hola! Quiero consultar por ${nombre}. ID ${variante.idProducto}`),
     avisame: enlaceWhatsapp(ajustes.whatsapp, `¡Hola! ¿Me avisan cuando vuelva a haber stock de ${nombre}? ID ${variante.idProducto}`),
   };
@@ -178,6 +180,8 @@ export function rutasTienda({ db, config, notificar = async () => false }) {
     Object.assign(res.locals, {
       tienda: req.tienda,
       categorias: arbol,
+      // Los botones de ofertas del menú: aparte de las categorías.
+      ofertasMenu: await ofertasDelMenu(db, req.tienda.id),
       ajustes,
       origen,
       urlActual: `${origen}${req.path}`,
@@ -390,6 +394,21 @@ export function rutasTienda({ db, config, notificar = async () => false }) {
       banners: [],
       destacados: [],
       ...(await listado(req, { categoriaId: categoria.id })),
+    });
+  });
+
+  // Una oferta: sus productos, como un catálogo. Si está desactivada o no existe, es una página que no existe.
+  router.get('/oferta/:slug', async (req, res, next) => {
+    const oferta = await ofertaPublica(db, req.tienda.id, req.params.slug);
+    if (!oferta) return next();
+    res.locals.meta.descripcion = `${oferta.nombre}: ${oferta.porcentaje}% de descuento en ${req.tienda.nombre}.`;
+    res.render('tienda/catalogo', {
+      titulo: oferta.nombre,
+      migas: [],
+      subcategorias: [],
+      banners: [],
+      destacados: [],
+      ...(await listado(req, { productoIds: oferta.productoIds })),
     });
   });
 

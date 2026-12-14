@@ -690,6 +690,17 @@ if (barraSeleccion) {
   const todos = document.querySelector('[data-seleccionar-todos]');
   const controlTodos = document.querySelector('[data-control-seleccion]');
   if (controlTodos) controlTodos.hidden = false;
+  // El porcentaje solo se pide con "Aplicar descuento"; sin JavaScript el campo se ve siempre.
+  const accion = barraSeleccion.querySelector('select[name="accion"]');
+  const porcentaje = barraSeleccion.querySelector('[data-porcentaje]');
+  if (accion && porcentaje) {
+    const mostrar = () => {
+      porcentaje.hidden = accion.value !== 'descuento';
+      porcentaje.required = accion.value === 'descuento';
+    };
+    accion.addEventListener('change', mostrar);
+    mostrar();
+  }
   const cuenta = barraSeleccion.querySelector('[data-cuenta-seleccion]');
   const actualizar = () => {
     const marcadas = casillas.filter((c) => c.checked).length;
@@ -739,6 +750,34 @@ for (const menu of document.querySelectorAll('[data-menu-acciones]')) {
     addEventListener('scroll', cerrar, { once: true, passive: true, capture: true });
     addEventListener('resize', cerrar, { once: true });
   });
+}
+
+// Ofertas: buscar entre los productos, elegir todos los que se ven y contar los elegidos.
+const listaOferta = document.querySelector('[data-oferta-lista]');
+if (listaOferta) {
+  const filas = [...listaOferta.children];
+  const cuenta = document.querySelector('[data-oferta-cuenta]');
+  const todos = document.querySelector('[data-oferta-marcar-todos]');
+  const sinResultados = document.querySelector('[data-oferta-vacio]');
+  const visibles = () => filas.filter((fila) => !fila.hidden);
+  const actualizar = () => {
+    cuenta.textContent = String(filas.filter((fila) => fila.querySelector('input').checked).length);
+    const delFiltro = visibles();
+    todos.checked = delFiltro.length > 0 && delFiltro.every((fila) => fila.querySelector('input').checked);
+  };
+  document.querySelector('[data-oferta-todos]').hidden = false;
+  document.querySelector('[data-oferta-buscar]').addEventListener('input', (evento) => {
+    const texto = evento.target.value.trim().toLowerCase();
+    for (const fila of filas) fila.hidden = Boolean(texto) && !fila.dataset.nombre.includes(texto);
+    sinResultados.hidden = visibles().length > 0;
+    actualizar();
+  });
+  todos.addEventListener('change', () => {
+    for (const fila of visibles()) fila.querySelector('input').checked = todos.checked;
+    actualizar();
+  });
+  listaOferta.addEventListener('change', actualizar);
+  actualizar();
 }
 
 // Los selectores que guardan al elegir (por ejemplo, a qué opción pertenece una foto): con JavaScript el botón sobra.
