@@ -2937,3 +2937,16 @@ button.enlace:focus-visible { outline: none; border-radius: 4px; box-shadow: var
 
 /* Carga masiva: el aviso de abajo no pega con la tarjeta de IDs generados. */
 .tarjeta + .ayuda { margin-top: 1rem; }
+
+/* Diseño manual: la entrada a las plantillas (las mismas de Diseñar) y el aviso de lo que se cargó. */
+.plantillas-manual { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; }
+.plantillas-manual-icono { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--primario-suave); color: var(--primario); flex-shrink: 0; }
+.plantillas-manual-texto { flex: 1; min-width: 0; }
+.plantillas-manual-texto h2 { margin: 0 0 .15rem; font-size: 1.0625rem; }
+.plantillas-manual-texto p { margin: 0; }
+.plantillas-manual .boton { flex-shrink: 0; }
+[data-plantillas-aviso] { align-items: center; justify-content: space-between; }
+@media (max-width: 700px) {
+  .plantillas-manual { flex-wrap: wrap; }
+  .plantillas-manual .boton { width: 100%; justify-content: center; }
+}

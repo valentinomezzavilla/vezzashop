@@ -2,6 +2,7 @@
 // miniatura la muestran (ver rangos.js y muestras.js). Sin JavaScript queda la barra, con lo que estaba guardado escrito debajo.
 import { RANGOS, lectura } from './rangos.js';
 import { crearMuestra } from './muestras.js';
+import './diseno-plantillas.js';
 
 for (const barra of document.querySelectorAll('input[type="range"][data-barra]')) {
   const clave = barra.dataset.barra;

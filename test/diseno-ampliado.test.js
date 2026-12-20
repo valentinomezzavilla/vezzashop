@@ -228,3 +228,15 @@ test('el formulario de Diseño trae todos los campos nuevos', async () => {
   assert.match(html, /data-muestra="tarjetas"/);
   assert.match(html, /<script type="module" src="\/diseno-barras\.js"><\/script>/);
 });
+
+
+test('el diseño manual ofrece las plantillas de Diseñar y manda sus datos al formulario', async () => {
+  const { nav } = await tiendaConPanel('plantillasmanual');
+  const panel = await (await nav.pedir('/admin/diseno')).text();
+  assert.match(panel, /data-abrir-plantillas-manual/);
+  assert.match(panel, /data-plantillas-dialogo/);
+  const datos = JSON.parse(panel.match(/<script type="application\/json" id="datos-plantillas">([\s\S]*?)<\/script>/)[1]);
+  assert.deepEqual(Object.keys(datos.plantillas), ['moda', 'hogar', 'tecnologia', 'alimentos', 'belleza', 'outlet', 'minimal', 'lujo']);
+  assert.equal(datos.plantillas.moda.estilo.esquinas, 0);
+  assert.ok(datos.esquema.pagina);
+});

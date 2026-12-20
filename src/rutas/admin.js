@@ -49,6 +49,8 @@ import {
 } from '../diseno-por-plan.js';
 import { arbolCategoriasAdmin } from '../categorias.js';
 import { planDeDiseno } from '../plataforma.js';
+import { esquemaParaElEditor } from '../diseno-editor.js';
+import { plantillasParaElEditor } from '../plantillas-diseno.js';
 import { MODOS, activarDiseno, esDeDiseno, esModo, estadoDelDiseno, modoDe, modoPermitido } from '../diseno-activo.js';
 import { limitesDeTienda, ampliarPlan } from '../limites.js';
 import { guardarImagen, borrarImagen, urlImagen, ErrorDeImagen, TAMANO_MAXIMO_IMAGEN, PROPORCION_BANNER, leerRecorte } from '../imagenes.js';
@@ -158,6 +160,8 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
       maxBanners: (await limitesDeTienda(db, tiendaId)).maxBanners,
       proporcionBanner: PROPORCION_BANNER,
       megasImagen: MEGAS_IMAGEN,
+      // Las plantillas de Diseñar, para elegir una también desde acá: en el diseño manual cargan sus colores, su letra y sus tarjetas en el formulario (ver publico/diseno-plantillas.js).
+      plantillasJson: JSON.stringify({ plantillas: plantillasParaElEditor(), esquema: esquemaParaElEditor() }).replace(/</g, '\\u003c'),
     });
   }
 

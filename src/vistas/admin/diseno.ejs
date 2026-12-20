@@ -37,6 +37,30 @@
 <%- include('../parciales/disenar-acceso', { puede: plan.puede.portada }) %>
 <%- include('../parciales/marca-acceso', { puede: plan.puede.kit_de_marca }) %>
 
+<%# Las plantillas de Diseñar, también acá: cargan en el formulario sus colores, su letra y sus tarjetas (ver publico/diseno-plantillas.js). Solo con el diseño manual en uso: con otro, el formulario está desactivado. %>
+<% if (diseno.activo === 'manual') { %>
+  <section class="tarjeta plantillas-manual" data-plantillas-manual>
+    <span class="plantillas-manual-icono" aria-hidden="true"><%- icono('plantilla', { tamano: 24 }) %></span>
+    <div class="plantillas-manual-texto">
+      <h2>Empezá con una plantilla</h2>
+      <p class="texto-suave">Elegí una pensada para tu rubro y cargamos sus colores, su letra, sus esquinas y sus tarjetas en el formulario de abajo. No se guarda nada hasta que toques <strong>Guardar cambios</strong>. Los bloques de la portada son de <a href="/admin/disenar">Diseñar</a>.</p>
+    </div>
+    <button type="button" class="boton" data-abrir-plantillas-manual><%- icono('plantilla', { tamano: 16 }) %> Ver plantillas</button>
+  </section>
+  <p class="aviso aviso-ok" role="status" data-plantillas-aviso hidden></p>
+  <dialog class="disenar-dialogo plantillas-dialogo" data-plantillas-dialogo aria-labelledby="plantillas-titulo">
+    <div class="dialogo-cabecera">
+      <div>
+        <h2 id="plantillas-titulo">Plantillas</h2>
+        <p class="ayuda">Cada una carga en el formulario los colores, la letra, las esquinas y las tarjetas de un rubro. Podés cambiar lo que quieras antes de guardar.</p>
+      </div>
+      <button type="button" class="boton-icono" data-plantillas-cerrar aria-label="Cerrar"><%- icono('cerrar', { tamano: 18 }) %></button>
+    </div>
+    <ul class="plantillas-lista" data-plantillas-lista></ul>
+  </dialog>
+  <script type="application/json" id="datos-plantillas"><%- plantillasJson %></script>
+<% } %>
+
 <% if (Object.keys(errores).length) { %>
   <p class="aviso aviso-error" role="alert"><%- icono('alerta', { tamano: 18 }) %><span>Hay campos para revisar. Todavía no se guardó nada.</span></p>
 <% } %>

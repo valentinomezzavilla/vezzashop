@@ -53,3 +53,15 @@ test('las plantillas son variadas: distintas combinaciones de colores, letras y 
   assert.ok(new Set(plantillas.map((p) => p.estilo.fuente)).size >= 4);
   assert.ok(new Set(plantillas.map((p) => p.bloques.map((b) => b.tipo).join())).size === plantillas.length, 'no hay dos iguales');
 });
+
+test('plantillas: la forma (esquinas, productos por fila y foto) son números de las barras y de verdad se aplican', () => {
+  for (const [clave, plantilla] of Object.entries(plantillasParaElEditor())) {
+    const { ajustes } = validarEstilo(plantilla.estilo, AJUSTES_POR_DEFECTO, CLAVES_DE_FUNCIONES);
+    for (const campo of ['esquinas', 'tarjetas', 'tarjetaFoto']) {
+      assert.equal(typeof plantilla.estilo[campo], 'number', `${clave}: ${campo} es un número (no un nombre de antes)`);
+      assert.equal(ajustes[campo], plantilla.estilo[campo], `${clave}: ${campo} llega a los ajustes tal cual`);
+    }
+  }
+  // Las rectas son de verdad rectas, no las esquinas de siempre.
+  assert.equal(plantillasParaElEditor().moda.estilo.esquinas, 0);
+});

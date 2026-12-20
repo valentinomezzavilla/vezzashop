@@ -28,6 +28,9 @@ export const CLAVES_DE_PALETA = ['colorPrincipal', 'colorFondo', 'colorTexto', '
 // El estilo de una paleta, como lo guarda Diseñar (solo los colores; el resto de lo que tiene el objeto es para mostrarla).
 export const estiloDePaleta = (clave) => Object.fromEntries(CLAVES_DE_PALETA.map((campo) => [campo, PALETAS[clave][campo]]));
 
+// Las esquinas, los productos por fila y la proporción de la foto son números de las barras de Diseño (ver publico/rangos.js): esquinas 0 rectas / 60 suaves / 100 redondeadas;
+// tarjetas 5 chicas / 4 normales / 3 grandes por fila; tarjetaFoto 125 vertical / 100 cuadrada / 75 apaisada.
+
 // Un bloque de una plantilla (los ids los pone el editor al aplicarla, para que no choquen con los que ya hay).
 const b = (tipo, props = {}) => ({ tipo, props });
 // Lo que repiten muchas: el fondo de la marca de punta a punta, y un fondo suave (el de las tarjetas de la paleta, o un gris).
@@ -38,7 +41,7 @@ export const PLANTILLAS = {
     titulo: 'Moda y accesorios',
     ayuda: 'Editorial y con mucho aire: fotos grandes, novedades que se deslizan y opiniones.',
     paleta: 'grafito',
-    estilo: { fuente: 'editorial', esquinas: 'rectas', tarjetas: 'normales', tarjetaEstilo: 'plana', tarjetaFoto: 'vertical', tarjetaTexto: 'izquierda', menuEstilo: 'barra', categoriasPortada: 'ninguna' },
+    estilo: { fuente: 'editorial', esquinas: 0, tarjetas: 4, tarjetaEstilo: 'plana', tarjetaFoto: 125, tarjetaTexto: 'izquierda', menuEstilo: 'barra', categoriasPortada: 'ninguna' },
     bloques: [
       b('cinta', { colorFondo: '#111111', ancho: 'completo', espaciado: 'compacto', velocidad: 'lenta', separador: 'estrella' }),
       b('portada', { disposicion: 'sobre', alto: 'pantalla', alineacion: 'izquierda', velo: 'oscuro', animacion: 'aparecer' }),
@@ -55,7 +58,7 @@ export const PLANTILLAS = {
     titulo: 'Hogar y deco',
     ayuda: 'Cálida y cercana: portada dividida, beneficios en tarjetas, galería en mosaico.',
     paleta: 'arena',
-    estilo: { fuente: 'artesanal', esquinas: 'suaves', tarjetas: 'normales', tarjetaEstilo: 'borde', tarjetaFoto: 'cuadrada', tarjetaTexto: 'izquierda', menuEstilo: 'barra', categoriasPortada: 'ninguna' },
+    estilo: { fuente: 'artesanal', esquinas: 60, tarjetas: 4, tarjetaEstilo: 'borde', tarjetaFoto: 100, tarjetaTexto: 'izquierda', menuEstilo: 'barra', categoriasPortada: 'ninguna' },
     bloques: [
       b('portada', { disposicion: 'dividido', alto: 'alto', alineacion: 'izquierda', colorFondo: '#efe5d9', ancho: 'completo', forma: 'curva', animacion: 'aparecer' }),
       b('valores', { estilo: 'tarjetas', icono1: 'camion', icono2: 'tarjeta', icono3: 'refrescar', icono4: 'corazon', animacion: 'subir' }),
@@ -72,7 +75,7 @@ export const PLANTILLAS = {
     titulo: 'Tecnología',
     ayuda: 'Clara y precisa: ofertas que se deslizan, números que dan confianza y un video.',
     paleta: 'oceano',
-    estilo: { fuente: 'tecnica', esquinas: 'suaves', tarjetas: 'normales', tarjetaEstilo: 'sombra', tarjetaFoto: 'cuadrada', tarjetaTexto: 'izquierda', menuEstilo: 'desplegable', categoriasPortada: 'pocas' },
+    estilo: { fuente: 'tecnica', esquinas: 60, tarjetas: 4, tarjetaEstilo: 'sombra', tarjetaFoto: 100, tarjetaTexto: 'izquierda', menuEstilo: 'desplegable', categoriasPortada: 'pocas' },
     bloques: [
       b('banners'),
       b('valores', { estilo: 'iconos', icono1: 'camion', icono2: 'tarjeta', icono3: 'escudo', icono4: 'chat', espaciado: 'compacto' }),
@@ -89,7 +92,7 @@ export const PLANTILLAS = {
     titulo: 'Comida y bebidas',
     ayuda: 'Apetitosa y directa: cinta de anuncios, cómo comprar paso a paso y WhatsApp a mano.',
     paleta: 'citrico',
-    estilo: { fuente: 'suave', esquinas: 'redondeadas', tarjetas: 'normales', tarjetaEstilo: 'sombra', tarjetaFoto: 'cuadrada', tarjetaTexto: 'centro', menuEstilo: 'barra', categoriasPortada: 'ninguna' },
+    estilo: { fuente: 'suave', esquinas: 100, tarjetas: 4, tarjetaEstilo: 'sombra', tarjetaFoto: 100, tarjetaTexto: 'centro', menuEstilo: 'barra', categoriasPortada: 'ninguna' },
     bloques: [
       b('cinta', deMarca({ espaciado: 'compacto', velocidad: 'normal', separador: 'punto' })),
       b('portada', { disposicion: 'sobre', alto: 'alto', alineacion: 'centro', velo: 'oscuro', animacion: 'aparecer' }),
@@ -106,7 +109,7 @@ export const PLANTILLAS = {
     titulo: 'Belleza y bienestar',
     ayuda: 'Luminosa y suave: portada dividida, beneficios con íconos, opiniones y galería.',
     paleta: 'rosa',
-    estilo: { fuente: 'elegante', esquinas: 'redondeadas', tarjetas: 'normales', tarjetaEstilo: 'plana', tarjetaFoto: 'vertical', tarjetaTexto: 'centro', menuEstilo: 'barra', categoriasPortada: 'ninguna' },
+    estilo: { fuente: 'elegante', esquinas: 100, tarjetas: 4, tarjetaEstilo: 'plana', tarjetaFoto: 125, tarjetaTexto: 'centro', menuEstilo: 'barra', categoriasPortada: 'ninguna' },
     bloques: [
       b('portada', { disposicion: 'dividido', alto: 'alto', alineacion: 'izquierda', colorFondo: '#fbe6ec', ancho: 'completo', forma: 'ola', animacion: 'aparecer' }),
       b('valores', { estilo: 'iconos', icono1: 'hoja', icono2: 'corazon', icono3: 'escudo', icono4: 'camion', animacion: 'subir' }),
@@ -122,7 +125,7 @@ export const PLANTILLAS = {
     titulo: 'Ofertas y outlet',
     ayuda: 'Llamativa y urgente: cuenta regresiva, cinta, ofertas primero y títulos que se leen de lejos.',
     paleta: 'pop',
-    estilo: { fuente: 'impacto', esquinas: 'rectas', tarjetas: 'chicas', tarjetaEstilo: 'borde', tarjetaFoto: 'cuadrada', tarjetaTexto: 'izquierda', menuEstilo: 'barra', categoriasPortada: 'ninguna' },
+    estilo: { fuente: 'impacto', esquinas: 0, tarjetas: 5, tarjetaEstilo: 'borde', tarjetaFoto: 100, tarjetaTexto: 'izquierda', menuEstilo: 'barra', categoriasPortada: 'ninguna' },
     bloques: [
       b('cinta', { colorFondo: '#111111', ancho: 'completo', espaciado: 'compacto', velocidad: 'rapida', separador: 'estrella' }),
       b('cuenta', { colorFondo: 'marca', colorFondo2: '#111111', ancho: 'completo', espaciado: 'amplio', forma: 'diagonal', animacion: 'acercar' }),
@@ -138,7 +141,7 @@ export const PLANTILLAS = {
     titulo: 'Minimalista',
     ayuda: 'Pocas cosas y mucho blanco: una frase grande, tus destacados y el catálogo.',
     paleta: 'clasica',
-    estilo: { fuente: 'sistema', esquinas: 'suaves', tarjetas: 'grandes', tarjetaEstilo: 'plana', tarjetaFoto: 'vertical', tarjetaTexto: 'izquierda', menuEstilo: 'desplegable', categoriasPortada: 'pocas' },
+    estilo: { fuente: 'sistema', esquinas: 60, tarjetas: 3, tarjetaEstilo: 'plana', tarjetaFoto: 125, tarjetaTexto: 'izquierda', menuEstilo: 'desplegable', categoriasPortada: 'pocas' },
     bloques: [
       b('texto', { alineacion: 'centro', tamano: 'enorme', espaciado: 'amplio', animacion: 'aparecer' }),
       b('portada', { disposicion: 'sobre', alto: 'mediano', alineacion: 'centro', velo: 'claro' }),
@@ -152,7 +155,7 @@ export const PLANTILLAS = {
     titulo: 'Lujo',
     ayuda: 'Oscura y elegante: portada a pantalla entera, letra de revista y detalles dorados.',
     paleta: 'noche',
-    estilo: { fuente: 'editorial', esquinas: 'rectas', tarjetas: 'grandes', tarjetaEstilo: 'plana', tarjetaFoto: 'vertical', tarjetaTexto: 'centro', menuEstilo: 'desplegable', categoriasPortada: 'ninguna' },
+    estilo: { fuente: 'editorial', esquinas: 0, tarjetas: 3, tarjetaEstilo: 'plana', tarjetaFoto: 125, tarjetaTexto: 'centro', menuEstilo: 'desplegable', categoriasPortada: 'ninguna' },
     bloques: [
       b('portada', { disposicion: 'sobre', alto: 'pantalla', alineacion: 'centro', velo: 'fuerte', animacion: 'aparecer' }),
       b('texto', { alineacion: 'centro', tamano: 'grande', espaciado: 'amplio', animacion: 'subir' }),

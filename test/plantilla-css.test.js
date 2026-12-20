@@ -206,7 +206,7 @@ test('un plan sin CSS propio no baja la plantilla ni ve el botón; sin sesión t
   assert.equal(respuesta.headers.get('location'), '/admin/diseno');
   const pantalla = await (await t.nav.pedir('/admin/diseno')).text();
   assert.match(pantalla, /Tu plan no incluye el CSS propio/);
-  assert.doesNotMatch(pantalla, /data-plantilla/);
+  assert.doesNotMatch(pantalla, /data-plantilla>/);
 
   const anonimo = crearNavegador(`http://127.0.0.1:${puerto}`);
   const sinSesion = await anonimo.pedir('/admin/diseno/plantilla.zip');
