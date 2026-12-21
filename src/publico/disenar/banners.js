@@ -58,22 +58,31 @@ export function seccionDeBanners(ctx) {
       el('label', { clase: 'boton boton-secundario boton-chico', for: `banner-movil-${banner.id}` }, icono('imagen', { tamano: 14 }), banner.urlMovil ? ' Cambiar' : ' Otra imagen para celular', entradaMovil),
       banner.urlMovil ? quitarMovil : null,
     );
+    const dondeSeVe = { pc: 'Solo en PC', celular: 'Solo en celular', todas: 'PC y celular' }[banner.pantalla] ?? 'PC y celular';
     return el('li', { clase: 'banner-item' },
       el('img', { src: banner.url, alt: '', clase: 'banner-miniatura', loading: 'lazy' }),
-      el('span', { clase: 'banner-datos' }, el('strong', { texto: banner.textoAlternativo || `Banner ${n + 1}` }), banner.enlace ? el('span', { clase: 'ayuda', texto: `Lleva a ${banner.enlace}` }) : null),
+      el('span', { clase: 'banner-datos' }, el('strong', { texto: banner.textoAlternativo || `Banner ${n + 1}` }), el('span', { clase: 'ayuda', texto: dondeSeVe }), banner.enlace ? el('span', { clase: 'ayuda', texto: `Lleva a ${banner.enlace}` }) : null),
       el('span', { clase: 'banner-acciones' },
         boton('', 'arriba', 'Subir', 'subir', n === 0),
         boton('', 'abajo', 'Bajar', 'bajar', n === banners.length - 1),
         boton('boton-icono-peligro', 'basura', 'Borrar', 'borrar'),
       ),
-      movil,
+      banner.pantalla === 'todas' ? movil : null,
     );
   });
 
-  // Agregar uno: se elige la imagen y, antes de subirla, se pueden completar el link y el texto.
-  const archivo = el('input', { type: 'file', id: 'banner-nuevo', form: 'sin-formulario', clase: 'visualmente-oculto', accept: 'image/jpeg,image/png,image/webp', disabled: banners.length >= maxBanners });
-  const nombre = el('span', { clase: 'zona-archivo-texto', texto: 'Elegir la imagen del banner' });
-  const zona = el('label', { clase: 'zona-archivo zona-archivo-chica', for: 'banner-nuevo' }, icono('imagen'), nombre, archivo);
+  // Agregar uno: se elige la imagen de la computadora, la del celular o las dos; antes de subirlas se pueden completar el link y el texto.
+  const lleno = banners.length >= maxBanners;
+  const pesaDemas = (archivo) => Boolean(archivo && archivo.size > datos.maxMegas * 1024 * 1024);
+  const { computadora, celular } = datos.proporcionBanner;
+  const zonaDeImagen = (id, titulo, vacio, medidas) => {
+    const entrada = el('input', { type: 'file', id, form: 'sin-formulario', clase: 'visualmente-oculto', accept: 'image/jpeg,image/png,image/webp', disabled: lleno });
+    const nombre = el('span', { clase: 'zona-archivo-texto', texto: vacio });
+    const zona = el('label', { clase: 'zona-archivo zona-archivo-chica', for: id }, icono('imagen'), nombre, entrada);
+    return { entrada, nombre, vacio, campo: el('div', { clase: 'campo' }, el('span', { clase: 'etiqueta', texto: titulo }), zona, el('span', { clase: 'ayuda', texto: medidas })) };
+  };
+  const pc = zonaDeImagen('banner-nuevo', 'Banner para PC', 'Subir para PC', `Ideal: ${computadora.pixelesIdeales[0]} × ${computadora.pixelesIdeales[1]} px (panorámica). Se ve solo en la computadora.`);
+  const movil = zonaDeImagen('banner-nuevo-movil', 'Banner para celular', 'Subir para celular', `Ideal: ${celular.pixelesIdeales[0]} × ${celular.pixelesIdeales[1]} px (cuadrada). Se ve solo en el celular.`);
   const enlace = el('input', { type: 'text', id: 'banner-enlace', form: 'sin-formulario', maxlength: '300', inputmode: 'url', placeholder: '/categoria/ofertas o https://…', autocapitalize: 'off', spellcheck: 'false' });
   const texto = el('input', { type: 'text', id: 'banner-texto', form: 'sin-formulario', maxlength: '150' });
   const subir = el('button', { type: 'button', clase: 'boton boton-chico' }, icono('mas', { tamano: 14 }), ' Agregar el banner');
@@ -82,18 +91,23 @@ export function seccionDeBanners(ctx) {
     el('div', { clase: 'campo' }, el('label', { for: 'banner-texto', texto: 'Texto de la imagen (opcional)' }), texto, el('span', { clase: 'ayuda', texto: 'Para quien no puede ver la imagen y para los buscadores.' })),
     subir,
   );
-  archivo.addEventListener('change', () => {
-    const elegido = archivo.files?.[0];
-    datosDelNuevo.hidden = !elegido;
-    nombre.textContent = elegido ? elegido.name : 'Elegir la imagen del banner';
-    estado.textContent = elegido && elegido.size > datos.maxMegas * 1024 * 1024 ? `La imagen pesa más de ${datos.maxMegas} MB. Achicala y probá de nuevo.` : '';
-    subir.disabled = Boolean(elegido && elegido.size > datos.maxMegas * 1024 * 1024);
-  });
+  // Muestra el nombre de lo elegido, avisa si pesa de más y deja subir con al menos una imagen (la de PC, la del celular o las dos) y ninguna pasada de peso.
+  const revisar = () => {
+    const elegidaPc = pc.entrada.files?.[0];
+    const elegidaMovil = movil.entrada.files?.[0];
+    for (const z of [pc, movil]) z.nombre.textContent = z.entrada.files?.[0]?.name ?? z.vacio;
+    datosDelNuevo.hidden = !elegidaPc && !elegidaMovil;
+    estado.textContent = pesaDemas(elegidaPc) || pesaDemas(elegidaMovil) ? `Una imagen pesa más de ${datos.maxMegas} MB. Achicala y probá de nuevo.` : '';
+    subir.disabled = pesaDemas(elegidaPc) || pesaDemas(elegidaMovil);
+  };
+  pc.entrada.addEventListener('change', revisar);
+  movil.entrada.addEventListener('change', revisar);
   subir.addEventListener('click', () =>
     accion(() => {
       const formulario = new FormData();
       formulario.set('_csrf', token);
-      formulario.set('imagen', archivo.files[0]);
+      if (pc.entrada.files?.[0]) formulario.set('imagen', pc.entrada.files[0]);
+      if (movil.entrada.files?.[0]) formulario.set('imagenMovil', movil.entrada.files[0]);
       formulario.set('enlace', enlace.value);
       formulario.set('textoAlternativo', texto.value);
       subir.disabled = true;
@@ -106,10 +120,11 @@ export function seccionDeBanners(ctx) {
   return el('section', { clase: 'panel-grupo banners-gestion' },
     el('h4', { clase: 'panel-grupo-titulo', texto: 'Imágenes del carrusel' }),
     banners.length ? el('ol', { clase: 'banners-lista' }, filas) : el('p', { clase: 'ayuda', texto: 'Todavía no cargaste banners. Sin banners el carrusel no se muestra.' }),
-    banners.length >= maxBanners
+    lleno
       ? el('p', { clase: 'ayuda', texto: maxBanners === 0 ? 'Tu plan no incluye banners.' : `Llegaste al máximo de ${maxBanners} banners de tu plan: borrá alguno para agregar otro.` })
-      : [zona, datosDelNuevo],
+      : [pc.campo, movil.campo, datosDelNuevo],
     estado,
+    lleno ? null : el('p', { clase: 'ayuda', texto: 'Subí uno solo y el banner aparece solo en esa pantalla. Si subís los dos a la vez, es un único banner con una imagen para cada pantalla.' }),
     el('p', { clase: 'ayuda', texto: 'Los banners se guardan al instante: no esperan al botón de guardar. La imagen se usa entera; para recortarla con precisión, usá Diseño.' }),
     datos.enlaceBanners ? el('a', { clase: 'boton boton-secundario boton-chico', href: datos.enlaceBanners, target: '_blank', rel: 'noopener' }, 'Recortar y acomodar en Diseño') : null,
   );

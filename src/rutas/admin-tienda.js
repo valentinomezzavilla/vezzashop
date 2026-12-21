@@ -27,7 +27,12 @@ import {
   productosParaBorrar,
   borrarProductos,
   cambiarMarca,
+  aplicarDescuento,
+  quitarOfertas,
+  asignarValorFoto,
   listarFotos,
+  opcionesDeProducto,
+  valorDeFoto,
   agregarFoto,
   moverFoto,
   borrarFoto,
@@ -119,12 +124,15 @@ export function rutasAdminTienda({ db, config, servicios = null, notificarCasill
   async function mostrarEditor(req, res, { producto = null, formulario, errores = {}, status = 200 }) {
     const { tiendaId } = req.session.usuario;
     const tienda = await buscarTienda(db, tiendaId);
+    // Las opciones guardadas de las variantes (Color: Negro, Blanco...): a cuál de ellas pertenece cada foto.
+    const opcionesFoto = producto ? opcionesDeProducto(producto.atributos, producto.variantes) : [];
     res.status(status).render('admin/producto', {
       producto,
       formulario,
       errores,
       categorias: aplanar(await arbolCategoriasAdmin(db, tiendaId)),
-      fotos: producto ? (await listarFotos(db, tiendaId, producto.id)).map((f) => ({ ...f, url: urlMiniatura(tiendaId, f.archivo, 'm') })) : [],
+      opcionesFoto,
+      fotos: producto ? (await listarFotos(db, tiendaId, producto.id)).map((f) => ({ ...f, valor: valorDeFoto(f.valor, opcionesFoto), url: urlMiniatura(tiendaId, f.archivo, 'm') })) : [],
       urlEnTienda: producto ? `${urlPublicaDeTienda(req, config, tienda)}/producto/${producto.slug}` : null,
       maxAtributos: MAX_ATRIBUTOS,
       maxFotos: (await limitesDeTienda(db, tiendaId)).maxFotos,
@@ -191,6 +199,8 @@ export function rutasAdminTienda({ db, config, servicios = null, notificarCasill
     mostrar: { campo: 'visible', valor: true, texto: (n) => `Mostramos ${plural(n, 'producto', 'productos')} en la tienda.` },
     ocultar: { campo: 'visible', valor: false, texto: (n) => `Ocultamos ${plural(n, 'producto', 'productos')} de la tienda.` },
     destacar: { campo: 'destacado', valor: true, texto: (n) => `Destacamos ${plural(n, 'producto', 'productos')} en la portada.` },
+    'avisar-pocas': { campo: 'avisar_pocas', valor: true, texto: (n) => `Ahora ${plural(n, 'producto avisa', 'productos avisan')} "¡Últimas unidades!" cuando quedan pocas.` },
+    'no-avisar-pocas': { campo: 'avisar_pocas', valor: false, texto: (n) => `Ahora ${plural(n, 'producto no avisa', 'productos no avisan')} "¡Últimas unidades!".` },
     'quitar-destacado': { campo: 'destacado', valor: false, texto: (n) => `Sacamos ${plural(n, 'producto', 'productos')} de destacados.` },
   };
 
@@ -200,6 +210,21 @@ export function rutasAdminTienda({ db, config, servicios = null, notificarCasill
     if (accion === 'borrar') return confirmarBorradoDeVarios(req, res);
     const volver = volverSeguro(req.body.volver);
     const ids = idsDeFormulario(req.body.ids);
+    if (accion === 'descuento' || accion === 'quitar-ofertas') {
+      if (ids.length === 0) avisar(req, 'error', 'Elegí al menos un producto.');
+      else if (accion === 'quitar-ofertas') {
+        const n = await quitarOfertas(db, tiendaId, ids);
+        avisar(req, 'ok', n > 0 ? `Sacamos la oferta de ${plural(n, 'variante', 'variantes')}.` : 'Esos productos no tenían ofertas.');
+      } else {
+        const porcentaje = /^\d{1,2}$/.test(String(req.body.porcentaje ?? '').trim()) ? Number(req.body.porcentaje) : 0;
+        if (porcentaje < 1 || porcentaje > 99) avisar(req, 'error', 'Poné un porcentaje de descuento entre 1 y 99.');
+        else {
+          const n = await aplicarDescuento(db, tiendaId, ids, porcentaje);
+          avisar(req, n > 0 ? 'ok' : 'error', n > 0 ? `Pusimos ${porcentaje}% de descuento en ${plural(n, 'variante', 'variantes')}.` : 'No se pudo aplicar: con ese porcentaje el precio no baja.');
+        }
+      }
+      return res.redirect(volver);
+    }
     if (!Object.hasOwn(ACCIONES_VARIOS, accion)) {
       avisar(req, 'error', 'Elegí qué querés hacer con los productos marcados.');
       return res.redirect(volver);
@@ -318,6 +343,20 @@ export function rutasAdminTienda({ db, config, servicios = null, notificarCasill
       volverAFotos(req, res);
     },
   );
+
+  // A qué opción de las variantes pertenece una foto (o "todas": una foto general). Solo valen las opciones que el producto tiene guardadas.
+  router.post('/productos/:productoId/fotos/:fotoId/valor', cargarProducto, verificarCsrf, async (req, res) => {
+    const { tiendaId } = req.session.usuario;
+    const fotoId = id(req.params.fotoId);
+    const opciones = opcionesDeProducto(req.producto.atributos, req.producto.variantes);
+    const pedido = typeof req.body.valor === 'string' ? req.body.valor : '';
+    const valor = pedido && opciones.some((o) => o.valores.includes(pedido)) ? pedido : null;
+    if (pedido && !valor) avisar(req, 'error', 'Esa opción no existe en este producto. Guardá primero las variantes.', 'fotos');
+    else if (fotoId !== null && (await asignarValorFoto(db, tiendaId, req.producto.id, fotoId, valor))) {
+      avisar(req, 'ok', valor ? `La foto se muestra con "${valor}".` : 'La foto se muestra con todas las opciones.', 'fotos');
+    }
+    volverAFotos(req, res);
+  });
 
   const ACCIONES_FOTO = { subir: -1, bajar: 1, principal: 'principal' };
   router.post('/productos/:productoId/fotos/:fotoId/:accion', cargarProducto, verificarCsrf, async (req, res, next) => {

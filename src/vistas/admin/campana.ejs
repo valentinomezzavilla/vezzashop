@@ -1,0 +1,121 @@
+<%- include('../parciales/cabecera', { titulo: tituloPagina, extraJs: '/campanas.js' }) %>
+<%
+  const enviada = campana?.estado === 'enviada';
+  const error = (campo) => errores[campo] ? `<p class="error-campo" id="error-${campo}" role="alert">${errores[campo]}</p>` : '';
+  const aria = (campo) => errores[campo] ? ` aria-invalid="true" aria-describedby="error-${campo}"` : '';
+%>
+<header class="encabezado">
+  <div>
+    <h1><%= campana ? campana.asunto : 'Nueva campaña' %> <% if (campana) { %><span class="pastilla"><%= enviada ? 'Enviada' : 'Borrador' %></span><% } %></h1>
+    <p class="texto-suave"><a href="/admin/campanas">← Volver a campañas</a></p>
+  </div>
+</header>
+<%- include('../parciales/campanas-pestanas') %>
+
+<div class="campana" data-campana data-csrf="<%= csrf %>">
+  <div class="campana-formulario">
+    <% if (enviada) { %>
+      <section class="tarjeta">
+        <h2>Ya la enviamos</h2>
+        <p>Salió a <strong><%= plural(campana.enviados, 'persona', 'personas') %></strong>. Una campaña enviada no se puede cambiar.</p>
+        <% if (adjuntos.length) { %><p class="texto-suave">Adjuntos: <%= adjuntos.map((a) => a.nombre).join(', ') %></p><% } %>
+      </section>
+    <% } else { %>
+      <form class="tarjeta formulario" method="post" action="<%= campana ? `/admin/campanas/${campana.id}` : '/admin/campanas' %>" enctype="multipart/form-data" data-formulario-campana>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="campo">
+          <label for="asunto">Asunto</label>
+          <input id="asunto" name="asunto" type="text" value="<%= valores.asunto %>" maxlength="150" required placeholder="Ofertas de la semana: hasta 30% off"<%- aria('asunto') %>>
+          <%- error('asunto') %>
+        </div>
+        <div class="campo">
+          <label for="mensaje">Mensaje</label>
+          <textarea id="mensaje" name="mensaje" rows="9" maxlength="5000" required placeholder="Hola, esta semana tenemos..."<%- aria('mensaje') %>><%= valores.mensaje %></textarea>
+          <p class="ayuda">Una línea en blanco separa los párrafos.</p>
+          <%- error('mensaje') %>
+        </div>
+        <div class="campo-doble">
+          <div class="campo">
+            <label for="botonTexto">Texto del botón <span class="opcional">(opcional)</span></label>
+            <input id="botonTexto" name="botonTexto" type="text" value="<%= valores.botonTexto %>" maxlength="40" placeholder="Ver las ofertas"<%- aria('botonTexto') %>>
+            <%- error('botonTexto') %>
+          </div>
+          <div class="campo">
+            <label for="botonUrl">Enlace del botón <span class="opcional">(opcional)</span></label>
+            <input id="botonUrl" name="botonUrl" type="url" value="<%= valores.botonUrl %>" maxlength="300" placeholder="Si lo dejás vacío, lleva a tu tienda"<%- aria('botonUrl') %>>
+            <%- error('botonUrl') %>
+          </div>
+        </div>
+
+        <div class="campo">
+          <label for="adjuntos">Archivos adjuntos <span class="opcional">(opcional)</span></label>
+          <% if (adjuntos.length) { %>
+            <ul class="campana-adjuntos">
+              <% for (const a of adjuntos) { %>
+                <li><span><%- icono('recibo', { tamano: 16 }) %> <%= a.nombre %> <span class="texto-suave">· <%= Math.max(1, Math.round(a.tamano / 1024)) %> KB</span></span>
+                  <button class="boton boton-fantasma boton-chico" type="submit" form="borrar-adjunto-<%= a.id %>">Sacar</button></li>
+              <% } %>
+            </ul>
+          <% } %>
+          <% if (adjuntos.length < maxAdjuntos) { %>
+            <input id="adjuntos" name="adjuntos" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp">
+            <p class="ayuda">Hasta <%= maxAdjuntos %> archivos (PDF, JPG, PNG o WEBP) de hasta <%= megasAdjunto %> MB cada uno.</p>
+          <% } %>
+        </div>
+
+        <div class="acciones">
+          <button class="boton" type="submit"><%- icono('check', { tamano: 18 }) %> Guardar borrador</button>
+        </div>
+      </form>
+
+      <% if (campana) { %>
+        <% for (const a of adjuntos) { %>
+          <form id="borrar-adjunto-<%= a.id %>" method="post" action="/admin/campanas/<%= campana.id %>/adjuntos/<%= a.id %>/borrar"><input type="hidden" name="_csrf" value="<%= csrf %>"></form>
+        <% } %>
+
+        <section class="tarjeta">
+          <h2>Probala antes</h2>
+          <p class="texto-suave">Te la mandamos a vos para ver cómo llega. Guardá los cambios primero: la prueba usa lo último que guardaste.</p>
+          <form class="campana-prueba" method="post" action="/admin/campanas/<%= campana.id %>/prueba">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <label class="visualmente-oculto" for="email-prueba">Mail para la prueba</label>
+            <input id="email-prueba" name="email" type="email" value="<%= emailPrueba %>" required>
+            <button class="boton boton-secundario" type="submit"><%- icono('mail', { tamano: 18 }) %> Enviar prueba</button>
+          </form>
+        </section>
+
+        <section class="tarjeta">
+          <h2>Enviar a tus suscriptores</h2>
+          <% if (sinEnviar === 0) { %>
+            <p class="texto-suave">Todavía no tenés suscriptores activos. Se suman cuando alguien acepta recibir ofertas en la caja, al comprar o en el pie de tu tienda.</p>
+          <% } else { %>
+            <p>Se manda a <strong><%= plural(sinEnviar, 'persona', 'personas') %></strong>. Cada mail lleva su enlace para darse de baja. Una vez enviada, no se puede cambiar.</p>
+            <form method="post" action="/admin/campanas/<%= campana.id %>/enviar">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <label class="casilla"><input type="checkbox" name="confirmo" value="1" required> Revisé la vista previa y quiero enviarla</label>
+              <button class="boton" type="submit"<%= envioActivo ? '' : ' disabled' %>><%- icono('mail', { tamano: 18 }) %> Enviar campaña</button>
+            </form>
+          <% } %>
+        </section>
+
+        <form method="post" action="/admin/campanas/<%= campana.id %>/borrar">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="boton boton-fantasma" type="submit">Borrar este borrador</button>
+        </form>
+      <% } %>
+    <% } %>
+  </div>
+
+  <section class="tarjeta campana-vista" aria-labelledby="vista-titulo">
+    <div class="campana-vista-cabecera">
+      <h2 id="vista-titulo">Vista previa</h2>
+      <div class="campana-vista-anchos" role="group" aria-label="Tamaño de la vista previa">
+        <button class="boton boton-secundario boton-chico" type="button" data-ancho="computadora" aria-pressed="true">Computadora</button>
+        <button class="boton boton-secundario boton-chico" type="button" data-ancho="celular" aria-pressed="false">Celular</button>
+      </div>
+    </div>
+    <%# Sin permisos (sandbox vacío): lo que se ve es solo el mail, sin scripts ni navegación. %>
+    <iframe class="campana-vista-mail" title="Así llega tu mail" sandbox="" srcdoc="<%= vistaPrevia %>" data-vista-mail></iframe>
+  </section>
+</div>
+<%- include('../parciales/pie') %>

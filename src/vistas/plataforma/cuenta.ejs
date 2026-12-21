@@ -9,7 +9,23 @@
     <p class="texto-suave"><span>Ingresás con <strong><%= superadmin.email %></strong>.</span></p>
   </div>
 </header>
-<form method="post" action="/plataforma/cuenta/clave" class="tarjeta formulario formulario-angosto">
+<form method="post" action="/plataforma/cuenta/email" class="tarjeta formulario formulario-angosto">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <h2>Cambiar mi email</h2>
+  <div class="campo">
+    <label for="email">Email nuevo</label>
+    <input id="email" type="email" name="email" value="<%= valores.email ?? '' %>" autocomplete="username" required<%- invalido('email') %>>
+    <span class="ayuda">Es con el que vas a ingresar a la plataforma. La clave sigue siendo la misma.</span>
+    <%- error('email') %>
+  </div>
+  <div class="campo">
+    <label for="claveEmail">Tu clave actual</label>
+    <input id="claveEmail" type="password" name="claveEmail" autocomplete="current-password" required<%- invalido('claveEmail') %>>
+    <%- error('claveEmail') %>
+  </div>
+  <div><button class="boton" type="submit"><%- icono('mail', { tamano: 18 }) %> Cambiar email</button></div>
+</form>
+<form method="post" action="/plataforma/cuenta/clave" class="tarjeta formulario formulario-angosto separado">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
   <input type="text" name="usuario" value="<%= superadmin.email %>" autocomplete="username" hidden>
   <h2>Cambiar mi clave</h2>

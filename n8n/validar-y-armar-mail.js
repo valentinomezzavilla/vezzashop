@@ -2,7 +2,7 @@
 // El secreto ya lo validó el nodo Webhook (Header Auth).
 // Eventos de la plataforma (salen como VEZZA Shop): cuenta_creada, pago_recibido, plan_modificado, suscripcion_cancelada y casilla_clave_provisoria
 // (la contraseña provisoria de la casilla de mail de una tienda: es el único mail que lleva una contraseña, y va al mail con el que se suscribió).
-// Evento para el equipo: suscripcion_nueva (alguien se suscribió a un plan; va a info@vezzadev.com y el "responder" le escribe al cliente).
+// Evento para el equipo: suscripcion_nueva (alguien se suscribió a un plan; va a info@vezza.shop y el "responder" le escribe al cliente).
 // Eventos para la tienda (salen como VEZZA Shop, van a la casilla de la tienda o al email con el que se suscribió): aviso_tienda (qué pasó en su negocio:
 // pedido nuevo, pedido pagado, cambio de estado) y clave_restablecer (el link para elegir una clave nueva del panel).
 // Evento de una tienda (sale con el nombre de la tienda y responde a su contacto): pedido_actualizado.
@@ -35,7 +35,9 @@ const errores = [];
 if (!EVENTOS.includes(evento)) errores.push('evento');
 if (!esEmail(destino)) errores.push('email');
 
-const MARCA = 'VEZZA Shop <info@vezzadev.com>';
+// Desde dónde salen los mails (y adonde llegan los avisos al equipo). Las respuestas siguen yendo a CORREO.
+const REMITENTE = 'info@vezza.shop';
+const MARCA = `VEZZA Shop <${REMITENTE}>`;
 const CORREO = 'info@vezzadev.com';
 
 // ---------- Mails de la plataforma (VEZZA Shop) ----------
@@ -228,7 +230,7 @@ if (evento === 'cuenta_creada') {
     cierre: 'Aviso automático de VEZZA Shop. Si respondés este mail, le escribís directo al cliente.',
   }));
   asunto = `Nueva suscripción: ${planNombre || 'plan'} · ${tiendaNombre || emailCliente}`.slice(0, 200);
-  destino = CORREO;
+  destino = REMITENTE;
   responderA = emailCliente;
 } else if (evento === 'casilla_clave_provisoria') {
   const casilla = obj(b.casilla);
@@ -348,7 +350,7 @@ if (evento === 'cuenta_creada') {
   }));
   asunto = `${titulo} · ${tiendaNombre}`.slice(0, 200);
   const nombreRemitente = nombreParaRemitente(tiendaNombre);
-  desde = nombreRemitente ? `${nombreRemitente} <${CORREO}>` : MARCA;
+  desde = nombreRemitente ? `${nombreRemitente} <${REMITENTE}>` : MARCA;
   responderA = contactoEmail || CORREO;
 }
 

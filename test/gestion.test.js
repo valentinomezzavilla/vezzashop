@@ -10,7 +10,7 @@ import { crearApp } from '../src/app.js';
 import { crearTienda, autenticar } from '../src/tiendas.js';
 import { validarProducto, guardarProducto, leerProducto, precioParaEditar } from '../src/productos.js';
 import { crearCategoria } from '../src/categorias.js';
-import { crearNavegador, pedirConHost, crearTiendaVacia, PNG } from './ayudantes.js';
+import { crearNavegador, pedirConHost, crearTiendaVacia, PNG, otraFoto } from './ayudantes.js';
 import { huellaDe } from '../src/imagenes.js';
 import { crearPedido } from '../src/pedidos.js';
 
@@ -335,9 +335,173 @@ test('buscar y filtrar en el listado', async () => {
   assert.doesNotMatch(sinStock, /Remera Básica/);
 });
 
+test('últimas unidades: cada producto elige si la tienda lo avisa (por defecto sí)', async () => {
+  const { nav } = await tiendaConPanel('pocasunidades');
+  const campos = (extra = {}) => ({ ...formularioProducto({ nombre: 'Anillo', variantes: [{ idProducto: 'ANI-1', precio: '3000', stock: '2' }] }), ...extra });
+  const ubicacion = (await nav.enviar('/admin/productos/nuevo', comoPares(campos()), { desde: '/admin/productos/nuevo' })).headers.get('location');
+  const tienda = async () => ({ ficha: (await vidriera('pocasunidades', '/producto/anillo')).cuerpo, catalogo: (await vidriera('pocasunidades', '/')).cuerpo });
+
+  // Sin tocar nada se avisa, como siempre.
+  let { ficha, catalogo } = await tienda();
+  assert.match(ficha, /¡Últimas 2 unidades!/);
+  assert.match(catalogo, /¡Últimas!/);
+  assert.match(await (await nav.pedir(ubicacion)).text(), /name="avisarPocas" value="1"[^>]* checked/);
+
+  // El formulario manda un 0 de respaldo: sin tildar, no se avisa y dice "En stock".
+  assert.equal((await nav.enviar(ubicacion, comoPares(campos({ avisarPocas: '0' })))).status, 302);
+  ({ ficha, catalogo } = await tienda());
+  assert.ok(!ficha.includes('Últimas') && !catalogo.includes('¡Últimas!'));
+  assert.match(ficha, /data-stock role="status">En stock</);
+  assert.doesNotMatch(await (await nav.pedir(ubicacion)).text(), /name="avisarPocas" value="1"[^>]* checked/);
+
+  // Tildado de nuevo, vuelve a avisar.
+  assert.equal((await nav.enviar(ubicacion, comoPares(campos({ avisarPocas: ['0', '1'] })))).status, 302);
+  assert.match((await tienda()).ficha, /¡Últimas 2 unidades!/);
+
+  // En masa, desde el listado: sin entrar producto por producto.
+  const id = ubicacion.split('/').pop();
+  const masivo = (accion) => nav.enviar('/admin/productos/acciones-varias', comoPares({ volver: '/admin/productos', accion, ids: [id] }), { desde: '/admin/productos' });
+  assert.match(await (await nav.pedir('/admin/productos')).text(), /value="no-avisar-pocas"/);
+  assert.equal((await masivo('no-avisar-pocas')).status, 302);
+  assert.match((await tienda()).ficha, /data-stock role="status">En stock</);
+  assert.equal((await masivo('avisar-pocas')).status, 302);
+  assert.match((await tienda()).ficha, /¡Últimas 2 unidades!/);
+});
+
+test('ofertas: un botón propio en el menú, el descuento en los productos elegidos y todo se deshace al desactivar o borrar', async () => {
+  const { nav, tiendaId } = await tiendaConPanel('modulooferta');
+  const crear = async (nombre, precio, visible = true) => {
+    const campos = formularioProducto({ nombre, atributos: ['Talle'], visible, variantes: [{ idProducto: `${nombre}-S`, valores: ['S'], precio, stock: '3' }] });
+    return Number((await nav.enviar('/admin/productos/nuevo', comoPares(campos), { desde: '/admin/productos/nuevo' })).headers.get('location').split('/').pop());
+  };
+  const a = await crear('Remera', '10000');
+  const b = await crear('Buzo', '20000');
+  const c = await crear('Gorra', '5000');
+  const precios = async () => (await db.prepare('SELECT id_producto AS id, precio_promocional_centavos AS o FROM variantes WHERE tienda_id = ? ORDER BY id_producto').all(tiendaId)).map((v) => `${v.id}:${v.o === null ? '-' : Number(v.o) / 100}`);
+  const guardar = (ruta, campos) => nav.enviar(ruta, comoPares(campos), { desde: ruta });
+  const menu = async () => (await vidriera('modulooferta', '/')).cuerpo;
+
+  // Validación: sin nombre o con un porcentaje inválido no se crea nada.
+  assert.equal((await guardar('/admin/ofertas', { nombre: '', porcentaje: '20' })).status, 400);
+  assert.equal((await guardar('/admin/ofertas', { nombre: 'Hot Sale', porcentaje: '100' })).status, 400);
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM ofertas').get()).n, 0);
+
+  // Crear: descuento en los productos elegidos y botón en el menú, con su propia página.
+  assert.equal((await guardar('/admin/ofertas', { nombre: 'Hot Sale', porcentaje: '20', activa: '1', productoIds: [String(a), String(b)] })).status, 302);
+  const oferta = await db.prepare('SELECT id, slug FROM ofertas WHERE tienda_id = ?').get(tiendaId);
+  assert.equal(oferta.slug, 'hot-sale');
+  assert.deepEqual(await precios(), ['Buzo-S:16000', 'Gorra-S:-', 'Remera-S:8000']);
+  assert.match(await menu(), /<li class="navegacion-item navegacion-oferta"><a href="\/oferta\/hot-sale">Hot Sale<\/a><\/li>/);
+  const pagina = (await vidriera('modulooferta', '/oferta/hot-sale')).cuerpo;
+  assert.ok(pagina.includes('Remera') && pagina.includes('Buzo') && !pagina.includes('Gorra'), 'la página de la oferta lista solo sus productos');
+  assert.equal((await vidriera('modulooferta', '/oferta/no-existe')).status, 404);
+
+  // El panel la lista y deja editarla.
+  assert.match(await (await nav.pedir('/admin/ofertas')).text(), /Hot Sale[\s\S]*20% off/);
+  assert.match(await (await nav.pedir(`/admin/ofertas/${oferta.id}`)).text(), /Productos en la oferta/);
+
+  // Cambiar porcentaje y productos: el que sale vuelve a su precio, el que entra pasa a oferta.
+  await guardar(`/admin/ofertas/${oferta.id}`, { nombre: 'Hot Sale', porcentaje: '50', activa: '1', productoIds: [String(b), String(c)] });
+  assert.deepEqual(await precios(), ['Buzo-S:10000', 'Gorra-S:2500', 'Remera-S:-']);
+
+  // Un producto está en una sola oferta: otra oferta se lo lleva.
+  await guardar('/admin/ofertas', { nombre: 'Liquidación', porcentaje: '10', activa: '1', productoIds: [String(c)] });
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM oferta_productos WHERE producto_id = ?').get(c)).n, 1, 'Gorra quedó en una sola oferta');
+  assert.equal((await db.prepare('SELECT o.slug FROM oferta_productos op JOIN ofertas o ON o.id = op.oferta_id WHERE op.producto_id = ?').get(c)).slug, 'liquidacion');
+  assert.deepEqual(await precios(), ['Buzo-S:10000', 'Gorra-S:4500', 'Remera-S:-']);
+
+  // Desactivar: sale el botón, la página no existe y los precios vuelven.
+  await guardar(`/admin/ofertas/${oferta.id}`, { nombre: 'Hot Sale', porcentaje: '50', productoIds: [String(b)] });
+  assert.deepEqual(await precios(), ['Buzo-S:-', 'Gorra-S:4500', 'Remera-S:-']);
+  assert.ok(!(await menu()).includes('/oferta/hot-sale'));
+  assert.equal((await vidriera('modulooferta', '/oferta/hot-sale')).status, 404);
+
+  // Borrar la otra: los precios de sus productos vuelven al normal.
+  const otra = await db.prepare("SELECT id FROM ofertas WHERE slug = 'liquidacion'").get();
+  assert.equal((await nav.enviar(`/admin/ofertas/${otra.id}/borrar`, {}, { desde: '/admin/ofertas' })).status, 302);
+  assert.deepEqual(await precios(), ['Buzo-S:-', 'Gorra-S:-', 'Remera-S:-']);
+
+  // Un producto oculto no hace aparecer el botón: sin productos visibles no hay nada que mostrar.
+  const oculto = await crear('Secreto', '3000', false);
+  await guardar('/admin/ofertas', { nombre: 'Solo ocultos', porcentaje: '10', activa: '1', productoIds: [String(oculto)] });
+  assert.ok(!(await menu()).includes('/oferta/solo-ocultos'));
+});
+
+test('descuento masivo: porcentaje sobre el precio normal, no se acumula, valida y se puede quitar', async () => {
+  const { nav, tiendaId } = await tiendaConPanel('descuentomasivo');
+  const crear = async (nombre, variantes) =>
+    Number((await nav.enviar('/admin/productos/nuevo', comoPares(formularioProducto({ nombre, atributos: ['Talle'], variantes })), { desde: '/admin/productos/nuevo' })).headers.get('location').split('/').pop());
+  const a = await crear('Remera', [{ idProducto: 'R-S', valores: ['S'], precio: '10000', stock: '3' }, { idProducto: 'R-M', valores: ['M'], precio: '12500', oferta: '9000', stock: '3' }]);
+  const b = await crear('Buzo', [{ idProducto: 'B-U', valores: ['U'], precio: '20000', stock: '3' }]);
+  const ofertas = async () => (await db.prepare('SELECT id_producto AS id, precio_promocional_centavos AS o FROM variantes WHERE tienda_id = ? ORDER BY id_producto').all(tiendaId)).map((v) => `${v.id}:${v.o === null ? '-' : Number(v.o) / 100}`);
+  const aplicar = (campos) => nav.enviar('/admin/productos/acciones-varias', comoPares({ volver: '/admin/productos', ...campos }), { desde: '/admin/productos' });
+
+  await aplicar({ accion: 'descuento', porcentaje: '20', ids: [String(a)] });
+  assert.deepEqual(await ofertas(), ['B-U:-', 'R-M:10000', 'R-S:8000'], '20% sobre el precio normal (pisa la oferta que había), solo en el producto elegido');
+  await aplicar({ accion: 'descuento', porcentaje: '20', ids: [String(a)] });
+  assert.deepEqual(await ofertas(), ['B-U:-', 'R-M:10000', 'R-S:8000'], 'aplicarlo de nuevo no acumula');
+  for (const malo of ['0', '100', '-5', 'abc', '']) await aplicar({ accion: 'descuento', porcentaje: malo, ids: [String(b)] });
+  assert.equal((await ofertas())[0], 'B-U:-', 'un porcentaje inválido no cambia nada');
+  await aplicar({ accion: 'descuento', porcentaje: '15', ids: [String(a), String(b)] });
+  assert.deepEqual(await ofertas(), ['B-U:17000', 'R-M:10625', 'R-S:8500']);
+  await aplicar({ accion: 'quitar-ofertas', ids: [String(a), String(b)] });
+  assert.deepEqual(await ofertas(), ['B-U:-', 'R-M:-', 'R-S:-']);
+  await aplicar({ accion: 'descuento', porcentaje: '10', ids: [] });
+  assert.deepEqual(await ofertas(), ['B-U:-', 'R-M:-', 'R-S:-'], 'sin productos marcados no hace nada');
+});
+
+test('fotos por opción: cada foto se asigna a un color y la ficha muestra las de la opción elegida más las generales', async () => {
+  const { nav, tiendaId } = await tiendaConPanel('fotoscolor');
+  const ubicacion = (await nav.enviar('/admin/productos/nuevo', comoPares(formularioProducto({
+    nombre: 'Pulsera',
+    atributos: ['Color'],
+    variantes: [
+      { idProducto: 'PUL-N', valores: ['Negro'], precio: '5000', stock: '5' },
+      { idProducto: 'PUL-B', valores: ['Blanco'], precio: '5000', stock: '5' },
+    ],
+  })), { desde: '/admin/productos/nuevo' })).headers.get('location');
+  await nav.enviarArchivos(`${ubicacion}/fotos`, { fotos: [1, 2, 3].map((n) => ({ contenido: otraFoto(n), nombre: `p${n}.png` })) }, { desde: ubicacion });
+  const fotosDe = () => db.prepare('SELECT id, valor FROM producto_fotos WHERE tienda_id = ? ORDER BY orden, id').all(tiendaId);
+  const [negra, blanca, general] = await fotosDe();
+  const asignar = (foto, valor) => nav.enviar(`${ubicacion}/fotos/${foto.id}/valor`, { valor }, { desde: ubicacion });
+
+  // El editor ofrece las opciones de las variantes en cada foto.
+  const editor = await (await nav.pedir(ubicacion)).text();
+  assert.ok(editor.includes('<optgroup label="Color">') && editor.includes('<option value="Blanco">Blanco</option>'));
+
+  assert.equal((await asignar(negra, 'Negro')).status, 302);
+  assert.equal((await asignar(blanca, 'Blanco')).status, 302);
+  assert.deepEqual((await fotosDe()).map((f) => f.valor), ['Negro', 'Blanco', null]);
+  // Una opción que el producto no tiene no se guarda; "todas" la vuelve general; y no se toca la foto de otro producto ni una inexistente.
+  await asignar(general, 'Rojo');
+  assert.equal((await fotosDe())[2].valor, null);
+  assert.equal((await asignar({ id: 999999 }, 'Negro')).status, 302);
+  await asignar(general, 'Blanco');
+  await asignar(general, '');
+  assert.equal((await fotosDe())[2].valor, null);
+
+  // La ficha arranca con la primera opción con stock (Negro): la foto del Blanco queda escondida, la general se ve.
+  const ficha = (await vidriera('fotoscolor', '/producto/pulsera')).cuerpo;
+  const boton = (n) => ficha.match(new RegExp(`<button[^>]*data-ampliar="${n}"[^>]*>`))[0];
+  assert.ok(boton(0).includes('data-valor="Negro"') && !boton(0).includes(' hidden'));
+  assert.ok(boton(1).includes('data-valor="Blanco"') && boton(1).includes(' hidden'));
+  assert.ok(!boton(2).includes('data-valor') && !boton(2).includes(' hidden'));
+
+  // Una opción que ya no existe (por ejemplo, se le cambió el nombre) hace general a la foto; y si ninguna sirve para la opción elegida, se ven todas.
+  await db.prepare("UPDATE producto_fotos SET valor = 'Rojo' WHERE id = ?").run(negra.id);
+  assert.ok(!(await vidriera('fotoscolor', '/producto/pulsera')).cuerpo.match(/<button[^>]*data-ampliar="0"[^>]*>/)[0].includes('data-valor'));
+  await db.prepare("UPDATE producto_fotos SET valor = 'Blanco' WHERE tienda_id = ?").run(tiendaId);
+  assert.ok(!/<button[^>]*data-ampliar="\d"[^>]* hidden/.test((await vidriera('fotoscolor', '/producto/pulsera')).cuerpo), 'sin fotos para Negro, no se esconde ninguna');
+});
+
 test('fotos: subir varias, elegir la principal, verlas en la tienda y borrarlas con el producto', async () => {
   const { nav, tiendaId } = await tiendaConPanel('confotos');
   const ubicacion = (await nav.enviar('/admin/productos/nuevo', comoPares(formularioProducto(REMERA)), { desde: '/admin/productos/nuevo' })).headers.get('location');
+
+  // El formulario trae lo que usa admin.js para avisar antes de subir: el peso máximo y cuántas fotos entran todavía.
+  const formulario = await (await nav.pedir(ubicacion)).text();
+  const lugarAntes = Number(formulario.match(/<form [^>]*data-subir-fotos data-max-megas="5" data-lugar="(\d+)">/)?.[1]);
+  assert.ok(lugarAntes >= 2, 'entran por lo menos dos fotos');
 
   const subida = await nav.enviarArchivos(`${ubicacion}/fotos`, { fotos: [{ contenido: PNG, nombre: 'a.png' }, { contenido: PNG, nombre: 'b.png' }] }, { desde: ubicacion });
   assert.equal(subida.status, 302);
@@ -352,6 +516,7 @@ test('fotos: subir varias, elegir la principal, verlas en la tienda y borrarlas 
 
   const editor = await (await nav.pedir(ubicacion)).text();
   assert.match(editor, /Agregamos 2 fotos/);
+  assert.match(editor, new RegExp(`data-lugar="${lugarAntes - 2}"`), 'con dos fotos subidas, entran dos menos');
   const [primera, segunda] = [...editor.matchAll(/\/fotos\/(\d+)\/borrar/g)].map((m) => m[1]);
   await nav.enviar(`${ubicacion}/fotos/${segunda}/principal`, {}, { desde: ubicacion });
 

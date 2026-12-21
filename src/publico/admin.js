@@ -36,7 +36,9 @@ for (const input of document.querySelectorAll('input[type="file"]')) {
     const vista = clave && document.querySelector(`[data-vista="${clave}"]`);
     const archivo = archivos[0];
     if (!vista || !archivo || !archivo.type.startsWith('image/')) return;
-    vista.querySelector('img[data-generada]')?.remove();
+    const anterior = vista.querySelector('img[data-generada]');
+    if (anterior) URL.revokeObjectURL(anterior.src); // si no, cada imagen elegida se queda en la memoria de la pestaña
+    anterior?.remove();
     const imagen = document.createElement('img');
     imagen.dataset.generada = '';
     imagen.alt = '';
@@ -44,6 +46,156 @@ for (const input of document.querySelectorAll('input[type="file"]')) {
     if (vista.matches('.selector-imagen-vista')) vista.replaceChildren(imagen);
     else vista.prepend(imagen);
   });
+}
+
+// ---------- Subida de fotos: arrastrar y soltar, vista previa, avisos antes de enviar y estado mientras sube ----------
+// Los avisos de acá se adelantan a los del servidor (que sigue validando todo): el cliente se entera antes de esperar la subida.
+
+const TIPOS_DE_FOTO = ['image/png', 'image/jpeg', 'image/webp'];
+const MAX_MINIATURAS = 12;
+const hayArchivos = (evento) => [...(evento.dataTransfer?.types ?? [])].includes('Files');
+const cuantas = (n) => (n === 1 ? '1 foto' : `${n} fotos`);
+
+// Soltar un archivo fuera de una zona haría que el navegador lo abra y se pierda lo que se estaba completando.
+for (const evento of ['dragover', 'drop']) addEventListener(evento, (e) => hayArchivos(e) && e.preventDefault());
+
+// Las zonas de imágenes aceptan archivos arrastrados: se resaltan al pasar por encima y rebotan si no sirve lo que se soltó.
+for (const zona of document.querySelectorAll('.zona-archivo')) {
+  const entrada = zona.querySelector('input[type="file"]');
+  if (!entrada || !entrada.accept.includes('image/')) continue;
+  let dentro = 0; // dragenter/dragleave también saltan al pasar por los hijos
+  const apagar = () => {
+    dentro = 0;
+    zona.classList.remove('arrastrando-archivos');
+  };
+  zona.addEventListener('dragenter', (e) => {
+    if (!hayArchivos(e)) return;
+    dentro++;
+    zona.classList.add('arrastrando-archivos');
+  });
+  zona.addEventListener('dragover', (e) => {
+    if (hayArchivos(e)) e.dataTransfer.dropEffect = 'copy';
+  });
+  zona.addEventListener('dragleave', () => {
+    dentro = Math.max(0, dentro - 1);
+    if (!dentro) apagar();
+  });
+  zona.addEventListener('drop', (e) => {
+    if (!hayArchivos(e)) return;
+    apagar();
+    const buenas = [...e.dataTransfer.files].filter((archivo) => TIPOS_DE_FOTO.includes(archivo.type));
+    const elegidas = entrada.multiple ? buenas : buenas.slice(0, 1);
+    if (!elegidas.length) {
+      zona.classList.remove('rechazada');
+      void zona.offsetWidth; // reinicia la animación si se vuelve a rechazar enseguida
+      zona.classList.add('rechazada');
+      setTimeout(() => zona.classList.remove('rechazada'), 900);
+      return;
+    }
+    const lista = new DataTransfer();
+    for (const archivo of elegidas) lista.items.add(archivo);
+    entrada.files = lista.files;
+    entrada.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+}
+
+for (const formulario of document.querySelectorAll('form[data-subir-fotos]')) {
+  const entrada = formulario.querySelector('input[type="file"]');
+  const enviar = formulario.querySelector('button[type="submit"]');
+  if (!entrada || !enviar) continue;
+  const maxMegas = Number(formulario.dataset.maxMegas) || 5;
+  const lugar = Number(formulario.dataset.lugar) || Infinity; // cuántas fotos entran todavía
+  const acciones = formulario.querySelector('.acciones') ?? enviar.parentElement;
+
+  const vista = Object.assign(document.createElement('ul'), { className: 'subida-vista', hidden: true });
+  vista.setAttribute('aria-hidden', 'true');
+  const aviso = Object.assign(document.createElement('p'), { className: 'subida-error', hidden: true });
+  aviso.setAttribute('role', 'alert');
+  const barra = Object.assign(document.createElement('div'), { className: 'subida-progreso', hidden: true });
+  barra.setAttribute('aria-hidden', 'true');
+  const estado = Object.assign(document.createElement('p'), { className: 'ayuda subida-estado' });
+  estado.setAttribute('role', 'status');
+  acciones.before(vista, aviso, barra);
+  acciones.after(estado);
+
+  let urls = [];
+  const soltarVista = () => {
+    for (const url of urls) URL.revokeObjectURL(url);
+    urls = [];
+    vista.replaceChildren();
+  };
+
+  const revisar = () => {
+    soltarVista();
+    const archivos = [...entrada.files];
+    const malos = new Set();
+    let problema = '';
+    const noSirven = archivos.filter((a) => !TIPOS_DE_FOTO.includes(a.type));
+    const pesadas = archivos.filter((a) => TIPOS_DE_FOTO.includes(a.type) && a.size > maxMegas * 1024 * 1024);
+    if (archivos.length > lugar) {
+      problema = lugar > 0 ? `Elegiste ${cuantas(archivos.length)} y solo entran ${lugar} más. Elegí menos.` : 'Ya no entran más fotos.';
+    } else if (noSirven.length) {
+      for (const a of noSirven) malos.add(a);
+      problema = noSirven.length === 1 ? `"${noSirven[0].name}" no es JPG, PNG ni WEBP.` : `${noSirven.length} archivos no son JPG, PNG ni WEBP.`;
+    } else if (pesadas.length) {
+      for (const a of pesadas) malos.add(a);
+      problema = pesadas.length === 1 ? `"${pesadas[0].name}" pesa más de ${maxMegas} MB. Achicala o elegí otra.` : `${pesadas.length} fotos pesan más de ${maxMegas} MB. Achicalas o elegí otras.`;
+    }
+
+    vista.hidden = archivos.length === 0;
+    archivos.slice(0, MAX_MINIATURAS).forEach((archivo, n) => {
+      const celda = document.createElement('li');
+      celda.style.setProperty('--n', n);
+      if (malos.has(archivo) || (archivos.length > lugar && n >= lugar)) celda.classList.add('con-error');
+      if (TIPOS_DE_FOTO.includes(archivo.type)) {
+        const url = URL.createObjectURL(archivo);
+        urls.push(url);
+        celda.append(Object.assign(document.createElement('img'), { src: url, alt: '', decoding: 'async' }));
+      }
+      vista.append(celda);
+    });
+    if (archivos.length > MAX_MINIATURAS) {
+      const mas = Object.assign(document.createElement('li'), { className: 'subida-mas', textContent: `+${archivos.length - MAX_MINIATURAS}` });
+      mas.style.setProperty('--n', MAX_MINIATURAS);
+      vista.append(mas);
+    }
+    aviso.textContent = problema;
+    aviso.hidden = !problema;
+    enviar.disabled = Boolean(problema);
+  };
+  entrada.addEventListener('change', revisar);
+
+  // Mientras sube: el botón queda ocupado, una barra corre y no se puede mandar dos veces (eso duplicaría las fotos).
+  const textoDelBoton = () => [...enviar.childNodes].find((nodo) => nodo.nodeType === Node.TEXT_NODE && nodo.textContent.trim());
+  const reiniciar = () => {
+    formulario.classList.remove('subiendo');
+    enviar.removeAttribute('aria-busy');
+    enviar.disabled = Boolean(aviso.textContent);
+    barra.hidden = true;
+    estado.textContent = '';
+    if (enviar.dataset.textoOriginal) {
+      const texto = textoDelBoton();
+      if (texto) texto.textContent = enviar.dataset.textoOriginal;
+      delete enviar.dataset.textoOriginal;
+    }
+  };
+  formulario.addEventListener('submit', (evento) => {
+    if (formulario.classList.contains('subiendo') || !entrada.files.length || aviso.textContent) return evento.preventDefault();
+    const cantidad = entrada.files.length;
+    formulario.classList.add('subiendo');
+    enviar.setAttribute('aria-busy', 'true');
+    const texto = textoDelBoton();
+    if (texto) {
+      enviar.dataset.textoOriginal = texto.textContent;
+      texto.textContent = ' Subiendo…';
+    }
+    barra.hidden = false;
+    estado.textContent = `Subiendo ${cuantas(cantidad)}… No cierres esta página.`;
+    // Se desactiva después del envío: un botón desactivado antes de que el navegador arme el formulario puede dejar el envío a medias.
+    setTimeout(() => (enviar.disabled = true));
+  });
+  // Al volver con "atrás", el navegador puede traer la página tal como quedó (subiendo): se deja lista de nuevo.
+  addEventListener('pageshow', (evento) => evento.persisted && formulario.classList.contains('subiendo') && reiniciar());
 }
 
 // ---------- Banners: recorte con vista previa ----------
@@ -188,23 +340,21 @@ if (recortador && 'ResizeObserver' in window) {
     recortador.hidden = true;
     for (const marco of Object.values(marcos)) marco.limpiar();
   };
-  // El celular usa su propia imagen si se subió una; si no, la misma de la computadora con su propio recorte.
-  const cargarCelular = async () => {
-    const propia = entradaCelular.files[0];
-    const archivo = propia ?? entradaPrincipal.files[0];
-    if (archivo) await marcos.celular.cargar(archivo, propia ? propia.name : 'Con la misma imagen');
+  // Cada pantalla tiene su propia imagen y su recorte: solo se muestra el marco de las que se eligieron (un banner puede ser solo para una pantalla).
+  const figuras = Object.fromEntries([...recortador.querySelectorAll('[data-recorte]')].map((figura) => [figura.dataset.recorte, figura]));
+  const mostrar = async () => {
+    const elegidas = { computadora: entradaPrincipal.files[0], celular: entradaCelular.files[0] };
+    if (!elegidas.computadora && !elegidas.celular) return ocultar();
+    recortador.hidden = false; // los marcos tienen que estar a la vista para medirse
+    for (const [clave, archivo] of Object.entries(elegidas)) {
+      figuras[clave].hidden = !archivo;
+      if (!archivo) marcos[clave].limpiar();
+      // Sin vista previa (el navegador no pudo mostrar la imagen) se envía entera, como siempre.
+      else if (!(await marcos[clave].cargar(archivo, archivo.name))) figuras[clave].hidden = true;
+    }
   };
-
-  entradaPrincipal.addEventListener('change', async () => {
-    const archivo = entradaPrincipal.files[0];
-    if (!archivo) return ocultar();
-    recortador.hidden = false; // el marco tiene que estar a la vista para medirse
-    if (!(await marcos.computadora.cargar(archivo))) return ocultar(); // sin vista previa se envía entera, como siempre
-    await cargarCelular();
-  });
-  entradaCelular.addEventListener('change', async () => {
-    if (!recortador.hidden) await cargarCelular();
-  });
+  entradaPrincipal.addEventListener('change', mostrar);
+  entradaCelular.addEventListener('change', mostrar);
 }
 
 // ---------- Claves: botón para mostrarlas u ocultarlas ----------
@@ -540,6 +690,17 @@ if (barraSeleccion) {
   const todos = document.querySelector('[data-seleccionar-todos]');
   const controlTodos = document.querySelector('[data-control-seleccion]');
   if (controlTodos) controlTodos.hidden = false;
+  // El porcentaje solo se pide con "Aplicar descuento"; sin JavaScript el campo se ve siempre.
+  const accion = barraSeleccion.querySelector('select[name="accion"]');
+  const porcentaje = barraSeleccion.querySelector('[data-porcentaje]');
+  if (accion && porcentaje) {
+    const mostrar = () => {
+      porcentaje.hidden = accion.value !== 'descuento';
+      porcentaje.required = accion.value === 'descuento';
+    };
+    accion.addEventListener('change', mostrar);
+    mostrar();
+  }
   const cuenta = barraSeleccion.querySelector('[data-cuenta-seleccion]');
   const actualizar = () => {
     const marcadas = casillas.filter((c) => c.checked).length;
@@ -589,6 +750,40 @@ for (const menu of document.querySelectorAll('[data-menu-acciones]')) {
     addEventListener('scroll', cerrar, { once: true, passive: true, capture: true });
     addEventListener('resize', cerrar, { once: true });
   });
+}
+
+// Ofertas: buscar entre los productos, elegir todos los que se ven y contar los elegidos.
+const listaOferta = document.querySelector('[data-oferta-lista]');
+if (listaOferta) {
+  const filas = [...listaOferta.children];
+  const cuenta = document.querySelector('[data-oferta-cuenta]');
+  const todos = document.querySelector('[data-oferta-marcar-todos]');
+  const sinResultados = document.querySelector('[data-oferta-vacio]');
+  const visibles = () => filas.filter((fila) => !fila.hidden);
+  const actualizar = () => {
+    cuenta.textContent = String(filas.filter((fila) => fila.querySelector('input').checked).length);
+    const delFiltro = visibles();
+    todos.checked = delFiltro.length > 0 && delFiltro.every((fila) => fila.querySelector('input').checked);
+  };
+  document.querySelector('[data-oferta-todos]').hidden = false;
+  document.querySelector('[data-oferta-buscar]').addEventListener('input', (evento) => {
+    const texto = evento.target.value.trim().toLowerCase();
+    for (const fila of filas) fila.hidden = Boolean(texto) && !fila.dataset.nombre.includes(texto);
+    sinResultados.hidden = visibles().length > 0;
+    actualizar();
+  });
+  todos.addEventListener('change', () => {
+    for (const fila of visibles()) fila.querySelector('input').checked = todos.checked;
+    actualizar();
+  });
+  listaOferta.addEventListener('change', actualizar);
+  actualizar();
+}
+
+// Los selectores que guardan al elegir (por ejemplo, a qué opción pertenece una foto): con JavaScript el botón sobra.
+for (const formulario of document.querySelectorAll('form[data-autoenviar]')) {
+  formulario.querySelector('[data-boton-autoenviar]')?.setAttribute('hidden', '');
+  formulario.querySelector('select')?.addEventListener('change', () => formulario.requestSubmit());
 }
 
 // Formularios que no se pueden mandar dos veces (por ejemplo, confirmar un borrado): se desactiva el botón al enviar.

@@ -287,7 +287,7 @@ test('casilla_clave_provisoria: el aviso real que arma la plataforma se conviert
   const mail = correrMail(enviados[0]);
   assert.equal(mail.valido, true, JSON.stringify(mail.errores));
   assert.equal(mail.destino, 'dueno@ejemplo.com');
-  assert.equal(mail.desde, 'VEZZA Shop <info@vezzadev.com>');
+  assert.equal(mail.desde, 'VEZZA Shop <info@vezza.shop>');
   assert.equal(mail.asunto, 'La contraseña provisoria de tu casilla · VEZZA Shop');
   const clave = avisos[1].clave;
   assert.ok(mail.html.includes(clave) && mail.text.includes(`Contraseña provisoria: ${clave}`), 'la contraseña va tal cual, en el HTML y en el texto');

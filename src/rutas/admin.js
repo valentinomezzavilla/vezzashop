@@ -6,7 +6,11 @@ import { urlPanel, urlPublicaDeTienda } from '../util/dominios.js';
 import { pedirRestablecer, leerRestablecer, restablecerClave } from '../restablecer-clave.js';
 import { crearLimite } from '../util/limite.js';
 import { rutasAdminTienda } from './admin-tienda.js';
+import { rutasAdminLote } from './admin-lote.js';
 import { rutasAdminPedidos } from './admin-pedidos.js';
+import { rutasAdminVenta } from './admin-venta.js';
+import { rutasAdminCampanas } from './admin-campanas.js';
+import { rutasAdminOfertas } from './admin-ofertas.js';
 import { rutasAdminSuscripcion } from './admin-suscripcion.js';
 import { rutasAdminMarca } from './admin-marca.js';
 import { rutasAdminDisenar } from './admin-disenar.js';
@@ -89,7 +93,7 @@ const regenerarSesion = (req) =>
 
 // servicios: las suscripciones con Mercado Pago (ver suscripciones.js); null si no están configuradas.
 // notificar: el aviso por mail a n8n (notificaciones.js), para los pedidos; sin N8N_WEBHOOK_URL no manda nada.
-export function rutasAdmin({ db, config, servicios = null, notificar = async () => false, notificarMaquetas = async () => false, notificarCasillas = async () => false, vidriera = null }) {
+export function rutasAdmin({ db, config, servicios = null, notificar = async () => false, notificarMaquetas = async () => false, notificarCasillas = async () => false, notificarCampanas = async () => false, vidriera = null }) {
   const router = express.Router();
   // permitirLinksLocales solo lo activan los tests (el servidor de fotos de prueba está en 127.0.0.1).
   const descargar = crearDescargador({ permitirDireccion: config.permitirLinksLocales ? () => true : esDireccionPublica });
@@ -171,6 +175,8 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
     const tienda = req.session.usuario ? await buscarTienda(db, req.session.usuario.tiendaId) : null;
     res.locals.urlMiTienda = tienda ? urlPublicaDeTienda(req, config, tienda) : null;
     res.locals.nombreTienda = tienda?.nombre ?? null;
+    // El logo de la tienda (el de Diseño) se muestra en el panel en lugar del ícono genérico; sin logo, queda el ícono.
+    res.locals.urlLogoTienda = tienda ? urlImagen(tienda.id, (await leerAjustes(db, tienda.id)).logo) : null;
     // Una tienda suspendida puede entrar a mirar su panel, pero no cambiar nada (ver más abajo).
     res.locals.suspendida = tienda?.estado === 'suspendida';
     res.locals.motivoSuspension = tienda?.motivoSuspension ?? '';
@@ -266,7 +272,11 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
 
   router.get('/', (req, res) => res.redirect('/admin/inicio'));
   router.use(rutasAdminTienda({ db, config, servicios, notificarCasillas }));
+  router.use(rutasAdminLote({ db, config }));
   router.use(rutasAdminPedidos({ db, config, notificar }));
+  router.use(rutasAdminVenta({ db, config, notificar }));
+  router.use(rutasAdminCampanas({ db, config, notificarCampanas }));
+  router.use(rutasAdminOfertas({ db }));
   router.use(rutasAdminSuscripcion({ db, config, servicios }));
   router.use(rutasAdminMarca({ db, config, notificarMaquetas }));
   router.use(rutasAdminDisenar({ db, config, vidriera }));
@@ -535,20 +545,22 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
       }
       const imagen = req.files?.imagen?.[0];
       const imagenMovil = req.files?.imagenMovil?.[0];
-      if (!imagen) return volverConError('Elegí la imagen del banner.');
+      if (!imagen && !imagenMovil) return volverConError('Elegí la imagen del banner (para PC, para celular o las dos).');
       const enlace = validarEnlace(req.body.enlace);
       if (enlace.error) return volverConError(`Link del banner: ${enlace.error}`);
       const textoAlternativo = String(req.body.textoAlternativo ?? '').trim().slice(0, 150);
 
       // El recortador del panel manda qué parte de cada imagen se ve en la tienda. Sin JavaScript no hay recortes y la imagen
-      // se guarda entera. Si hay recorte para el celular pero no se subió otra imagen, sale de la misma de la computadora.
+      // se guarda entera. Con una sola imagen, el banner es solo de esa pantalla; con las dos, es uno para las dos pantallas.
       const recorteComputadora = leerRecorte(req.body.recorteComputadora);
       const recorteCelular = leerRecorte(req.body.recorteCelular);
-      const archivoCelular = imagenMovil ?? (recorteCelular ? imagen : null);
+      const pantalla = imagen && imagenMovil ? 'todas' : imagen ? 'pc' : 'celular';
 
       const guardadas = [];
       try {
-        for (const [archivo, perfil, recorte] of [[imagen, 'banner', recorteComputadora], [archivoCelular, 'bannerMovil', recorteCelular]]) {
+        for (const [archivo, perfil, recorte] of imagen
+          ? [[imagen, 'banner', recorteComputadora], [imagenMovil, 'bannerMovil', recorteCelular]]
+          : [[imagenMovil, 'bannerMovil', recorteCelular]]) {
           if (archivo) guardadas.push(await guardarImagen(config.dirSubidas, tiendaId, archivo.buffer, { perfil, recorte }));
         }
       } catch (error) {
@@ -559,6 +571,7 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
       await agregarBanner(db, tiendaId, {
         imagen: guardadas[0],
         imagenMovil: guardadas[1] ?? null,
+        pantalla,
         enlace: enlace.valor,
         textoAlternativo,
       });

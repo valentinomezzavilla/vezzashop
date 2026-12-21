@@ -17,7 +17,7 @@
       <% if (p.stock === 0) { %><span class="etiqueta etiqueta-sin-stock">Sin stock</span>
       <% } else { %>
         <% if (off) { %><span class="etiqueta etiqueta-oferta">-<%= off %>%</span><% } %>
-        <% if (estadoStock(p.stock).clase === 'pocas') { %><span class="etiqueta etiqueta-pocas">¡Últimas!</span><% } %>
+        <% if (estadoStock(p.stock, p.avisarPocas).clase === 'pocas') { %><span class="etiqueta etiqueta-pocas">¡Últimas!</span><% } %>
       <% } %>
     </div>
     <div class="datos">

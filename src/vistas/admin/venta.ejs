@@ -1,0 +1,76 @@
+<%- include('../parciales/cabecera', { titulo: 'Punto de venta', extraJs: '/venta.js' }) %>
+<header class="encabezado">
+  <div>
+    <h1>Punto de venta</h1>
+    <p class="texto-suave">Para cuando vendés con atención al público. Cada venta descuenta el stock y queda en <a href="/admin/pedidos?filtro=mostrador">Pedidos</a>.</p>
+  </div>
+</header>
+
+<% if (ultima) { %>
+  <p class="aviso aviso-ok" role="status">
+    <%- icono('check', { tamano: 18 }) %>
+    <span>Venta #<%= ultima.numero %> registrada por <strong><%= formatearPrecio(ultima.total) %></strong>.
+      <a href="/admin/pedidos/<%= ultima.id %>/imprimir" target="_blank" rel="noopener">Imprimir comprobante</a> ·
+      <a href="/admin/pedidos/<%= ultima.id %>">Ver o anular</a></span>
+  </p>
+<% } %>
+
+<section class="caja-hoy" aria-label="Lo vendido hoy en el local">
+  <div><strong><%= formatearPrecio(hoy.total) %></strong> <span class="texto-suave">hoy · <%= plural(hoy.ventas, 'venta', 'ventas') %></span></div>
+  <% for (const f of hoy.porPago.filter((f) => f.ventas > 0)) { %>
+    <span class="pastilla"><%= f.titulo %> <%= formatearPrecio(f.total) %></span>
+  <% } %>
+</section>
+
+<div class="caja" data-caja data-csrf="<%= csrf %>">
+  <section class="tarjeta caja-buscar">
+    <label class="visualmente-oculto" for="caja-q">Buscar producto o escanear código</label>
+    <div class="buscador">
+      <%- icono('lupa', { tamano: 18 }) %>
+      <input id="caja-q" type="search" placeholder="Buscar por nombre o ID, o escaneá el código" autocomplete="off" autofocus>
+    </div>
+    <ul class="caja-resultados" data-resultados aria-live="polite"></ul>
+  </section>
+
+  <form class="tarjeta caja-carrito" data-carrito novalidate>
+    <h2>Venta</h2>
+    <p class="texto-suave" data-vacio>Todavía no agregaste productos.</p>
+    <ul class="caja-lineas" data-lineas></ul>
+
+    <div class="caja-total"><span>Total</span><strong data-total>$ 0,00</strong></div>
+    <p class="texto-suave caja-descuento-texto" data-descuento-texto hidden></p>
+
+    <fieldset class="caja-pagos">
+      <legend class="etiqueta">Forma de pago</legend>
+      <% formas.forEach((forma, n) => { %>
+        <label class="caja-pago"><input type="radio" name="pago" value="<%= forma.clave %>"<%= n === 0 ? ' checked' : '' %>><span><%= forma.titulo %></span></label>
+      <% }) %>
+    </fieldset>
+
+    <div class="campo">
+      <label for="caja-descuento">Descuento</label>
+      <div class="campo-con-sufijo">
+        <input id="caja-descuento" name="descuento" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="0">
+        <span class="sufijo">%</span>
+      </div>
+    </div>
+    <div class="campo">
+      <label for="caja-cliente">Cliente (opcional)</label>
+      <input id="caja-cliente" name="cliente" type="text" maxlength="100" autocomplete="off" placeholder="Consumidor final">
+    </div>
+
+    <div class="campo">
+      <label for="caja-email">Email (opcional)</label>
+      <input id="caja-email" name="email" type="email" maxlength="120" autocomplete="off" inputmode="email" placeholder="cliente@ejemplo.com">
+      <p class="ayuda">Si lo completás, le mandamos el comprobante por mail.</p>
+      <label class="casilla"><input type="checkbox" name="ofertas" value="1"> El cliente acepta recibir ofertas por mail</label>
+    </div>
+
+    <p class="aviso aviso-error" role="alert" data-error hidden></p>
+    <div class="acciones">
+      <button class="boton boton-grande" type="submit" data-cobrar disabled><%- icono('caja', { tamano: 18 }) %> Cobrar</button>
+      <button class="boton boton-secundario" type="button" data-vaciar>Vaciar</button>
+    </div>
+  </form>
+</div>
+<%- include('../parciales/pie') %>

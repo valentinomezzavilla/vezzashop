@@ -1,0 +1,371 @@
+{
+  "name": "VEZZA Shop · Campañas",
+  "nodes": [
+    {
+      "id": "d4a1b7c3-6e2f-4d8a-9b50-000000000001",
+      "name": "Qué hace este flujo",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -380
+      ],
+      "parameters": {
+        "content": "## VEZZA Shop · Campañas\nLo llama VEZZA Shop cuando una tienda envía una campaña de ofertas a sus suscriptores, o se manda una prueba (evento `campana`, ver `src/campanas.js` en el repo). Cada aviso trae un lote de hasta 25 destinatarios.\n\n1. **Pedido de VEZZA Shop**: recibe el aviso. El secreto lo valida el nodo (Header Auth).\n2. **Validar el pedido**: revisa todo (asunto, mail armado, destinatarios, adjuntos). Los adjuntos solo pueden ser links https de `/subidas/` de la plataforma.\n3. **Responder 202**: le contesta enseguida a la plataforma; el resto sigue por su cuenta.\n4. **Armar un mail por destinatario**: baja los adjuntos una sola vez y le pone a cada mail su propio link de baja. Si un adjunto no baja, el flujo falla antes de mandar nada.\n5. **Uno por uno** → **Enviar mail (Hostinger)** → **Pausa**: manda de a un mail, con una pausa para no pasarse del límite del correo. Si uno falla, sigue con los demás.\n6. Al terminar, si algún mail no salió, **Hubo mails que no salieron** hace fallar el flujo y avisa el flujo de errores.\n\nEl código de los dos nodos Code vive en el repo (`n8n/campanas-pedido.js` y `n8n/campanas-armar.js`) y este flujo se arma con `node scripts/armar-flujo-campanas.js`.",
+        "height": 340,
+        "width": 1100
+      }
+    },
+    {
+      "id": "d4a1b7c3-6e2f-4d8a-9b50-000000000002",
+      "name": "Pedido de VEZZA Shop",
+      "webhookId": "f3b8a2d6-9c41-4e7a-8d15-7a0c6e9b2f34",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        176
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vezza-shop-campanas",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "HrCioYqdRu6KDiM6",
+          "name": "VEZZA Shop · Secreto del webhook de cuentas"
+        }
+      }
+    },
+    {
+      "id": "d4a1b7c3-6e2f-4d8a-9b50-000000000003",
+      "name": "Validar el pedido",
+      "notes": "Why Code: valida el aviso (destinatarios, adjuntos, links, remitente sin saltos de línea); con nodos nativos serían más de cuatro. El código vive en el repo: n8n/campanas-pedido.js.",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        176
+      ],
+      "parameters": {
+        "jsCode": "// Valida el aviso \"campana\" que manda VEZZA Shop (src/campanas.js) antes de mandar nada. El secreto ya lo validó el nodo Webhook (Header Auth).\n// El mail ya viene armado por la plataforma (html y texto, con %%BAJA%% donde va el link de baja de cada uno): acá se revisa que todo sea razonable,\n// porque lo que se mande sale con el correo de VEZZA Shop. Los adjuntos solo pueden ser links https de /subidas/ de la plataforma.\nconst b = $input.first().json.body || {};\nconst clean = (v, max) => String(v ?? '').trim().slice(0, max);\n// Una sola línea (asunto, nombres): un salto de línea en un asunto o un remitente permitiría meter encabezados.\nconst linea = (v, max) => clean(v, max).replace(/\\s+/g, ' ');\nconst obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});\nconst esLink = (v) => /^https:\\/\\/[^\\s\"'<>]{4,300}$/.test(v);\nconst esEmail = (v) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(v) && v.length <= 120;\n\nconst MAX_DESTINATARIOS = 25; // el mismo LOTE de src/campanas.js\nconst MAX_ADJUNTOS = 3;\nconst REMITENTE = 'info@vezza.shop';\nconst CORREO = 'info@vezzadev.com';\n// Sin comillas, <>, comas ni saltos de línea: el nombre de la tienda va en el remitente.\nconst nombreParaRemitente = (s) => s.replace(/[\\r\\n\"<>,;:\\\\]/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, 60);\n\nconst errores = [];\nconst evento = clean(b.evento, 20);\nif (evento !== 'campana') errores.push('evento');\n\nconst campana = obj(b.campana);\nconst idCampana = Number.parseInt(campana.id, 10);\nif (!Number.isInteger(idCampana) || idCampana < 1) errores.push('campana');\nconst prueba = campana.prueba === true;\n\nconst asunto = linea(b.asunto, 170);\nif (asunto.length < 3) errores.push('asunto');\nconst html = typeof b.html === 'string' ? b.html : '';\nconst text = typeof b.text === 'string' ? b.text : '';\nif (!html || html.length > 200000) errores.push('html');\nif (!text || text.length > 50000) errores.push('text');\n\nconst tienda = obj(b.tienda);\nconst tiendaNombre = linea(tienda.nombre, 120);\nif (!tiendaNombre) errores.push('tienda');\nconst contacto = clean(tienda.email, 200).toLowerCase();\n\nconst adjuntos = (Array.isArray(b.adjuntos) ? b.adjuntos : []).slice(0, MAX_ADJUNTOS + 1).map((a) => ({ url: clean(obj(a).url, 400), nombre: clean(obj(a).nombre, 90) }));\nif (adjuntos.length > MAX_ADJUNTOS) errores.push('adjuntos');\nfor (const a of adjuntos) {\n  if (!esLink(a.url) || !/^https:\\/\\/[^/]+\\/subidas\\/\\d+\\/campanas\\/[\\w.-]+$/.test(a.url) || !/^[\\w.-]{1,90}$/.test(a.nombre)) errores.push('adjunto');\n}\n\nconst lista = Array.isArray(b.destinatarios) ? b.destinatarios : [];\nif (lista.length < 1 || lista.length > MAX_DESTINATARIOS) errores.push('destinatarios');\nconst destinatarios = lista.slice(0, MAX_DESTINATARIOS).map((d) => ({ email: clean(obj(d).email, 200).toLowerCase(), baja: clean(obj(d).baja, 300) }));\nfor (const d of destinatarios) {\n  if (!esEmail(d.email) || !esLink(d.baja)) errores.push('destinatario');\n}\n\nconst nombreRemitente = nombreParaRemitente(tiendaNombre);\nreturn [{\n  json: {\n    valido: errores.length === 0,\n    errores: [...new Set(errores)],\n    idCampana,\n    prueba,\n    asunto,\n    html,\n    text,\n    desde: nombreRemitente ? `${nombreRemitente} <${REMITENTE}>` : `VEZZA Shop <${REMITENTE}>`,\n    responderA: esEmail(contacto) ? contacto : CORREO,\n    adjuntos,\n    destinatarios,\n  },\n}];\n"
+      }
+    },
+    {
+      "id": "d4a1b7c3-6e2f-4d8a-9b50-000000000004",
+      "name": "¿Pedido válido?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        176
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.valido }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "d4a1b7c3-6e2f-4d8a-9b50-000000000005",
+      "name": "Responder 202",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        672,
+        80
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { recibido: true } }}",
+        "options": {
+          "responseCode": 202
+        }
+      }
+    },
+    {
+      "id": "d4a1b7c3-6e2f-4d8a-9b50-000000000006",
+      "name": "Responder error 400",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        672,
+        320
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, errors: $json.errores } }}",
+        "options": {
+          "responseCode": 400
+        }
+      }
+    },
+    {
+      "id": "d4a1b7c3-6e2f-4d8a-9b50-000000000007",
+      "name": "Armar un mail por destinatario",
+      "notes": "Why Code: baja los adjuntos una sola vez (this.helpers) y arma un item por destinatario con su link de baja; con nodos nativos habría que bajar cada archivo por cada destinatario. El código vive en el repo: n8n/campanas-armar.js.",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        80
+      ],
+      "parameters": {
+        "jsCode": "// Arma un mail por destinatario: baja los adjuntos una sola vez y los deja en cada item, y pone en cada mail su propio link de baja.\n// Si un adjunto no se puede bajar, el flujo falla (y avisa el flujo de errores) antes de mandar nada: no sale un mail sin el archivo que se prometía.\nconst p = $('Validar el pedido').first().json;\nconst esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst MIME = { pdf: 'application/pdf', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };\nconst MAX_BYTES = 6 * 1024 * 1024;\nconst MARCA_BAJA = '%%BAJA%%';\n\nconst binario = {};\nfor (const [n, adjunto] of p.adjuntos.entries()) {\n  const extension = adjunto.nombre.split('.').pop().toLowerCase();\n  if (!MIME[extension]) throw new Error(`El adjunto ${adjunto.nombre} no es de un tipo permitido`);\n  const datos = await this.helpers.httpRequest({ method: 'GET', url: adjunto.url, encoding: 'arraybuffer', returnFullResponse: false, timeout: 20000 });\n  const buffer = Buffer.from(datos);\n  if (buffer.length === 0 || buffer.length > MAX_BYTES) throw new Error(`El adjunto ${adjunto.nombre} llegó vacío o pesa de más`);\n  binario[`adjunto${n}`] = await this.helpers.prepareBinaryData(buffer, adjunto.nombre, MIME[extension]);\n}\nconst nombres = Object.keys(binario).join(',');\n\n// El link va con una función (no con un texto) para que un \"$&\" en la dirección no se tome como un patrón de reemplazo.\nreturn p.destinatarios.map((d) => ({\n  json: {\n    para: d.email,\n    asunto: p.asunto, // la plataforma ya le pone \"[Prueba]\" a las pruebas\n    html: p.html.replaceAll(MARCA_BAJA, () => esc(d.baja)),\n    text: p.text.replaceAll(MARCA_BAJA, () => d.baja),\n    desde: p.desde,\n    responderA: p.responderA,\n    adjuntos: nombres,\n  },\n  binary: binario,\n}));\n"
+      }
+    },
+    {
+      "id": "d4a1b7c3-6e2f-4d8a-9b50-000000000008",
+      "name": "Uno por uno",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1120,
+        80
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "id": "d4a1b7c3-6e2f-4d8a-9b50-000000000009",
+      "name": "Enviar mail (Hostinger)",
+      "notes": "Si un mail falla (después de reintentar) no corta el envío: sigue con el próximo, y \"¿Algún mail falló?\" avisa al final.",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1344,
+        176
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1500,
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "fromEmail": "={{ $json.desde }}",
+        "toEmail": "={{ $json.para }}",
+        "subject": "={{ $json.asunto }}",
+        "emailFormat": "both",
+        "text": "={{ $json.text }}",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false,
+          "replyTo": "={{ $json.responderA }}",
+          "fileAttachments": "={{ $json.adjuntos }}"
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "JjUCJZv3X8aPoEli",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "id": "d4a1b7c3-6e2f-4d8a-9b50-000000000010",
+      "name": "Pausa",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1568,
+        176
+      ],
+      "parameters": {
+        "amount": 2,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "d4a1b7c3-6e2f-4d8a-9b50-000000000011",
+      "name": "¿Algún mail falló?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        -40
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c2",
+              "leftValue": "={{ $input.all().filter((i) => i.json.error).length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "d4a1b7c3-6e2f-4d8a-9b50-000000000012",
+      "name": "Hubo mails que no salieron",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1568,
+        -40
+      ],
+      "parameters": {
+        "errorMessage": "={{ \"Campaña \" + $(\"Validar el pedido\").first().json.idCampana + \": \" + $input.all().filter((i) => i.json.error).length + \" mail(s) no salieron\" }}"
+      }
+    }
+  ],
+  "connections": {
+    "Pedido de VEZZA Shop": {
+      "main": [
+        [
+          {
+            "node": "Validar el pedido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar el pedido": {
+      "main": [
+        [
+          {
+            "node": "¿Pedido válido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Pedido válido?": {
+      "main": [
+        [
+          {
+            "node": "Responder 202",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder error 400",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder 202": {
+      "main": [
+        [
+          {
+            "node": "Armar un mail por destinatario",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar un mail por destinatario": {
+      "main": [
+        [
+          {
+            "node": "Uno por uno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Uno por uno": {
+      "main": [
+        [
+          {
+            "node": "¿Algún mail falló?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar mail (Hostinger)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar mail (Hostinger)": {
+      "main": [
+        [
+          {
+            "node": "Pausa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pausa": {
+      "main": [
+        [
+          {
+            "node": "Uno por uno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Algún mail falló?": {
+      "main": [
+        [
+          {
+            "node": "Hubo mails que no salieron",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "executionTimeout": 900,
+    "errorWorkflow": "uvPis6hStR8EmYoX",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  }
+}

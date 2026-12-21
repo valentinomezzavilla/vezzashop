@@ -1,5 +1,6 @@
 // Consultas de la vidriera pública. Solo muestran productos visibles y con al menos una variante.
 import { slugificar } from './util/slug.js';
+import { opcionesDeProducto, valorDeFoto } from './productos.js';
 
 // Árbol de categorías de la tienda, sin las que no tienen productos visibles (ni ellas ni sus hijas).
 // Con `sinStock: 'ocultar'` (ajuste de la tienda) los productos sin stock no cuentan: una categoría que solo tiene de esos no se muestra.
@@ -61,11 +62,12 @@ const escaparLike = (texto) => texto.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 // Arma el SELECT de productos visibles con todos los filtros posibles. Devuelve { sql, parametros }.
 //  - categoriaId: esa categoría y sus subcategorías. categoriaIds: cualquiera de esas (sin subcategorías).
+//  - productoIds: solo esos productos (los de una oferta).
 //  - busqueda: cada palabra tiene que aparecer en el nombre, la marca o algún ID. Sin importar tildes.
 //  - conStock, enOferta, precioMin/precioMax (centavos, sobre el precio final más bajo), excluirSlug.
 //  - sinStock: el ajuste de la tienda; con 'ocultar' los productos sin stock no salen (igual que conStock).
 function consultaVisibles(tiendaId, opciones) {
-  const { categoriaId = null, categoriaIds = null, soloDestacados = false, busqueda = '', excluirSlug = null } = opciones;
+  const { categoriaId = null, categoriaIds = null, productoIds = null, soloDestacados = false, busqueda = '', excluirSlug = null } = opciones;
   const { conStock = false, enOferta = false, precioMin = null, precioMax = null, sinStock = 'mostrar' } = opciones;
   const donde = ['p.tienda_id = ?', 'p.visible = 1'];
   const parametros = [tiendaId];
@@ -85,6 +87,10 @@ function consultaVisibles(tiendaId, opciones) {
   if (categoriaIds) {
     donde.push(`p.id IN (SELECT producto_id FROM producto_categorias WHERE categoria_id IN (${categoriaIds.map(() => '?').join(', ') || 'NULL'}))`);
     parametros.push(...categoriaIds);
+  }
+  if (productoIds) {
+    donde.push('p.id = ANY(?)');
+    parametros.push(productoIds);
   }
   for (const palabra of busqueda.split(/\s+/).map(slugificar).filter(Boolean).slice(0, 6)) {
     const patron = `%${escaparLike(palabra)}%`;
@@ -106,7 +112,7 @@ function consultaVisibles(tiendaId, opciones) {
   }
 
   return {
-    sql: `SELECT p.id, p.slug, p.nombre, p.marca, p.destacado, ${FOTO_EN(0)} AS foto, ${FOTO_EN(1)} AS "fotoAlternativa",
+    sql: `SELECT p.id, p.slug, p.nombre, p.marca, p.destacado, p.avisar_pocas = 1 AS "avisarPocas", ${FOTO_EN(0)} AS foto, ${FOTO_EN(1)} AS "fotoAlternativa",
                  min(coalesce(v.precio_promocional_centavos, v.precio_centavos)) AS "precioDesde",
                  max(coalesce(v.precio_promocional_centavos, v.precio_centavos)) AS "precioHasta",
                  min(v.precio_centavos) AS "precioLista",
@@ -156,8 +162,8 @@ export async function productosRelacionados(db, tiendaId, { slug, categoriaIds, 
   return [...mismas, ...otros].slice(0, limite);
 }
 
-// Datos frescos de las variantes del carrito (solo de productos visibles). Las que ya no existen no vuelven.
-export async function variantesParaCarrito(db, tiendaId, ids) {
+// Datos frescos de las variantes del carrito (solo de productos visibles, salvo con `ocultos`: la venta en el local vende todo). Las que ya no existen no vuelven.
+export async function variantesParaCarrito(db, tiendaId, ids, { ocultos = false } = {}) {
   if (ids.length === 0) return [];
   return (await db
     .prepare(
@@ -165,9 +171,9 @@ export async function variantesParaCarrito(db, tiendaId, ids) {
               v.valor1, v.valor2, v.valor3, p.atributo1, p.atributo2, p.atributo3, p.nombre, p.slug,
               (SELECT archivo FROM producto_fotos f WHERE f.producto_id = p.id ORDER BY f.orden, f.id LIMIT 1) AS foto
        FROM variantes v JOIN productos p ON p.id = v.producto_id
-       WHERE v.tienda_id = ? AND p.visible = 1 AND v.id_producto IN (${ids.map(() => '?').join(', ')})`,
+       WHERE v.tienda_id = ? AND (p.visible = 1 OR ?) AND v.id_producto IN (${ids.map(() => '?').join(', ')})`,
     )
-    .all(tiendaId, ...ids))
+    .all(tiendaId, ocultos, ...ids))
     .map((v) => ({
       idProducto: v.idProducto,
       stock: v.stock,
@@ -187,7 +193,7 @@ export async function variantesParaCarrito(db, tiendaId, ids) {
 export async function productoVisible(db, tiendaId, slug) {
   const producto = await db
     .prepare(
-      `SELECT id, slug, nombre, descripcion, marca, atributo1, atributo2, atributo3
+      `SELECT id, slug, nombre, descripcion, marca, avisar_pocas = 1 AS "avisarPocas", atributo1, atributo2, atributo3
        FROM productos WHERE tienda_id = ? AND slug = ? AND visible = 1`,
     )
     .get(tiendaId, slug);
@@ -215,19 +221,22 @@ export async function productoVisible(db, tiendaId, slug) {
     .all(producto.id))
     .map((f) => f.id);
 
-  const fotos = (await db
-    .prepare('SELECT archivo FROM producto_fotos WHERE producto_id = ? ORDER BY orden, id')
-    .all(producto.id))
-    .map((f) => f.archivo);
+  const filasDeFotos = await db.prepare('SELECT archivo, valor FROM producto_fotos WHERE producto_id = ? ORDER BY orden, id').all(producto.id);
+  const fotos = filasDeFotos.map((f) => f.archivo);
+  // A qué opción de las variantes pertenece cada foto (null: es general). Una opción que ya no existe cuenta como general.
+  const opciones = opcionesDeProducto(atributos, variantes);
+  const fotosValores = filasDeFotos.map((f) => valorDeFoto(f.valor, opciones));
 
   return {
     slug: producto.slug,
     nombre: producto.nombre,
     descripcion: producto.descripcion,
     marca: producto.marca,
+    avisarPocas: producto.avisarPocas,
     atributos,
     variantes,
     categoriaIds,
     fotos,
+    fotosValores,
   };
 }

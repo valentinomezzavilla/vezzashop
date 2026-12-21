@@ -49,8 +49,8 @@ export function leerItems(campos) {
 
 // Las líneas del carrito con los precios y el stock de ahora. Lo que ya no está o no tiene stock suficiente
 // se ajusta, y se avisa qué cambió.
-export async function lineasDelCarrito(db, tiendaId, items) {
-  const porId = new Map((await variantesParaCarrito(db, tiendaId, items.map((i) => i.idProducto))).map((v) => [v.idProducto, v]));
+export async function lineasDelCarrito(db, tiendaId, items, { ocultos = false } = {}) {
+  const porId = new Map((await variantesParaCarrito(db, tiendaId, items.map((i) => i.idProducto), { ocultos })).map((v) => [v.idProducto, v]));
   const lineas = [];
   const cambios = [];
   for (const item of items) {
@@ -114,6 +114,7 @@ export function validarCheckout(campos, { entregas, pagos }) {
   valores.notas = String(campos.notas ?? '').trim().slice(0, CAMPOS_TEXTO.notas);
   valores.entrega = String(campos.entrega ?? '');
   valores.pago = String(campos.pago ?? '');
+  valores.ofertas = campos.ofertas === '1' ? '1' : ''; // si quiere recibir ofertas por mail (ver suscriptores.js)
   const errores = {};
 
   if (valores.nombre.length < 3) errores.nombre = 'Escribí tu nombre y apellido';
@@ -165,7 +166,9 @@ export function crearPedido(db, tiendaId, items, datos) {
     // Un pedido por vez en cada tienda: el número sale de max(numero) + 1, y dos pedidos simultáneos leerían el mismo.
     // El candado se suelta solo al terminar la transacción. El stock no lo necesita: el UPDATE de abajo es atómico.
     await tx.prepare('SELECT pg_advisory_xact_lock(?, ?)').get(CANDADO_PEDIDOS, tiendaId);
-    const { lineas, cambios } = await lineasDelCarrito(tx, tiendaId, items);
+    // Una venta en el local (ver venta-mostrador.js) sale ya entregada, y puede incluir productos ocultos de la tienda.
+    const mostrador = datos.origen === 'mostrador';
+    const { lineas, cambios } = await lineasDelCarrito(tx, tiendaId, items, { ocultos: mostrador });
     if (cambios.length > 0) throw new ErrorDeStock(cambios);
     if (lineas.length === 0) throw new ErrorDeStock(['Tu carrito está vacío.']);
 
@@ -186,8 +189,8 @@ export function crearPedido(db, tiendaId, items, datos) {
         `INSERT INTO pedidos (tienda_id, numero, token, cliente_nombre, cliente_telefono, cliente_email,
            entrega_tipo, entrega_nombre, entrega_descripcion,
            direccion_calle, direccion_piso, direccion_ciudad, direccion_provincia, direccion_cp, direccion_referencias,
-           pago, notas, subtotal_centavos, descuento_porcentaje, descuento_centavos, envio_centavos, total_centavos)
-         VALUES (?, (SELECT coalesce(max(numero), 0) + 1 FROM pedidos WHERE tienda_id = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           pago, notas, subtotal_centavos, descuento_porcentaje, descuento_centavos, envio_centavos, total_centavos, origen, estado)
+         VALUES (?, (SELECT coalesce(max(numero), 0) + 1 FROM pedidos WHERE tienda_id = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          RETURNING id, numero, token`,
       )
       .get(
@@ -195,19 +198,20 @@ export function crearPedido(db, tiendaId, items, datos) {
         entrega.tipo, entrega.nombre, entrega.descripcion,
         direccion.calle, direccion.piso, direccion.ciudad, direccion.provincia, direccion.cp, direccion.referencias,
         datos.pago.clave, datos.notas, totales.subtotal, totales.descuentoPorcentaje, totales.descuento, totales.envio, totales.total,
+        mostrador ? 'mostrador' : 'tienda', mostrador ? 'entregado' : 'nuevo',
       );
     const insertarItem = tx.prepare(
       'INSERT INTO pedido_items (pedido_id, id_producto, nombre, detalle, slug, precio_centavos, cantidad) VALUES (?, ?, ?, ?, ?, ?, ?)',
     );
     for (const l of lineas) await insertarItem.run(pedido.id, l.idProducto, l.nombre, l.detalle, l.slug, l.precio, l.cantidad);
-    await registrarEvento(tx, pedido.id, { paso: 'recibido', titulo: 'Recibimos tu pedido' });
+    await registrarEvento(tx, pedido.id, mostrador ? { paso: 'entregado', titulo: 'Venta en el local' } : { paso: 'recibido', titulo: 'Recibimos tu pedido' });
     return { id: pedido.id, numero: pedido.numero, token: pedido.token };
   });
 }
 
 // ---------- Lectura ----------
 
-const SELECCION_PEDIDO = `SELECT id, numero, token, estado, creado_en AS "creadoEn", actualizado_en AS "actualizadoEn",
+const SELECCION_PEDIDO = `SELECT id, numero, token, estado, origen, creado_en AS "creadoEn", actualizado_en AS "actualizadoEn",
   cliente_nombre, cliente_telefono, cliente_email, entrega_tipo, entrega_nombre, entrega_descripcion,
   direccion_calle, direccion_piso, direccion_ciudad, direccion_provincia, direccion_cp, direccion_referencias,
   pago, notas, subtotal_centavos AS subtotal, descuento_porcentaje AS "descuentoPorcentaje", descuento_centavos AS descuento,
@@ -223,6 +227,7 @@ function filaAPedido(f) {
     numero: f.numero,
     token: f.token,
     estado: f.estado,
+    origen: f.origen,
     creadoEn: f.creadoEn,
     actualizadoEn: f.actualizadoEn,
     cliente: { nombre: f.cliente_nombre, telefono: f.cliente_telefono, email: f.cliente_email },
@@ -290,6 +295,7 @@ export const FILTROS_PEDIDOS = {
   pagado: { titulo: 'Pagados', donde: "estado = 'pagado'" },
   enviado: { titulo: 'Enviados', donde: "estado = 'enviado'" },
   entregado: { titulo: 'Entregados', donde: "estado = 'entregado'" },
+  mostrador: { titulo: 'En el local', donde: "origen = 'mostrador'" },
   cancelado: { titulo: 'Cancelados', donde: "estado = 'cancelado'" },
   todos: { titulo: 'Todos', donde: 'true' },
 };
@@ -358,7 +364,7 @@ export function cancelarPedido(db, tiendaId, id) {
     const cancelado = (await tx
       .prepare(
         `UPDATE pedidos SET estado = 'cancelado', actualizado_en = ahora()
-         WHERE tienda_id = ? AND id = ? AND estado NOT IN ('cancelado', 'entregado')`,
+         WHERE tienda_id = ? AND id = ? AND (estado = 'nuevo' OR estado = 'pagado' OR estado = 'enviado' OR origen = 'mostrador' AND estado = 'entregado')`,
       )
       .run(tiendaId, id)).changes > 0;
     if (!cancelado) return false;
@@ -400,8 +406,8 @@ export function siguientePaso(pedido) {
 export const tituloVisible = (pedido) =>
   pedido.estado !== 'cancelado' && pedido.despacho.estado ? ESTADOS_ENVIO[pedido.despacho.estado].titulo : tituloEstado(pedido.estado, pedido.entrega.tipo);
 
-// Un pedido se puede cancelar mientras no esté entregado ni cancelado.
-export const sePuedeCancelar = (pedido) => pedido.estado !== 'cancelado' && pedido.estado !== 'entregado';
+// Un pedido se puede cancelar mientras no esté entregado ni cancelado; una venta del local (que nace entregada), mientras no se anule.
+export const sePuedeCancelar = (pedido) => pedido.estado !== 'cancelado' && (pedido.estado !== 'entregado' || pedido.origen === 'mostrador');
 
 // Número para wa.me a partir de lo que escribió el cliente: "351 15-123 4567" -> "5493511234567" (lo mejor posible).
 export function telefonoParaWhatsapp(telefono) {

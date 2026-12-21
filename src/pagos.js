@@ -19,6 +19,8 @@ export const FORMAS_DE_PAGO = {
   transferencia: { titulo: 'Transferencia bancaria', corto: 'Transferencia' },
   efectivo: { titulo: 'Efectivo', corto: 'Efectivo' },
   mercadopago: { titulo: 'Mercado Pago', corto: 'Mercado Pago' },
+  // Solo para las ventas en el local (ver venta-mostrador.js): no es una opción del checkout.
+  tarjeta: { titulo: 'Tarjeta (posnet)', corto: 'Tarjeta' },
 };
 export const esFormaDePago = (valor) => typeof valor === 'string' && Object.hasOwn(FORMAS_DE_PAGO, valor);
 

@@ -1,0 +1,10 @@
+<% if (!envioActivo) { %>
+  <p class="aviso aviso-info" role="status">
+    <%- icono('alerta', { tamano: 18 }) %>
+    <span>El envío de campañas todavía no está activado en la plataforma: podés redactarlas, pero no enviarlas.</span>
+  </p>
+<% } %>
+<nav class="pestanias" aria-label="Campañas">
+  <a href="/admin/campanas"<%- seccion === 'campanas' ? ' class="activa" aria-current="page"' : '' %>>Campañas</a>
+  <a href="/admin/campanas/suscriptores"<%- seccion === 'suscriptores' ? ' class="activa" aria-current="page"' : '' %>>Suscriptores <span class="pestania-cuenta"><%= activos %></span></a>
+</nav>

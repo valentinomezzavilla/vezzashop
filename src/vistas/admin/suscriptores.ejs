@@ -1,0 +1,44 @@
+<%- include('../parciales/cabecera', { titulo: 'Suscriptores' }) %>
+<header class="encabezado">
+  <div>
+    <h1>Suscriptores</h1>
+    <p class="texto-suave">Quienes aceptaron recibir ofertas por mail: <%= plural(activos, 'activo', 'activos') %>. Se suman desde la caja, al comprar y desde el formulario del pie de tu tienda.</p>
+  </div>
+</header>
+<%- include('../parciales/campanas-pestanas') %>
+
+<% if (suscriptores.length === 0) { %>
+  <section class="tarjeta estado-vacio">
+    <div class="estado-vacio-icono" aria-hidden="true"><%- icono('mail', { tamano: 28 }) %></div>
+    <h2>Todavía no tenés suscriptores</h2>
+    <p class="texto-suave">Cuando alguien deje su mail y acepte recibir ofertas (en la caja, al comprar o en el pie de tu tienda), aparece acá.</p>
+  </section>
+<% } else { %>
+  <div class="tabla-contenedor">
+    <table class="tabla">
+      <thead>
+        <tr><th scope="col">Email</th><th scope="col">Nombre</th><th scope="col">Cómo se sumó</th><th scope="col">Desde</th><th scope="col">Estado</th><th scope="col"><span class="visualmente-oculto">Acciones</span></th></tr>
+      </thead>
+      <tbody>
+        <% for (const s of suscriptores) { %>
+          <tr>
+            <td><%= s.email %></td>
+            <td><%= s.nombre || '—' %></td>
+            <td><%= s.origenTexto %></td>
+            <td><%= s.fecha %></td>
+            <td><span class="pastilla"><%= s.bajaEn ? 'De baja' : 'Activo' %></span></td>
+            <td>
+              <% if (!s.bajaEn) { %>
+                <form method="post" action="/admin/campanas/suscriptores/<%= s.id %>/baja">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <button class="boton boton-fantasma boton-chico" type="submit">Dar de baja</button>
+                </form>
+              <% } %>
+            </td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+<%- include('../parciales/pie') %>

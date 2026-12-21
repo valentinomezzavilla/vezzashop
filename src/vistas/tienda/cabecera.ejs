@@ -55,13 +55,15 @@
 <% } %>
 <%# Las categorías del menú de arriba son las que la tienda eligió en Diseño; el pie las muestra todas. %>
 <% const enMenu = categorias.filter((c) => c.enMenu) %>
+<% const botonesOferta = typeof ofertasMenu === 'undefined' ? [] : ofertasMenu %>
+<% const hayMenu = enMenu.length > 0 || botonesOferta.length > 0 %>
 <header class="cabecera" data-menu="<%= ajustes.menuEstilo %>">
   <div class="cabecera-interior">
     <a class="marca" href="/" aria-label="<%= tienda.nombre %>, inicio">
       <% if (urlLogo) { %><img class="logo" src="<%= urlLogo %>" alt="<%= tienda.nombre %>"<%- medidasLogo ? ` width="${medidasLogo.ancho}" height="${medidasLogo.alto}"` : '' %> decoding="async"><% } else { %><%= tienda.nombre %><% } %>
     </a>
 
-    <% if (enMenu.length) { %>
+    <% if (hayMenu) { %>
       <nav class="navegacion" aria-label="Categorías" data-navegacion>
         <ul class="navegacion-lista">
           <% for (const categoria of enMenu) { %>
@@ -75,6 +77,9 @@
               <% } %>
             </li>
           <% } %>
+          <% for (const oferta of botonesOferta) { %>
+            <li class="navegacion-item navegacion-oferta"><a href="/oferta/<%= oferta.slug %>"><%= oferta.nombre %></a></li>
+          <% } %>
         </ul>
       </nav>
     <% } %>
@@ -87,7 +92,7 @@
           <span class="contador-carrito" data-contador-carrito hidden>0</span>
         </button>
       <% } %>
-      <% if (enMenu.length) { %>
+      <% if (hayMenu) { %>
         <details class="menu-movil" data-menu-movil>
           <summary class="boton-icono" aria-label="Abrir el menú"><%- icono('menu', { tamano: 22 }) %></summary>
           <nav class="menu-movil-panel" aria-label="Categorías">
@@ -97,6 +102,9 @@
               <% for (const hija of categoria.hijas) { %>
                 <a class="menu-movil-subcategoria" href="<%= urlCategoria(hija) %>"><%= hija.nombre %></a>
               <% } %>
+            <% } %>
+            <% for (const oferta of botonesOferta) { %>
+              <a class="menu-movil-categoria menu-movil-oferta" href="/oferta/<%= oferta.slug %>"><%= oferta.nombre %></a>
             <% } %>
           </nav>
         </details>

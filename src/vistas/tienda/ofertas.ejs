@@ -1,0 +1,11 @@
+<%- include('cabecera', { titulo }) %>
+<section class="estado-vacio">
+  <div class="estado-vacio-icono" aria-hidden="true"><%- icono('mail', { tamano: 28 }) %></div>
+  <h1><%= encabezado %></h1>
+  <p><%= texto %></p>
+  <% if (baja) { %>
+    <form method="post" action="/baja/<%= baja %>"><button class="boton" type="submit">Sí, darme de baja</button></form>
+  <% } %>
+  <a class="boton boton-secundario" href="/">Volver a la tienda</a>
+</section>
+<%- include('pie') %>

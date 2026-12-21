@@ -354,18 +354,18 @@ export const valorCuota = (centavos, cuotas) => Math.round(centavos / cuotas);
 export function listarBanners(db, tiendaId) {
   return db
     .prepare(
-      `SELECT id, imagen, imagen_movil AS "imagenMovil", enlace, texto_alternativo AS "textoAlternativo"
+      `SELECT id, imagen, imagen_movil AS "imagenMovil", pantalla, enlace, texto_alternativo AS "textoAlternativo"
        FROM banners WHERE tienda_id = ? ORDER BY orden, id`,
     )
     .all(tiendaId);
 }
 
-// Devuelve el id del banner nuevo.
-export async function agregarBanner(db, tiendaId, { imagen, imagenMovil, enlace, textoAlternativo }) {
+// `pantalla`: 'pc' (solo se ve en la computadora), 'celular' (solo en el celular) o 'todas' (en las dos; con `imagenMovil` el celular usa otra imagen). Devuelve el id del banner nuevo.
+export async function agregarBanner(db, tiendaId, { imagen, imagenMovil = null, pantalla = 'todas', enlace, textoAlternativo }) {
   const { rows } = await db.prepare(
-    `INSERT INTO banners (tienda_id, imagen, imagen_movil, enlace, texto_alternativo, orden)
-     VALUES (?, ?, ?, ?, ?, (SELECT coalesce(max(orden), 0) + 1 FROM banners WHERE tienda_id = ?)) RETURNING id`,
-  ).run(tiendaId, imagen, imagenMovil, enlace, textoAlternativo, tiendaId);
+    `INSERT INTO banners (tienda_id, imagen, imagen_movil, pantalla, enlace, texto_alternativo, orden)
+     VALUES (?, ?, ?, ?, ?, ?, (SELECT coalesce(max(orden), 0) + 1 FROM banners WHERE tienda_id = ?)) RETURNING id`,
+  ).run(tiendaId, imagen, imagenMovil, pantalla, enlace, textoAlternativo, tiendaId);
   return rows[0].id;
 }
 

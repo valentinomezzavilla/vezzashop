@@ -402,7 +402,7 @@
             <img src="<%= banner.urlImagen %>" alt="">
             <div class="banner-datos">
               <strong><%= banner.textoAlternativo || `Banner ${n + 1}` %></strong>
-              <span class="ayuda"><%= banner.enlace ? `Lleva a ${banner.enlace}` : 'Sin link' %><%= banner.imagenMovil ? ' · con imagen para celular' : '' %></span>
+              <span class="ayuda"><%= banner.enlace ? `Lleva a ${banner.enlace}` : 'Sin link' %><%= banner.pantalla === 'pc' ? ' · solo en PC' : banner.pantalla === 'celular' ? ' · solo en celular' : banner.imagenMovil ? ' · con imagen para celular' : '' %></span>
             </div>
             <div class="banner-acciones">
               <% for (const [accion, nombreIcono, etiqueta, deshabilitado] of [
@@ -432,25 +432,25 @@
       <form method="post" action="/admin/diseno/banners" enctype="multipart/form-data" class="agregar-banner">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <h3>Agregar un banner</h3>
-        <p class="ayuda">En tu tienda el banner se ve <strong>panorámico en la computadora</strong> y <strong>cuadrado en el celular</strong>. Al elegir la imagen vas a poder acomodar cada recorte y ver cómo queda antes de agregarlo.</p>
+        <p class="ayuda">En tu tienda el banner se ve <strong>panorámico en la computadora</strong> y <strong>cuadrado en el celular</strong>. Subí una sola imagen y el banner aparece solo en esa pantalla; si subís las dos, es un único banner con una imagen para cada pantalla. Al elegir cada imagen vas a poder acomodar su recorte y ver cómo queda antes de agregarlo.</p>
         <div class="ajuste-campos-dos">
           <div class="campo">
-            <span class="etiqueta">Imagen del banner</span>
+            <span class="etiqueta">Banner para PC</span>
             <label class="zona-archivo zona-archivo-chica" data-vista="banner">
               <%- icono('imagen', { tamano: 24 }) %>
-              <span class="zona-archivo-texto" data-nombre-archivo>Elegir imagen</span>
-              <input class="visualmente-oculto" type="file" name="imagen" accept="image/png,image/jpeg,image/webp" required data-previsualizar="banner">
+              <span class="zona-archivo-texto" data-nombre-archivo>Subir para PC</span>
+              <input class="visualmente-oculto" type="file" name="imagen" accept="image/png,image/jpeg,image/webp" data-previsualizar="banner">
             </label>
-            <span class="ayuda">Idealmente de <%= computadora.pixelesIdeales[0] %> × <%= computadora.pixelesIdeales[1] %> px. JPG, PNG o WEBP.</span>
+            <span class="ayuda">Idealmente de <%= computadora.pixelesIdeales[0] %> × <%= computadora.pixelesIdeales[1] %> px. JPG, PNG o WEBP. Se ve solo en la computadora.</span>
           </div>
           <div class="campo">
-            <span class="etiqueta">Otra imagen para celular <span class="opcional">(opcional)</span></span>
+            <span class="etiqueta">Banner para celular</span>
             <label class="zona-archivo zona-archivo-chica" data-vista="banner-movil">
               <%- icono('imagen', { tamano: 24 }) %>
-              <span class="zona-archivo-texto" data-nombre-archivo>Elegir imagen</span>
+              <span class="zona-archivo-texto" data-nombre-archivo>Subir para celular</span>
               <input class="visualmente-oculto" type="file" name="imagenMovil" accept="image/png,image/jpeg,image/webp" data-previsualizar="banner-movil">
             </label>
-            <span class="ayuda">Si no la subís, el celular usa la misma imagen con su propio recorte.</span>
+            <span class="ayuda">Idealmente de <%= celular.pixelesIdeales[0] %> × <%= celular.pixelesIdeales[1] %> px. Se ve solo en el celular.</span>
           </div>
         </div>
 
@@ -466,7 +466,7 @@
                       style="--proporcion: <%= p.ancho %> / <%= p.alto %>; --ancho-real: <%= clave === 'celular' ? 390 : 1240 %>">
                 <figcaption>
                   <strong><%= titulo %></strong>
-                  <span class="ayuda" data-origen><%= clave === 'celular' ? 'Con la misma imagen' : '' %></span>
+                  <span class="ayuda" data-origen></span>
                 </figcaption>
                 <div class="recorte-marco" data-marco tabindex="0" role="group" aria-label="Recorte para <%= clave === 'celular' ? 'celular' : 'computadora' %>" aria-describedby="ayuda-recorte">
                   <img alt="" draggable="false">

@@ -1,0 +1,32 @@
+<%- include('../parciales/cabecera', { titulo: 'Ofertas' }) %>
+<header class="encabezado">
+  <div>
+    <h1>Ofertas</h1>
+    <p class="texto-suave">Un descuento en porcentaje para los productos que elijas. Cada oferta tiene su propio botón en el menú de la tienda, aparte de las categorías.</p>
+  </div>
+  <a class="boton" href="/admin/ofertas/nueva"><%- icono('mas', { tamano: 18 }) %> Nueva oferta</a>
+</header>
+
+<% if (!ofertas.length) { %>
+  <section class="tarjeta estado-vacio">
+    <div class="estado-vacio-icono" aria-hidden="true"><%- icono('etiqueta', { tamano: 28 }) %></div>
+    <h2>Todavía no creaste ofertas</h2>
+    <p class="texto-suave">Por ejemplo "Hot Sale" con 20% en los productos que quieras. Se ve como un botón en el menú de tu tienda.</p>
+    <div class="acciones"><a class="boton" href="/admin/ofertas/nueva"><%- icono('mas', { tamano: 18 }) %> Crear una oferta</a></div>
+  </section>
+<% } else { %>
+  <section class="tarjeta seccion-editor">
+    <ul class="lista-ofertas">
+      <% for (const o of ofertas) { %>
+        <li class="oferta-fila">
+          <a class="oferta-nombre" href="/admin/ofertas/<%= o.id %>"><%- icono('etiqueta', { tamano: 16 }) %> <%= o.nombre %></a>
+          <span class="oferta-porcentaje"><%= o.porcentaje %>% off</span>
+          <span class="ayuda"><%= o.productos %> producto<%= o.productos === 1 ? '' : 's' %></span>
+          <span class="oferta-estado <%= o.activa ? 'oferta-activa' : 'oferta-inactiva' %>"><%= o.activa ? 'Activa' : 'Desactivada' %></span>
+          <a class="boton boton-secundario boton-chico" href="/admin/ofertas/<%= o.id %>">Editar</a>
+        </li>
+      <% } %>
+    </ul>
+  </section>
+<% } %>
+<%- include('../parciales/pie') %>

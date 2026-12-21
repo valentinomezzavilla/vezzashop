@@ -10,7 +10,7 @@ import { leerMarca } from '../marca.js';
 import { agregarBanner, borrarBanner, cambiarImagenMovil, leerAjustes, listarBanners, moverBanner, validarEnlace } from '../diseno.js';
 import { ampliarPlan, limitesDeTienda } from '../limites.js';
 import { planDeDiseno } from '../plataforma.js';
-import { ErrorDeImagen, TAMANO_MAXIMO_IMAGEN, borrarImagen, guardarImagen, urlImagen, urlMiniatura } from '../imagenes.js';
+import { ErrorDeImagen, TAMANO_MAXIMO_IMAGEN, PROPORCION_BANNER, borrarImagen, guardarImagen, urlImagen, urlMiniatura } from '../imagenes.js';
 import { BLOQUES, MAX_BLOQUES, RECETAS, SECCIONES, ZONA_HORARIA, categoriasDeBloques, imagenesDeBloque, imagenesDeBloques, normalizarBloques, validarColoresDeBloques } from '../portada.js';
 import { paletasParaElEditor, plantillasParaElEditor } from '../plantillas-diseno.js';
 import { aplanar, arbolCategoriasAdmin } from '../categorias.js';
@@ -48,7 +48,7 @@ async function categoriasAjenas(db, tiendaId, bloques) {
 
 // Los banners de la tienda como los necesita el editor: dónde está su imagen (y la de celular, si tiene otra), a dónde llevan y su texto.
 const bannersParaElEditor = (tiendaId, banners) =>
-  banners.map((b) => ({ id: b.id, url: urlImagen(tiendaId, b.imagen), urlMovil: urlImagen(tiendaId, b.imagenMovil), enlace: b.enlace, textoAlternativo: b.textoAlternativo }));
+  banners.map((b) => ({ id: b.id, url: urlImagen(tiendaId, b.imagen), urlMovil: urlImagen(tiendaId, b.imagenMovil), pantalla: b.pantalla, enlace: b.enlace, textoAlternativo: b.textoAlternativo }));
 
 // Un JSON que llegó en un campo de un formulario: lo que sea que haya adentro, o undefined si no se puede leer.
 function leerJson(texto) {
@@ -67,14 +67,19 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
   const router = express.Router();
   const recibirImagen = multer({ storage: multer.memoryStorage(), limits: { fileSize: TAMANO_MAXIMO_IMAGEN, files: 1 } }).single('imagen');
 
-  // Corre multer con una imagen y, si es muy grande o viene mal, responde JSON con el error (los pedidos del editor son de JavaScript, no de formularios).
-  const imagenes = (req, res, next) =>
-    recibirImagen(req, res, (error) => {
+  // Un banner nuevo puede traer la imagen de la computadora ('imagen') y, opcional, la del celular ('imagenMovil').
+  const recibirImagenesDeBanner = multer({ storage: multer.memoryStorage(), limits: { fileSize: TAMANO_MAXIMO_IMAGEN, files: 2 } }).fields([{ name: 'imagen', maxCount: 1 }, { name: 'imagenMovil', maxCount: 1 }]);
+
+  // Corre multer y, si la imagen es muy grande o viene mal, responde JSON con el error (los pedidos del editor son de JavaScript, no de formularios).
+  const conMulter = (recibir) => (req, res, next) =>
+    recibir(req, res, (error) => {
       if (error instanceof multer.MulterError) {
         return res.status(error.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({ error: error.code === 'LIMIT_FILE_SIZE' ? `La imagen pesa más de ${MEGAS} MB. Achicala y probá de nuevo.` : 'No pudimos recibir la imagen.' });
       }
       next(error);
     });
+  const imagenes = conMulter(recibirImagen);
+  const imagenesDeBanner = conMulter(recibirImagenesDeBanner);
 
   const volver = (req, res, tipo, texto) => {
     req.session.aviso = { tipo, texto };
@@ -147,6 +152,7 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
       banners: bannersParaElEditor(tiendaId, banners),
       maxBanners: limites.maxBanners,
       rutaBanners: '/admin/disenar/banners',
+      proporcionBanner: PROPORCION_BANNER,
       enlaceBanners: '/admin/diseno#banners',
       hayAnterior: Boolean(portada.anterior),
       urlsImagenes,
@@ -217,7 +223,7 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
   // Cargar, ordenar y borrar los banners de bienvenida desde el panel del bloque. Responden JSON con la lista nueva (o { error }). Lo mismo que Diseño, sin el recortador: la imagen se guarda
   // entera (para acomodarla con precisión, Diseño la recorta). Cada cambio vale al instante.
   const respuestaDeBanners = async (res, tiendaId, estado = 200) => res.status(estado).json({ banners: bannersParaElEditor(tiendaId, await listarBanners(db, tiendaId)), maxBanners: (await limitesDeTienda(db, tiendaId)).maxBanners });
-  router.post('/disenar/banners', imagenes, verificarCsrfJson, async (req, res) => {
+  router.post('/disenar/banners', imagenesDeBanner, verificarCsrfJson, async (req, res) => {
     const { tiendaId } = req.session.usuario;
     const plan = await planDeDiseno(db, tiendaId);
     if (!plan.puede.portada) return res.status(403).json({ error: 'Tu plan no incluye el diseño dinámico.' });
@@ -225,17 +231,25 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
     if ((await listarBanners(db, tiendaId)).length >= maxBanners) {
       return res.status(409).json({ error: maxBanners === 0 ? `Tu plan no incluye banners.${ampliarPlan(config)}` : `Podés tener hasta ${maxBanners} banners. Borrá alguno para agregar otro.${ampliarPlan(config)}` });
     }
-    if (!req.file) return res.status(400).json({ error: 'Elegí la imagen del banner.' });
+    const imagenPc = req.files?.imagen?.[0];
+    const imagenCelular = req.files?.imagenMovil?.[0];
+    if (!imagenPc && !imagenCelular) return res.status(400).json({ error: 'Elegí la imagen del banner (para PC, para celular o las dos).' });
     const enlace = validarEnlace(req.body.enlace);
     if (enlace.error) return res.status(400).json({ error: `Link del banner: ${enlace.error}` });
-    let archivo;
+    const guardadas = [];
     try {
-      archivo = await guardarImagen(config.dirSubidas, tiendaId, req.file.buffer, { perfil: 'banner' });
+      // Una sola imagen: el banner es solo de esa pantalla y se guarda como su imagen (con el perfil de esa pantalla). Las dos: un banner para las dos pantallas, cada una con la suya.
+      const [archivo, perfil] = imagenPc ? [imagenPc, 'banner'] : [imagenCelular, 'bannerMovil'];
+      guardadas.push(await guardarImagen(config.dirSubidas, tiendaId, archivo.buffer, { perfil }));
+      if (imagenPc && imagenCelular) guardadas.push(await guardarImagen(config.dirSubidas, tiendaId, imagenCelular.buffer, { perfil: 'bannerMovil' }));
     } catch (error) {
+      // Si la segunda imagen no sirve, la primera no queda guardada sin banner.
+      for (const archivo of guardadas) await borrarImagen(config.dirSubidas, tiendaId, archivo);
       if (!(error instanceof ErrorDeImagen)) throw error;
       return res.status(422).json({ error: error.message });
     }
-    await agregarBanner(db, tiendaId, { imagen: archivo, imagenMovil: null, enlace: enlace.valor, textoAlternativo: String(req.body.textoAlternativo ?? '').trim().slice(0, 150) });
+    const pantalla = imagenPc && imagenCelular ? 'todas' : imagenPc ? 'pc' : 'celular';
+    await agregarBanner(db, tiendaId, { imagen: guardadas[0], imagenMovil: guardadas[1] ?? null, pantalla, enlace: enlace.valor, textoAlternativo: String(req.body.textoAlternativo ?? '').trim().slice(0, 150) });
     respuestaDeBanners(res, tiendaId);
   });
   // Otra imagen para los celulares (de hasta 640 px de ancho, ver portada-banners.ejs): se sube a un banner que ya está, y reemplaza a la que tenía. Se saca con la acción 'quitar-movil'.
@@ -244,7 +258,9 @@ export function rutasAdminDisenar({ db, config, vidriera = null }) {
     const plan = await planDeDiseno(db, tiendaId);
     if (!plan.puede.portada) return res.status(403).json({ error: 'Tu plan no incluye el diseño dinámico.' });
     const id = Number(req.params.id);
-    if (!(await listarBanners(db, tiendaId)).some((b) => b.id === id)) return res.status(404).json({ error: 'Ese banner no existe.' });
+    const banner = (await listarBanners(db, tiendaId)).find((b) => b.id === id);
+    if (!banner) return res.status(404).json({ error: 'Ese banner no existe.' });
+    if (banner.pantalla !== 'todas') return res.status(409).json({ error: 'Ese banner es de una sola pantalla: para tener otro en el celular, agregá un banner para celular.' });
     if (!req.file) return res.status(400).json({ error: 'Elegí la imagen para celular.' });
     let archivo;
     try {

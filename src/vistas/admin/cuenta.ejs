@@ -87,7 +87,7 @@
 <section class="ajuste<%= casilla.disponible ? '' : ' ajuste-bloqueado' %>" id="casilla">
   <div class="ajuste-intro">
     <h2>Casilla de mail</h2>
-    <p class="texto-suave">Una casilla con el nombre de tu tienda, por ejemplo <strong>tutienda@<%= casilla.actual?.dominio ?? 'vezzadev.com' %></strong>, para recibir y responder los mails de tus clientes.</p>
+    <p class="texto-suave">Una casilla con el nombre de tu tienda, por ejemplo <strong>tutienda@<%= casilla.actual?.dominio ?? 'vezza.shop' %></strong>, para recibir y responder los mails de tus clientes.</p>
   </div>
   <div class="tarjeta ajuste-campos">
     <% if (!casilla.disponible) { %>
@@ -134,6 +134,47 @@
             <input type="hidden" name="_csrf" value="<%= csrf %>">
             <button class="boton boton-secundario" type="submit">Olvidé la contraseña de mi casilla</button>
           </form>
+          <%# Los datos de Hostinger (IMAP y SMTP) y cómo usar la casilla desde Gmail. Gmail dejó de traer mails de otras cuentas por POP (enero de 2026): en el celular se agrega por IMAP; en la computadora se recibe por reenvío y se envía con "Enviar como". %>
+          <details class="instructivo">
+            <summary class="boton boton-secundario"><%- icono('mail', { tamano: 16 }) %> Usar mi casilla en Gmail</summary>
+            <div class="instructivo-cuerpo">
+              <p class="ayuda">Estos son los datos de tu casilla. El usuario es tu dirección completa y la contraseña es la de tu casilla (si la olvidaste, usá el botón de arriba).</p>
+              <dl class="datos-pedido">
+                <div><dt>Usuario</dt><dd><%= casilla.actual.direccion %></dd></div>
+                <div><dt>Entrante (IMAP)</dt><dd>imap.hostinger.com · puerto 993 · SSL/TLS</dd></div>
+                <div><dt>Saliente (SMTP)</dt><dd>smtp.hostinger.com · puerto 465 · SSL/TLS (si falla, puerto 587 con STARTTLS)</dd></div>
+              </dl>
+
+              <h3>En el celular (app de Gmail)</h3>
+              <p class="ayuda">Recibís y enviás desde la app.</p>
+              <ol>
+                <li>Abrí la app de Gmail, tocá tu foto de perfil y elegí <strong>Agregar otra cuenta</strong> → <strong>Otra</strong>.</li>
+                <li>Escribí <strong><%= casilla.actual.direccion %></strong> y elegí <strong>Personal (IMAP)</strong>.</li>
+                <li>Escribí la contraseña de tu casilla.</li>
+                <li>Servidor entrante: <strong>imap.hostinger.com</strong>, puerto 993, SSL/TLS.</li>
+                <li>Servidor saliente: <strong>smtp.hostinger.com</strong>, puerto 465, SSL/TLS.</li>
+                <li>Terminá el asistente: tu casilla queda como una cuenta más dentro de la app.</li>
+              </ol>
+
+              <h3>En la computadora (Gmail web)</h3>
+              <p class="ayuda">Gmail en la computadora ya no puede traer los mails de otra casilla. Se recibe por reenvío y se envía desde tu dirección.</p>
+              <ol>
+                <li><strong>Recibir:</strong> entrá a tu casilla (botón de arriba) o al panel de Hostinger y creá un <strong>reenvío</strong> de <strong><%= casilla.actual.direccion %></strong> a tu Gmail.</li>
+                <li><strong>Enviar:</strong> en Gmail, ajustes (la rueda) → <strong>Ver todos los ajustes</strong> → <strong>Cuentas e importación</strong> → <strong>Enviar como</strong> → <strong>Añadir otra dirección de correo electrónico</strong>.</li>
+                <li>Escribí tu nombre y <strong><%= casilla.actual.direccion %></strong>, y dejá marcado <strong>Tratarlo como un alias</strong>.</li>
+                <li>Servidor SMTP: <strong>smtp.hostinger.com</strong>, puerto 465, conexión segura SSL. Usuario: tu dirección completa. Contraseña: la de tu casilla.</li>
+                <li>Gmail manda un código a tu casilla: con el reenvío activo te llega a tu Gmail. Escribilo para confirmar.</li>
+                <li>Al redactar un mail nuevo, en <strong>De</strong> elegí <strong><%= casilla.actual.direccion %></strong>.</li>
+              </ol>
+
+              <h3>Si algo falla</h3>
+              <ul>
+                <li><strong>"Autenticación fallida":</strong> el usuario tiene que ser la dirección completa. Revisá la contraseña o pedí una provisoria con el botón de arriba.</li>
+                <li><strong>No conecta por el 465:</strong> probá el 587 con STARTTLS.</li>
+                <li><strong>No llega el código de Gmail:</strong> mirá en spam y fijate que el reenvío esté activo.</li>
+              </ul>
+            </div>
+          </details>
         <% } %>
       <% } %>
     <% } %>

@@ -15,6 +15,7 @@
     <p class="texto-suave"><%= cuentas.todos %> producto<%= cuentas.todos === 1 ? '' : 's' %> · <%= cuentas.visibles %> visible<%= cuentas.visibles === 1 ? '' : 's' %> en la tienda<% if (limites.maxProductos !== null) { %> · tu plan permite hasta <%= limites.maxProductos %><% } %></p>
   </div>
   <div class="acciones">
+    <a class="boton boton-secundario" href="/admin/fotos-en-lote"><%- icono('imagen', { tamano: 18 }) %> Fotos en lote</a>
     <a class="boton boton-secundario" href="/admin/importar"><%- icono('subir', { tamano: 18 }) %> Carga masiva</a>
     <a class="boton" href="/admin/productos/nuevo"><%- icono('mas', { tamano: 18 }) %> Nuevo producto</a>
   </div>
@@ -185,8 +186,14 @@
         <option value="ocultar">Ocultar de la tienda</option>
         <option value="destacar">Destacar en la portada</option>
         <option value="quitar-destacado">Quitar de destacados</option>
+        <option value="avisar-pocas">Avisar "¡Últimas unidades!"</option>
+        <option value="no-avisar-pocas">No avisar "¡Últimas unidades!"</option>
+        <option value="descuento">Aplicar descuento %</option>
+        <option value="quitar-ofertas">Quitar ofertas</option>
         <option value="borrar">Borrar…</option>
       </select>
+      <label class="visualmente-oculto" for="porcentaje-varios">Porcentaje de descuento</label>
+      <input id="porcentaje-varios" class="barra-porcentaje" name="porcentaje" type="number" inputmode="numeric" min="1" max="99" step="1" placeholder="% off" data-porcentaje>
       <button class="boton boton-chico" type="submit">Aplicar</button>
     </form>
   <% } %>
