@@ -1,12 +1,12 @@
 // Las plantillas de Diseñar, también en el diseño manual (ver src/plantillas-diseno.js y publico/disenar/plantillas.js).
 // El diseño manual no tiene bloques de portada (eso es de Diseñar): al elegir una plantilla se completa en el formulario lo que sí tiene (los colores, la letra, las esquinas, las
 // tarjetas, el pie y el menú). Nada se guarda hasta tocar "Guardar cambios", y lo que el plan no incluye (los campos que están desactivados) no se toca.
+// También arma la gama de colores a partir del color principal (ver gama.js): sola, con "Armar la gama", o vistiendo con ese color la plantilla que se elija.
 import { cargarHojas } from './disenar/dom.js';
 import { hojasDePlantillas, tarjetasDePlantillas } from './disenar/plantillas.js';
+import { MODO_DE_GAMA_POR_DEFECTO, gamaDesdeColor, modoDeGama } from './gama.js';
 
 const formulario = document.getElementById('form-diseno');
-const dialogo = document.querySelector('[data-plantillas-dialogo]');
-const datosNodo = document.getElementById('datos-plantillas');
 const aviso = document.querySelector('[data-plantillas-aviso]');
 
 // Los colores con su casilla "usar otro color" (sin la casilla, la tienda usa el de siempre).
@@ -14,10 +14,7 @@ const COLORES_CON_CASILLA = new Set(['colorFondo', 'colorTexto', 'colorTarjetas'
 const BARRAS = new Set(['esquinas', 'tarjetas', 'tarjetaFoto']);
 const TEXTOS = new Set(['fuenteTitulos', 'fuenteTexto']);
 
-if (formulario && dialogo && datosNodo) {
-  const ctx = { datos: {}, esquema: {} };
-  ({ plantillas: ctx.datos.plantillas, esquema: ctx.esquema } = JSON.parse(datosNodo.textContent));
-  const lista = dialogo.querySelector('[data-plantillas-lista]');
+if (formulario) {
 
   const control = (nombre) => [...formulario.elements].filter((e) => e.name === nombre);
   const desactivado = (e) => e.matches(':disabled');
@@ -104,32 +101,74 @@ if (formulario && dialogo && datosNodo) {
     return true;
   }
 
-  function aplicarPlantilla(clave) {
-    const plantilla = ctx.datos.plantillas[clave];
-    if (!plantilla) return;
+  // Aplica un conjunto de ajustes (una plantilla o una gama) y avisa qué pasó.
+  function aplicarEstilo(estilo, queSeCargo) {
     anterior = [];
     let faltaPlan = false;
-    for (const [ajuste, valor] of Object.entries(plantilla.estilo)) if (!aplicarAjuste(ajuste, valor)) faltaPlan = true;
+    for (const [ajuste, valor] of Object.entries(estilo)) if (!aplicarAjuste(ajuste, valor)) faltaPlan = true;
     const resto = faltaPlan ? ' Algunos ajustes no se cargaron porque tu plan no los incluye.' : '';
-    avisar(`Listo: cargamos «${plantilla.titulo}» en el formulario. Revisalo y tocá "Guardar cambios" para que se vea en tu tienda.${resto}`, anterior.length > 0);
+    avisar(`Listo: ${queSeCargo} en el formulario. Revisalo y tocá "Guardar cambios" para que se vea en tu tienda.${resto}`, anterior.length > 0);
     document.getElementById('estilo')?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
 
-  for (const boton of document.querySelectorAll('[data-abrir-plantillas-manual]')) {
-    boton.addEventListener('click', () => {
-      if (!lista.childElementCount) {
-        cargarHojas(hojasDePlantillas(ctx));
-        lista.replaceChildren(...tarjetasDePlantillas(ctx));
-      }
-      dialogo.showModal();
+  // ---------- La gama a partir del color principal ----------
+  const cajaGama = document.querySelector('[data-gama-manual]');
+  if (cajaGama) {
+    cajaGama.hidden = false;
+    const [colorPrincipal] = control('colorPrincipal');
+    const muestras = cajaGama.querySelector('[data-gama-muestras]');
+    const modo = () => cajaGama.querySelector('input[name="gamaModo"]:checked')?.value ?? MODO_DE_GAMA_POR_DEFECTO;
+    const pintar = () => {
+      const gama = gamaDesdeColor(colorPrincipal.value, modo());
+      muestras.replaceChildren(...['colorFondo', 'colorTarjetas', 'colorPrincipal', 'colorTexto', 'colorFranja'].map((c) => {
+        const punto = document.createElement('i');
+        punto.style.background = gama?.[c] || '#ffffff';
+        return punto;
+      }));
+    };
+    colorPrincipal.addEventListener('input', pintar);
+    cajaGama.addEventListener('change', pintar);
+    pintar();
+    cajaGama.querySelector('[data-gama-aplicar-manual]').addEventListener('click', () => {
+      const gama = gamaDesdeColor(colorPrincipal.value, modo());
+      if (gama) aplicarEstilo(gama, 'armamos la gama de colores a partir de tu color principal');
     });
   }
-  dialogo.querySelector('[data-plantillas-cerrar]')?.addEventListener('click', () => dialogo.close());
-  dialogo.addEventListener('click', (evento) => {
-    if (evento.target === dialogo) return dialogo.close();
-    const boton = evento.target.closest('[data-plantilla]');
-    if (!boton) return;
-    dialogo.close();
-    aplicarPlantilla(boton.dataset.plantilla);
-  });
+
+  // ---------- Las plantillas ----------
+  const dialogo = document.querySelector('[data-plantillas-dialogo]');
+  const datosNodo = document.getElementById('datos-plantillas');
+  if (dialogo && datosNodo) {
+    const ctx = { datos: {}, esquema: {} };
+    ({ plantillas: ctx.datos.plantillas, esquema: ctx.esquema } = JSON.parse(datosNodo.textContent));
+    const lista = dialogo.querySelector('[data-plantillas-lista]');
+
+    // `color`: un color principal propio; la plantilla se viste con la gama de ese color (en su mismo modo) en vez de la suya.
+    function aplicarPlantilla(clave, color = null) {
+      const plantilla = ctx.datos.plantillas[clave];
+      if (!plantilla) return;
+      const propia = color ? gamaDesdeColor(color, modoDeGama(plantilla.estilo)) : null;
+      aplicarEstilo({ ...plantilla.estilo, ...propia }, `cargamos «${plantilla.titulo}»${propia ? ' con tu color principal' : ''}`);
+    }
+
+    for (const boton of document.querySelectorAll('[data-abrir-plantillas-manual]')) {
+      boton.addEventListener('click', () => {
+        if (!lista.childElementCount) {
+          cargarHojas(hojasDePlantillas(ctx));
+          lista.replaceChildren(...tarjetasDePlantillas(ctx));
+        }
+        dialogo.showModal();
+      });
+    }
+    dialogo.querySelector('[data-plantillas-cerrar]')?.addEventListener('click', () => dialogo.close());
+    dialogo.addEventListener('click', (evento) => {
+      if (evento.target === dialogo) return dialogo.close();
+      const boton = evento.target.closest('[data-plantilla]');
+      if (!boton) return;
+      const propio = dialogo.querySelector('[data-plantilla-color-propio]')?.checked;
+      const color = propio ? dialogo.querySelector('[data-plantilla-color]').value : null;
+      dialogo.close();
+      aplicarPlantilla(boton.dataset.plantilla, color);
+    });
+  }
 }

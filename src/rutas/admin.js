@@ -54,6 +54,7 @@ import {
 import { arbolCategoriasAdmin } from '../categorias.js';
 import { planDeDiseno } from '../plataforma.js';
 import { esquemaParaElEditor } from '../diseno-editor.js';
+import { MODOS_DE_GAMA } from '../publico/gama.js';
 import { plantillasParaElEditor } from '../plantillas-diseno.js';
 import { MODOS, activarDiseno, esDeDiseno, esModo, estadoDelDiseno, modoDe, modoPermitido } from '../diseno-activo.js';
 import { limitesDeTienda, ampliarPlan } from '../limites.js';
@@ -165,6 +166,7 @@ export function rutasAdmin({ db, config, servicios = null, notificar = async () 
       proporcionBanner: PROPORCION_BANNER,
       megasImagen: MEGAS_IMAGEN,
       // Las plantillas de Diseñar, para elegir una también desde acá: en el diseño manual cargan sus colores, su letra y sus tarjetas en el formulario (ver publico/diseno-plantillas.js).
+      modosDeGama: MODOS_DE_GAMA,
       plantillasJson: JSON.stringify({ plantillas: plantillasParaElEditor(), esquema: esquemaParaElEditor() }).replace(/</g, '\\u003c'),
     });
   }

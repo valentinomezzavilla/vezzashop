@@ -15,6 +15,7 @@ import { controlDeColorPrincipal, panelDeBloque, panelDeElemento, refrescarAviso
 import { hojasDeFuente, temaDe } from './tema.js';
 import { dibujarPaleta as dibujarListaDeBloques, filtrarPaleta } from './paleta.js';
 import { hojasDePlantillas, tarjetasDePlantillas } from './plantillas.js';
+import { gamaDesdeColor, modoDeGama, recolorearBloques } from '../gama.js';
 import {
   aplicarAjustes,
   arreglarColores,
@@ -193,6 +194,7 @@ function iniciar(raiz, datos) {
     cambiarEstilo,
     token,
     actualizarBanners,
+    aplicarGama,
   };
 
   // Los banners cambiaron (se subió, ordenó o borró uno): el servidor manda la lista nueva.
@@ -415,10 +417,26 @@ function iniciar(raiz, datos) {
     avisar(`Listo: tu tienda usa los colores «${paleta.titulo}».${queFalta(faltan)}`, { conDeshacer: true });
   }
 
+  // Un color principal y el sistema arma el resto de la gama (ver publico/gama.js). Los bloques que dejarían de leerse se acomodan solos.
+  function aplicarGama(color, modo) {
+    const gama = gamaDesdeColor(color, modo);
+    if (!gama) return;
+    let faltan = [];
+    conHistoria(() => {
+      faltan = aplicarAjustes(estilo, cambiosDePaleta(gama), esquema, datos.plan.puede);
+      arreglarColores(bloques, opcionesDeColor());
+    });
+    redibujar();
+    avisar(`Listo: armamos la gama de tu tienda a partir de tu color principal.${queFalta(faltan)}`, { conDeshacer: true });
+  }
+
   // Una plantilla: arma la portada entera (y, si se pidió, cambia los colores, la letra y las tarjetas). Lo que la tienda ya escribió o subió pasa a los bloques del mismo tipo.
-  function aplicarPlantilla(clave, { conEstilo = true } = {}) {
-    const plantilla = datos.plantillas?.[clave];
+  // `color`: un color principal propio; la plantilla se viste con la gama de ese color (en su mismo modo) en vez de la suya, y sus bloques siguen la gama nueva.
+  function aplicarPlantilla(clave, { conEstilo = true, color = null } = {}) {
+    let plantilla = datos.plantillas?.[clave];
     if (!plantilla) return;
+    const propia = conEstilo && color ? gamaDesdeColor(color, modoDeGama(plantilla.estilo)) : null;
+    if (propia) plantilla = { ...plantilla, estilo: { ...plantilla.estilo, ...propia }, bloques: recolorearBloques(plantilla.bloques, plantilla.estilo, propia) };
     const nuevos = new Set();
     const idNuevo = () => {
       let id;
@@ -690,8 +708,10 @@ function iniciar(raiz, datos) {
     const boton = evento.target.closest('[data-plantilla]');
     if (!boton) return;
     const conEstilo = dialogoPlantillas.querySelector('[data-plantilla-estilo]')?.checked ?? true;
+    const conColor = conEstilo && dialogoPlantillas.querySelector('[data-plantilla-color-propio]')?.checked;
+    const color = conColor ? dialogoPlantillas.querySelector('[data-plantilla-color]').value : null;
     dialogoPlantillas.close();
-    aplicarPlantilla(boton.dataset.plantilla, { conEstilo });
+    aplicarPlantilla(boton.dataset.plantilla, { conEstilo, color });
   });
 
   // Los atajos de teclado. Dentro de un campo de texto, Ctrl+Z y Ctrl+Y son los del campo (deshacen lo escrito); el resto de los atajos de bloque no cuentan ahí.

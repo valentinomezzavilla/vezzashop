@@ -5,6 +5,7 @@ import { crearCampo } from './campos.js';
 import { seccionDeBanners } from './banners.js';
 import { resolverColor, temaDe } from './tema.js';
 import { esColor, textoLegibleSobre, textoLegibleSobreAmbos } from './colores.js';
+import { MODOS_DE_GAMA, gamaDesdeColor } from '../gama.js';
 import { GRUPOS_DE_BLOQUE, avisosDeDiseno, estiloRapidoActual, estilosRapidos, grupoDe, paletaActual, seMuestra } from './acciones.js';
 
 const idDeCampoDeBloque = (bloque, campo) => `campo-${bloque.id}-${campo.clave}`;
@@ -178,6 +179,42 @@ export function panelDeBloque(bloque, ctx) {
   ].filter(Boolean);
 }
 
+// "Armá la tuya con un color": se elige el color principal y el sistema arma el resto de la gama (fondo, texto, tarjetas, cabecera, franja y pie). Las muestras se ven en vivo.
+function gamaDeUnColor(ctx) {
+  const { estilo } = ctx.estado();
+  ctx.gama ??= { modo: 'claro' };
+  const color = el('input', { type: 'color', id: 'gama-color', form: 'sin-formulario', value: esValido(estilo.colorPrincipal) ? estilo.colorPrincipal : '#1a1a1a', 'aria-label': 'Tu color principal', 'data-gama-color': true });
+  const muestras = el('span', { clase: 'paleta-muestras gama-muestras', 'aria-hidden': 'true' });
+  const pintar = () => {
+    const gama = gamaDesdeColor(color.value, ctx.gama.modo);
+    muestras.replaceChildren(...['colorFondo', 'colorTarjetas', 'colorPrincipal', 'colorTexto', 'colorFranja'].map((c) => {
+      const punto = el('i');
+      punto.style.background = gama?.[c] || '#ffffff';
+      return punto;
+    }));
+  };
+  const modos = el('div', { clase: 'gama-modos', role: 'group', 'aria-label': 'Cómo se viste tu color' },
+    ...Object.entries(MODOS_DE_GAMA).map(([clave, modo]) => {
+      const radio = el('input', { type: 'radio', form: 'sin-formulario', name: 'gama-modo', value: clave, checked: ctx.gama.modo === clave });
+      radio.addEventListener('change', () => {
+        ctx.gama.modo = clave;
+        pintar();
+      });
+      return el('label', { clase: 'casilla', title: modo.ayuda }, radio, ` ${modo.titulo}`);
+    }),
+  );
+  color.addEventListener('input', pintar);
+  pintar();
+  const aplicar = el('button', { type: 'button', clase: 'boton boton-chico', 'data-gama-aplicar': true, texto: 'Usar esta gama' });
+  aplicar.addEventListener('click', () => ctx.aplicarGama?.(color.value, ctx.gama.modo));
+  return el('div', { clase: 'gama', 'data-gama': true },
+    el('label', { clase: 'etiqueta', for: 'gama-color', texto: 'Armá la tuya con un color' }),
+    el('p', { clase: 'ayuda', texto: 'Elegí tu color principal y armamos el resto: el fondo, el texto, las tarjetas, la cabecera, la franja y el pie, siempre con buen contraste.' }),
+    el('div', { clase: 'gama-fila' }, color, muestras, aplicar),
+    modos,
+  );
+}
+
 // Las combinaciones de colores pensadas para tiendas: un toque cambia los colores de toda la página (lo que el plan incluye).
 function combinacionesDeColores(ctx) {
   const { estilo } = ctx.estado();
@@ -193,7 +230,7 @@ function combinacionesDeColores(ctx) {
       return el('button', { type: 'button', clase: 'paleta-boton', 'data-paleta-colores': clave, 'aria-pressed': String(actual === clave), title: paleta.ayuda }, muestras, el('span', { texto: paleta.titulo }));
     }),
   );
-  return grupoPlegable(ctx, 'Combinaciones de colores', [el('p', { clase: 'ayuda', texto: 'Pensadas para que todo combine y se lea bien. Un toque cambia los colores de toda tu tienda; después podés ajustar cada uno.' }), lista]);
+  return grupoPlegable(ctx, 'Combinaciones de colores', [gamaDeUnColor(ctx), el('p', { clase: 'ayuda', texto: 'Pensadas para que todo combine y se lea bien. Un toque cambia los colores de toda tu tienda; después podés ajustar cada uno.' }), lista]);
 }
 
 // Las propiedades de una parte de la página: toda la página, la franja, la cabecera o el pie.

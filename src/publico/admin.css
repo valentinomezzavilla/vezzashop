@@ -3075,3 +3075,15 @@ button.enlace:focus-visible { outline: none; border-radius: 4px; box-shadow: var
   .lote-foto { width: 100%; height: 220px; }
 }
 .aviso[hidden] { display: none; }
+
+/* La gama de colores a partir de un color principal (Diseñar y Diseño): el color, las muestras en vivo y cómo se viste. */
+.gama { display: grid; gap: .5rem; padding: .9rem 1rem; border: 1px dashed var(--borde-fuerte, var(--borde)); border-radius: 12px; background: var(--primario-suave); }
+.gama > .etiqueta { font-weight: 600; }
+.gama .ayuda, .gama p { margin: 0; }
+.gama-fila { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.gama-fila input[type="color"] { width: 44px; height: 36px; padding: 0; border: 1px solid var(--borde); border-radius: 8px; background: none; cursor: pointer; }
+.gama-modos { display: flex; gap: .4rem 1.1rem; flex-wrap: wrap; }
+.gama-muestras { display: flex; width: 150px; height: 1.75rem; flex-shrink: 0; }
+.plantillas-color { display: flex; align-items: center; gap: .6rem 1rem; flex-wrap: wrap; padding: .7rem .9rem; border: 1px dashed var(--borde); border-radius: 12px; background: var(--primario-suave); }
+.plantillas-color input[type="color"] { width: 40px; height: 32px; padding: 0; border: 1px solid var(--borde); border-radius: 8px; background: none; cursor: pointer; }
+.plantillas-color .ayuda { flex-basis: 100%; }

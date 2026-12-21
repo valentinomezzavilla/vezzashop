@@ -240,3 +240,15 @@ test('el diseño manual ofrece las plantillas de Diseñar y manda sus datos al f
   assert.equal(datos.plantillas.moda.estilo.esquinas, 0);
   assert.ok(datos.esquema.pagina);
 });
+
+test('el diseño manual ofrece armar la gama con el color principal y vestir una plantilla con él', async () => {
+  const { nav } = await tiendaConPanel('gamamanual');
+  const panel = await (await nav.pedir('/admin/diseno')).text();
+  assert.match(panel, /data-gama-manual/);
+  assert.match(panel, /name="gamaModo" form="sin-formulario" value="claro" checked/);
+  assert.match(panel, /value="vivo"/);
+  assert.match(panel, /value="oscuro"/);
+  assert.match(panel, /data-plantilla-color-propio/);
+  // Los radios de la gama no viajan en el formulario: guardar no manda "gamaModo".
+  assert.equal((await nav.enviar('/admin/diseno', { ...BASE, gamaModo: 'oscuro' })).status, 302);
+});

@@ -56,6 +56,11 @@
       </div>
       <button type="button" class="boton-icono" data-plantillas-cerrar aria-label="Cerrar"><%- icono('cerrar', { tamano: 18 }) %></button>
     </div>
+    <div class="plantillas-color">
+      <label class="casilla"><input type="checkbox" data-plantilla-color-propio> <span>Vestirla con mi color principal</span></label>
+      <input type="color" value="<%= valores.colorPrincipal %>" data-plantilla-color aria-label="Tu color principal">
+      <span class="ayuda">El sistema arma la gama que le corresponde (fondo, texto, tarjetas, cabecera y pie) y la plantilla la usa en vez de la suya.</span>
+    </div>
     <ul class="plantillas-lista" data-plantillas-lista></ul>
   </dialog>
   <script type="application/json" id="datos-plantillas"><%- plantillasJson %></script>
@@ -104,6 +109,18 @@
         </div>
         <span class="ayuda" id="ayuda-colorPrincipal">Se usa en los botones y, si no elegís otro, en la franja de anuncios. El color del texto se ajusta solo para que se lea bien.</span>
         <%- error('colorPrincipal') %>
+      </div>
+
+      <%# Con un solo color, el sistema arma el resto de la gama (ver publico/gama.js y publico/diseno-plantillas.js). Los radios no van en el formulario. %>
+      <div class="campo gama" data-gama-manual hidden>
+        <span class="etiqueta">Armar la gama con este color</span>
+        <span class="ayuda">Elegí cómo se viste y completamos el fondo, el texto, las tarjetas, la cabecera, la franja y el pie con colores que combinan con el principal y se leen bien. No se guarda hasta que toques Guardar cambios.</span>
+        <div class="gama-modos" role="group" aria-label="Cómo se viste tu color">
+          <% for (const [clave, modo] of Object.entries(modosDeGama)) { %>
+            <label class="casilla" title="<%= modo.ayuda %>"><input type="radio" name="gamaModo" form="sin-formulario" value="<%= clave %>"<%= clave === 'claro' ? ' checked' : '' %>> <%= modo.titulo %></label>
+          <% } %>
+        </div>
+        <div class="gama-fila"><span class="paleta-muestras gama-muestras" data-gama-muestras aria-hidden="true"></span><button type="button" class="boton boton-secundario boton-chico" data-gama-aplicar-manual>Armar la gama</button></div>
       </div>
 
       <div class="campo">

@@ -153,6 +153,11 @@
       <button type="button" class="boton-icono" data-plantillas-cerrar aria-label="Cerrar"><%- icono('cerrar', { tamano: 18 }) %></button>
     </div>
     <label class="casilla plantillas-estilo"><input type="checkbox" data-plantilla-estilo checked> <span>Cambiar también los colores, la letra y las tarjetas</span></label>
+    <div class="plantillas-color">
+      <label class="casilla"><input type="checkbox" data-plantilla-color-propio> <span>Vestirla con mi color principal</span></label>
+      <input type="color" value="<%= datos.estilo.colorPrincipal || '#1a1a1a' %>" data-plantilla-color aria-label="Tu color principal">
+      <span class="ayuda">El sistema arma la gama que le corresponde (fondo, texto, tarjetas, cabecera y pie) y la plantilla la usa en vez de la suya.</span>
+    </div>
     <ul class="plantillas-lista" data-plantillas-lista></ul>
   </dialog>
   <dialog class="disenar-dialogo atajos-dialogo" data-atajos-dialogo aria-labelledby="atajos-titulo">
